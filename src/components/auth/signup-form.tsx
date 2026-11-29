@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   AlertCircle,
+  Building2,
   ChevronRight,
   Eye,
   EyeOff,
@@ -14,14 +15,18 @@ import {
   UserCheck,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { GameButton } from '@/components/ui/game-button'
 import { useRegister } from '@/hooks'
 import { ApiError } from '@/lib/api-client'
+import { hardNavigate } from '@/lib/navigation'
+import { safeRedirectPath } from '@/lib/safe-redirect'
 import { z } from '@/lib/zod'
+import type { PublicSchool } from '@/schemas/ranking'
+import { useAuthStore } from '@/store/auth-store'
 
 const signupSchema = z
   .object({
@@ -33,6 +38,7 @@ const signupSchema = z
     email: z.string().email('Email không hợp lệ'),
     password: z.string().min(8, 'Mật khẩu tối thiểu 8 ký tự').max(72, 'Mật khẩu tối đa 72 ký tự'),
     confirmPassword: z.string(),
+    schoolId: z.string().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Mật khẩu nhập lại không khớp',
@@ -40,6 +46,10 @@ const signupSchema = z
   })
 
 type SignupFormValues = z.infer<typeof signupSchema>
+
+interface SignupFormProps {
+  schools?: PublicSchool[]
+}
 
 /**
  * SignupForm
@@ -51,11 +61,18 @@ type SignupFormValues = z.infer<typeof signupSchema>
  * - Unified Google / Facebook secondary buttons
  * - Seamless responsive behavior across all viewports
  */
-export function SignupForm(): React.ReactElement {
+export function SignupForm({ schools = [] }: SignupFormProps): React.ReactElement {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectTo = safeRedirectPath(searchParams.get('redirect'))
+  const status = useAuthStore((state) => state.status)
   const registerUser = useRegister()
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+
+  useEffect(() => {
+    if (status === 'authenticated') hardNavigate(redirectTo)
+  }, [status, redirectTo])
 
   const {
     register,
@@ -64,14 +81,16 @@ export function SignupForm(): React.ReactElement {
   } = useForm<SignupFormValues>({ resolver: zodResolver(signupSchema) })
 
   const onSubmit = (values: SignupFormValues): void => {
+    const parsedSchoolId = values.schoolId ? Number.parseInt(values.schoolId, 10) : undefined
     registerUser.mutate(
       {
         username: values.username,
         password: values.password,
         fullName: values.fullName,
         email: values.email,
+        ...(parsedSchoolId && Number.isFinite(parsedSchoolId) ? { schoolId: parsedSchoolId } : {}),
       },
-      { onSuccess: () => router.push('/') },
+      { onSuccess: () => router.push(redirectTo) },
     )
   }
 
@@ -222,6 +241,28 @@ export function SignupForm(): React.ReactElement {
             </p>
           )}
         </div>
+
+        {/* Field 6: School (Optional) */}
+        {schools.length > 0 && (
+          <div className="w-full">
+            <div className="group relative flex h-[44px] w-full items-center rounded-2xl border-2 border-sky-100/90 bg-sky-50/50 px-3.5 transition-all duration-200 focus-within:border-amber-400 focus-within:bg-white focus-within:ring-4 focus-within:ring-amber-300/20 hover:bg-white sm:h-[48px] sm:px-4">
+              <Building2 className="h-4 w-4 shrink-0 text-sky-600 transition-colors sm:h-4.5 sm:w-4.5" />
+              <select
+                aria-label="Trường học (tùy chọn)"
+                defaultValue=""
+                className="ml-2.5 w-full cursor-pointer bg-transparent text-xs font-bold text-slate-800 focus:outline-none sm:ml-3 sm:text-sm"
+                {...register('schoolId')}
+              >
+                <option value="">-- Chọn trường học (tùy chọn) --</option>
+                {schools.map((school) => (
+                  <option key={school.id} value={String(school.id)}>
+                    {school.city ? `${school.name} (${school.city})` : school.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
 
         {/* 4. Primary CTA Register Button */}
         <div className="mt-1 flex w-full justify-center">

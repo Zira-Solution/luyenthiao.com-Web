@@ -13,6 +13,7 @@ export interface RegisterInput {
   password: string
   fullName: string
   email: string
+  schoolId?: number
 }
 
 export interface LoginInput {

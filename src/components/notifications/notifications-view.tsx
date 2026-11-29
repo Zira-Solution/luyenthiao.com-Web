@@ -38,8 +38,9 @@ export function NotificationsView(): React.ReactElement {
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
 
-  const visible = data ?? [];
-  const unreadCount = visible.filter((n) => !n.read).length;
+  const rows = data ?? [];
+  const visible = filter === "unread" ? rows.filter((n) => !n.read) : rows;
+  const unreadCount = rows.filter((n) => !n.read).length;
   const unreadCountQuery = useUnreadCount();
   const unreadTotal = unreadCountQuery.data ?? unreadCount;
 
