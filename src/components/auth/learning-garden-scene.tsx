@@ -3,6 +3,9 @@
 import { Compass, Sparkles, Star, Trophy } from 'lucide-react'
 import Image from 'next/image'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
+import { useSiteConfig } from '@/providers/site-config-provider'
+
 /**
  * LearningGardenScene
  * Premium 3D Miniature Floating Garden Diorama:
@@ -15,6 +18,13 @@ import Image from 'next/image'
  * All island elements share one coordinate system and float together in synchronized harmony.
  */
 export function LearningGardenScene(): React.ReactElement {
+  const { config, resolveAsset } = useSiteConfig()
+  const dioramaSrc = resolveAsset(
+    config.authAssets.mascot,
+    DEFAULT_SITE_CONFIG_CLIENT.authAssets.mascot ?? '',
+    '/assets/learning-garden/island/garden_island_diorama.png',
+  )
+
   return (
     <div className="flex w-full flex-col items-center select-none">
       {/* 1. FLOATING MINIATURE ISLAND & SEATED MASCOT DIORAMA */}
@@ -80,7 +90,7 @@ export function LearningGardenScene(): React.ReactElement {
 
           {/* Layer C: Learning Garden Island Core (Asset with Grounded Lion & Books) */}
           <Image
-            src="/assets/learning-garden/island/garden_island_diorama.png"
+            src={dioramaSrc}
             alt="Đảo Vườn Học Tập Diệu Kỳ Luyện Thi Ảo"
             fill
             priority

@@ -4,6 +4,8 @@ import { ArrowLeft, Bot, Check, Copy, Medal, RotateCcw, Trophy } from 'lucide-re
 import Link from 'next/link'
 import { useState } from 'react'
 
+import { ChallengeCustomBackdrop } from './challenge-backdrop'
+
 import { useChallengeResult } from '@/hooks'
 import { levelLabel } from '@/lib/level-label'
 import { cn } from '@/lib/utils'
@@ -58,7 +60,8 @@ export function ChallengeResultView({ id }: ChallengeResultViewProps): React.Rea
   const viewerName = (userExt?.fullName || userExt?.username || '').trim().toLowerCase()
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-[#1e1047] via-[#2b1768] to-[#0f172a] px-4 py-8 text-white md:px-8">
+    <main className="relative isolate min-h-screen bg-gradient-to-b from-[#1e1047] via-[#2b1768] to-[#0f172a] px-4 py-8 text-white md:px-8">
+      <ChallengeCustomBackdrop assetKey="resultBackground" />
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link

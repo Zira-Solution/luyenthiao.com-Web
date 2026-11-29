@@ -60,6 +60,19 @@ export function resolveSiteAsset(
   return value || preferredAsset || defaultPlaceholder
 }
 
+/**
+ * Resolves an optional Admin SiteConfig URL only when explicitly customized away from its legacy
+ * placeholder, returning `null` otherwise so CSS gradients remain the default look.
+ */
+export function resolveOptionalSiteAsset(
+  configured: string | undefined,
+  defaultPlaceholder: string,
+): string | null {
+  const value = configured?.trim()
+  if (!value || value === defaultPlaceholder) return null
+  return value
+}
+
 export function resolveMapText(
   config: AdminSiteConfig,
   key: string,

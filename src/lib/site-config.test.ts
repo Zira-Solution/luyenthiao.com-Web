@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
-import { mergeSiteConfig, resolveMapText, resolveSiteAsset } from '@/lib/site-config'
+import { mergeSiteConfig, resolveMapText, resolveOptionalSiteAsset, resolveSiteAsset } from '@/lib/site-config'
 
 describe('site-config helpers', () => {
   it('merges partial API payload safely with defaults', () => {
@@ -46,5 +46,14 @@ describe('site-config helpers', () => {
     expect(resolveMapText(cfg, 'back', 'en')).toBe('Back')
     expect(resolveMapText(cfg, 'examLabel', 'en', { n: 3 })).toBe('Exam 3')
     expect(resolveMapText(cfg, 'examLabel', 'vi', { n: 2 })).toBe('Đề 2')
+  })
+
+  it('returns null from resolveOptionalSiteAsset until admin customizes away from placeholder', () => {
+    const placeholder = DEFAULT_SITE_CONFIG_CLIENT.challengeAssets.background ?? ''
+    expect(resolveOptionalSiteAsset(placeholder, placeholder)).toBeNull()
+    expect(resolveOptionalSiteAsset('', placeholder)).toBeNull()
+    expect(resolveOptionalSiteAsset('https://cdn.example.com/arena.webp', placeholder)).toBe(
+      'https://cdn.example.com/arena.webp',
+    )
   })
 })

@@ -17,6 +17,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Socket } from 'socket.io-client'
 
+import { ChallengeCustomBackdrop } from './challenge-backdrop'
 import { ChallengeQuestionCard } from './challenge-question-card'
 
 import { getSharedChallengeSocket } from '@/lib/challenge-socket'
@@ -295,7 +296,8 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
   const answeredCount = gameData ? countAnsweredQuestions(gameData.questions, answers) : 0
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-[#1a1040] via-[#24165c] to-[#0f172a] px-4 py-6 text-white md:px-8">
+    <main className="relative isolate min-h-screen bg-gradient-to-b from-[#1a1040] via-[#24165c] to-[#0f172a] px-4 py-6 text-white md:px-8">
+      <ChallengeCustomBackdrop assetKey="background" />
       {/* Countdown Overlay */}
       {countdown != null && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/85 backdrop-blur-md">

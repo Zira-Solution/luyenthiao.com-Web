@@ -40,6 +40,7 @@ export const DEFAULT_SITE_CONFIG_CLIENT: AdminSiteConfig = {
   },
   authAssets: {
     mascot: '/clone-assets/bingo-vn.png',
+    background: '/assets/learning-garden/background/sky_daytime_illustrated.webp',
   },
   homeAssets: {
     background: '/clone-assets/media/bg-home.72e8fdd5.jpg',

@@ -49,4 +49,11 @@ describe('HistoryView', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'không có' } })
     expect(screen.getByText('Chưa có bài làm nào.')).toBeTruthy()
   })
+
+  it('omits dead placeholder shield conversion alert and app store # links', () => {
+    render(<HistoryView />)
+    expect(screen.queryByRole('button', { name: /Quy đổi khiên/i })).toBeNull()
+    expect(screen.queryByText('Google Play')).toBeNull()
+    expect(screen.queryByText('App Store')).toBeNull()
+  })
 })

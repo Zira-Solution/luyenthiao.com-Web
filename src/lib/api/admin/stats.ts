@@ -1,5 +1,5 @@
 import { parseOrThrow } from '@/lib/api/parse'
-import { authFetch } from '@/lib/api-client'
+import { apiFetch, authFetch } from '@/lib/api-client'
 import type {
   AdminAttemptQueryParams,
   AdminChallengeQueryParams,
@@ -11,11 +11,13 @@ import {
   pagedAdminChallengeResultsSchema,
   pagedAdminChallengeRoomsSchema,
   pagedAdminPointsSchema,
+  redisHealthSchema,
   type AdminStats,
   type PagedAdminAttempts,
   type PagedAdminChallengeResults,
   type PagedAdminChallengeRooms,
   type PagedAdminPoints,
+  type RedisHealth,
 } from '@/schemas/admin-stats'
 
 function withPagination(sp: URLSearchParams, page?: number, limit?: number): string {
@@ -27,6 +29,11 @@ function withPagination(sp: URLSearchParams, page?: number, limit?: number): str
 export async function getAdminStats(): Promise<AdminStats> {
   const res = await authFetch<unknown>('/admin/stats')
   return parseOrThrow(adminStatsSchema, res, '/admin/stats')
+}
+
+export async function getRedisHealth(): Promise<RedisHealth> {
+  const res = await apiFetch<unknown>('/health/redis')
+  return parseOrThrow(redisHealthSchema, res, '/health/redis')
 }
 
 export async function listAdminAttempts(

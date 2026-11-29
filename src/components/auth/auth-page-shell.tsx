@@ -4,7 +4,9 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { LearningGardenScene } from '@/components/auth/learning-garden-scene'
+import { useSiteConfig } from '@/providers/site-config-provider'
 
 interface AuthPageShellProps {
   /** The auth form rendered in the right column. */
@@ -110,12 +112,19 @@ function AmbientFairyMotesCanvas(): React.ReactElement {
  * - Mobile/Tablet: Centered auth card with clear spacing, touch-friendly, zero horizontal overflow
  */
 export function AuthPageShell({ children }: AuthPageShellProps): React.ReactElement {
+  const { config, resolveAsset } = useSiteConfig()
+  const skySrc = resolveAsset(
+    config.authAssets.background,
+    DEFAULT_SITE_CONFIG_CLIENT.authAssets.background ?? '',
+    '/assets/learning-garden/background/sky_daytime_illustrated.webp',
+  )
+
   return (
     <main className="relative isolate flex min-h-screen w-full flex-col items-center overflow-x-hidden overflow-y-auto px-3.5 py-4 select-none sm:px-6 sm:py-8 md:px-8 lg:flex-row lg:justify-center lg:py-8">
       {/* 1. Illustrated Daytime Sky Background Artwork */}
       <div className="pointer-events-none fixed inset-0 -z-30 overflow-hidden">
         <Image
-          src="/assets/learning-garden/background/sky_daytime_illustrated.webp"
+          src={skySrc}
           alt="Bầu trời diệu kỳ Luyện Thi Ảo"
           fill
           unoptimized

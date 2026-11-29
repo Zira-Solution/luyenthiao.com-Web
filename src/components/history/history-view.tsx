@@ -3,7 +3,6 @@
 import {
   Search,
   ChevronLeft,
-  Shield,
   Filter,
   Calendar,
   Award,
@@ -60,7 +59,7 @@ export function HistoryView(): React.ReactElement {
 
   return (
     <div className="animate-in fade-in text-shadow-game-title z-10 mx-auto flex w-full max-w-7xl flex-col items-center px-4 py-4 pb-[120px] duration-500 md:px-8 md:py-6">
-      {/* Top Navigation & Action Header */}
+      {/* Top Navigation Header */}
       <div className="text-shadow-game-title mb-5 flex w-full items-center justify-between gap-4">
         <button
           onClick={() => router.push('/')}
@@ -68,16 +67,6 @@ export function HistoryView(): React.ReactElement {
         >
           <ChevronLeft className="text-yellow-450 text-shadow-game-title h-4 w-4 md:h-5 md:w-5" />
           <span>Quay lại</span>
-        </button>
-
-        <button
-          onClick={() => alert('Đang chuyển hướng đến trang đổi khiên...')}
-          className="group border-topbar-orange-border bg-topbar-orange-bg hover:bg-topbar-orange-hover active:bg-topbar-orange-active text-shadow-game-title relative flex shrink-0 cursor-pointer items-center gap-2 rounded-2xl border-b-4 px-4 py-2 shadow-[0_4px_6px_rgba(0,0,0,0.3)] transition-all active:translate-y-[2px]"
-        >
-          <Shield className="text-yellow-350 fill-yellow-350 text-shadow-game-title h-4 w-4 animate-bounce" />
-          <span className="text-shadow-game-title text-[10px] font-black tracking-wider text-white uppercase md:text-xs">
-            Quy đổi khiên
-          </span>
         </button>
       </div>
 
@@ -319,43 +308,6 @@ export function HistoryView(): React.ReactElement {
             </table>
           </div>
         )}
-      </div>
-
-      {/* Footer Info / Parents QR Code */}
-      <div className="bg-topbar-blue-bg/40 text-shadow-game-title mt-6 flex w-full flex-col items-center justify-between gap-5 rounded-[2rem] border-2 border-blue-500/20 p-5 backdrop-blur-sm md:flex-row">
-        <div className="text-shadow-game-title flex items-center gap-4">
-          <div className="text-shadow-game-title flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-md">
-            {/* Simple Mock QR Code */}
-            <svg viewBox="0 0 24 24" className="text-shadow-game-title h-full w-full text-blue-950">
-              <path
-                fill="currentColor"
-                d="M3,3H9V9H3V3M5,5V7H7V5H5M15,3H21V9H15V3M17,5V7H19V5H17M3,15H9V21H3V15M5,17V19H7V17H5M15,15H17V17H15V15M17,17H19V19H17V17M19,15H21V17H19V15M15,19H17V21H15V19M19,19H21V21H19V19M11,3H13V5H11V3M11,7H13V9H11V7M11,11H13V13H11V11M3,11H5V13H3V11M7,11H9V13H7V11M15,11H17V13H15V11M19,11H21V13H19V11M11,15H13V17H11V15M11,19H13V21H11V19Z"
-              />
-            </svg>
-          </div>
-          <div className="text-shadow-game-title flex flex-col">
-            <span className="text-shadow-game-title text-sm font-extrabold text-white md:text-base">
-              Tải ứng dụng dành cho Thầy Cô / Phụ Huynh
-            </span>
-            <span className="text-shadow-game-title text-xs font-medium text-blue-300">
-              Quét mã QR tải App để dễ dàng theo dõi chi tiết tiến trình học tập của con.
-            </span>
-          </div>
-        </div>
-        <div className="text-shadow-game-title flex gap-3">
-          <a
-            href="#"
-            className="bg-topbar-auth-bg text-shadow-game-title flex items-center gap-1.5 rounded-xl border border-white/10 px-4 py-2 text-[10px] font-black tracking-wider text-white uppercase transition-all hover:bg-black"
-          >
-            <span>Google Play</span>
-          </a>
-          <a
-            href="#"
-            className="bg-topbar-auth-bg text-shadow-game-title flex items-center gap-1.5 rounded-xl border border-white/10 px-4 py-2 text-[10px] font-black tracking-wider text-white uppercase transition-all hover:bg-black"
-          >
-            <span>App Store</span>
-          </a>
-        </div>
       </div>
     </div>
   )

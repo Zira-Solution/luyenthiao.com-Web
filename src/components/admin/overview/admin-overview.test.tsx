@@ -63,6 +63,20 @@ vi.mock('@/hooks/admin', () => ({
     isLoading: false,
     error: null,
   }),
+  useRedisHealth: () => ({
+    data: {
+      status: 'ok',
+      latencyMs: 3,
+      redis: {
+        status: 'ready',
+        isReady: true,
+        usedMemoryHuman: '1.2M',
+        totalKeysEstimated: 18,
+      },
+    },
+    isLoading: false,
+    error: null,
+  }),
 }))
 
 describe('AdminOverview', () => {
@@ -84,6 +98,7 @@ describe('AdminOverview', () => {
     expect(within(screen.getByTestId('kpi-grading')).getByText('7')).toBeInTheDocument()
     expect(within(screen.getByTestId('kpi-attempts')).getByText('340')).toBeInTheDocument()
     expect(within(screen.getByTestId('kpi-challenges')).getByText('15')).toBeInTheDocument()
+    expect(within(screen.getByTestId('card-redis-health')).getByText(/Hoạt động · 3 ms/)).toBeInTheDocument()
   })
 
   it('renders recent exams and the updated CMS module readiness map', () => {

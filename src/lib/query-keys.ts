@@ -112,6 +112,7 @@ export const queryKeys = {
 
   admin: () => ['admin'] as const,
   adminStats: () => ['admin', 'stats'] as const,
+  adminRedisHealth: () => ['admin', 'health', 'redis'] as const,
   adminExams: (params?: AdminExamQueryParams) => ['admin', 'exams', 'list', params ?? {}] as const,
   adminExam: (id: string) => ['admin', 'exams', 'detail', id] as const,
   adminQuestions: (params?: AdminQuestionQueryParams) =>
