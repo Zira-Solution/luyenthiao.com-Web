@@ -107,6 +107,19 @@ describe('Challenge UI views', () => {
     expect(mocks.push).toHaveBeenCalledWith('/challenges/room/AB12CD')
   })
 
+  it('ChallengeLobbyView restricts maxPlayers to 2-4 and refuses cross-level exam fallback', () => {
+    render(<ChallengeLobbyView planets={[]} initialSlug="movers" />)
+
+    const maxSelect = screen.getByLabelText('Số người tối đa') as HTMLSelectElement
+    const optionValues = Array.from(maxSelect.options).map((o) => o.value)
+    expect(optionValues).toEqual(['2', '3', '4'])
+
+    const examSelect = screen.getByLabelText('Chọn đề thi đấu') as HTMLSelectElement
+    expect(examSelect.value).toBe('')
+    expect(screen.queryByText(/Flyers Practice #1/)).toBeNull()
+    expect(screen.getByText(/Chưa có đề trắc nghiệm ở cấp độ/)).toBeInTheDocument()
+  })
+
   it('ChallengeQuestionCard renders multichoice & gapfill safely and emits detail updates', () => {
     const onChangeDetail = vi.fn()
     const q: ClientQuestion = {

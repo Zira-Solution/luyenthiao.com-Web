@@ -8,7 +8,11 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { GameButton } from '@/components/ui/game-button'
 import { useExamAttempt } from '@/hooks/use-student-exams'
 import { normalizeWritingFeedback } from '@/lib/admin-grading'
+import { gradeExam } from '@/lib/exam'
+import { hydrateAnswersFromAttemptData } from '@/lib/student-exam'
+import { examSchema } from '@/schemas/exam'
 import { useAuthStore } from '@/store/auth-store'
+import type { Exam } from '@/types/exam'
 
 interface SessionUser {
   id: number
@@ -43,11 +47,47 @@ export function ExamResultView(): React.ReactElement {
     `${levelSlug.toUpperCase()} - Kết quả bài thi`
 
   const ratio = total > 0 ? score / total : 0
-  const overallShields = Math.max(1, Math.min(5, Math.ceil(ratio * 5)))
-  const listeningShields = attempt
-    ? overallShields
-    : Math.max(1, Math.min(5, Math.ceil(listening / 5)))
-  const rwShields = attempt ? overallShields : Math.max(1, Math.min(5, Math.ceil(rw / 7)))
+  const toShields = (partRatio: number) => Math.max(1, Math.min(5, Math.ceil(partRatio * 5)))
+  const overallShields = toShields(ratio)
+
+  const parsedExam = attempt?.exam?.data
+    ? examSchema.safeParse({
+        ...(attempt.exam.data as Record<string, unknown>),
+        id: attempt.exam.id,
+        name: attempt.exam.name || examTitle,
+        levelSlug: attempt.exam.levelSlug || levelSlug,
+      })
+    : null
+  const gradedExam =
+    parsedExam?.success && attempt?.data
+      ? gradeExam(parsedExam.data as Exam, hydrateAnswersFromAttemptData(attempt.data))
+      : null
+
+  const structures = parsedExam?.success ? parsedExam.data.structures : []
+  const listenStruct =
+    structures.find((s) => /nghe|listen/i.test(s.name)) ??
+    (structures.length > 1 ? structures[0] : undefined)
+  const rwStruct =
+    structures.find((s) => /đọc|viết|read|writ/i.test(s.name)) ??
+    (structures.length > 1 ? structures[1] : structures[0])
+
+  const listenGrade = listenStruct ? gradedExam?.byStructure[listenStruct.id] : undefined
+  const rwGrade = rwStruct ? gradedExam?.byStructure[rwStruct.id] : undefined
+
+  const listeningShields =
+    listenGrade && listenGrade.total > 0
+      ? toShields(listenGrade.correct / listenGrade.total)
+      : attempt
+        ? overallShields
+        : Math.max(1, Math.min(5, Math.ceil(listening / 5)))
+
+  const rwShields =
+    rwGrade && rwGrade.total > 0
+      ? toShields(rwGrade.correct / rwGrade.total)
+      : attempt
+        ? overallShields
+        : Math.max(1, Math.min(5, Math.ceil(rw / 7)))
+
   const percentage = Math.min(99, Math.max(10, Math.round(ratio * 100)))
 
   const writingSubs = attempt?.writingSubmissions ?? []
@@ -151,50 +191,64 @@ export function ExamResultView(): React.ReactElement {
               Tỷ lệ hoàn thành hiện tại:{' '}
               <strong className="text-cp-accent-yellow text-base font-black">{percentage}%</strong>
               {attempt
-                ? ` (${attempt.correctCount}/${attempt.totalQuestions} câu trắc nghiệm đúng)`
+                ? attempt.totalQuestions > 0
+                  ? ` (${attempt.correctCount}/${attempt.totalQuestions} câu trắc nghiệm đúng)`
+                  : hasPendingManual
+                    ? ' · Đang chờ giáo viên chấm điểm'
+                    : ' · Bài thi tự luận đã được chấm'
                 : ''}
             </p>
 
             <div className="font-heading mt-2 text-xs tracking-wide text-white/80">{examTitle}</div>
 
             {/* Objective skill breakdown */}
-            <div className="bg-cp-tab-track/70 border-cp-tab-track mt-6 flex w-full flex-col gap-4 rounded-3xl border p-6 text-left">
-              <div className="flex flex-col justify-between gap-2 border-b border-white/10 pb-3 sm:flex-row sm:items-center">
-                <span className="font-heading text-sm tracking-wider text-white uppercase">
-                  Đọc & Viết
-                </span>
-                <div className="flex gap-1.5">
-                  {Array.from({ length: 5 }).map((_, idx) => (
-                    <Shield
-                      key={idx}
-                      className={`h-6 w-6 transition-all ${
-                        idx < rwShields
-                          ? 'text-cp-accent-yellow fill-cp-accent-yellow scale-110 drop-shadow'
-                          : 'fill-white/10 text-white/20'
-                      }`}
-                    />
-                  ))}
+            {(!attempt || attempt.totalQuestions > 0) && (
+              <div className="bg-cp-tab-track/70 border-cp-tab-track mt-6 flex w-full flex-col gap-4 rounded-3xl border p-6 text-left">
+                <div
+                  data-testid="rw-shields"
+                  data-shields={rwShields}
+                  className="flex flex-col justify-between gap-2 border-b border-white/10 pb-3 sm:flex-row sm:items-center"
+                >
+                  <span className="font-heading text-sm tracking-wider text-white uppercase">
+                    Đọc & Viết
+                  </span>
+                  <div className="flex gap-1.5">
+                    {Array.from({ length: 5 }).map((_, idx) => (
+                      <Shield
+                        key={idx}
+                        className={`h-6 w-6 transition-all ${
+                          idx < rwShields
+                            ? 'text-cp-accent-yellow fill-cp-accent-yellow scale-110 drop-shadow'
+                            : 'fill-white/10 text-white/20'
+                        }`}
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                <span className="font-heading text-sm tracking-wider text-white uppercase">
-                  Nghe
-                </span>
-                <div className="flex gap-1.5">
-                  {Array.from({ length: 5 }).map((_, idx) => (
-                    <Shield
-                      key={idx}
-                      className={`h-6 w-6 transition-all ${
-                        idx < listeningShields
-                          ? 'text-cp-accent-yellow fill-cp-accent-yellow scale-110 drop-shadow'
-                          : 'fill-white/10 text-white/20'
-                      }`}
-                    />
-                  ))}
+                <div
+                  data-testid="listening-shields"
+                  data-shields={listeningShields}
+                  className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center"
+                >
+                  <span className="font-heading text-sm tracking-wider text-white uppercase">
+                    Nghe
+                  </span>
+                  <div className="flex gap-1.5">
+                    {Array.from({ length: 5 }).map((_, idx) => (
+                      <Shield
+                        key={idx}
+                        className={`h-6 w-6 transition-all ${
+                          idx < listeningShields
+                            ? 'text-cp-accent-yellow fill-cp-accent-yellow scale-110 drop-shadow'
+                            : 'fill-white/10 text-white/20'
+                        }`}
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Subjective Writing & Speaking status cards from DB */}
             {(writingSubs.length > 0 || speakingSubs.length > 0) && (

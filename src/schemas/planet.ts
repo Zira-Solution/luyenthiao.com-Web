@@ -181,7 +181,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     ribbonFrom: '#3b82f6',
     ribbonTo: '#4f46e5',
     href: '/challenges',
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     slug: 'arabian',
@@ -192,7 +192,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     ribbonFrom: '#fbbf24',
     ribbonTo: '#d97706',
     href: '/challenges/arabian',
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     slug: 'melody',
@@ -203,7 +203,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     ribbonFrom: '#f472b6',
     ribbonTo: '#db2777',
     href: '/challenges/melody',
-    comingSoon: true,
+    comingSoon: false,
   },
 ]
 

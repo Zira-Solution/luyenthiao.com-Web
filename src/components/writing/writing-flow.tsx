@@ -7,10 +7,12 @@ import { WritingIntro } from './writing-intro'
 import { WritingSubmitDialog } from './writing-submit-dialog'
 import { WritingWorkbench } from './writing-workbench'
 
+import { ROUTES } from '@/constants'
 import type { WritingTest } from '@/types/writing'
 
 interface WritingFlowProps {
   test: WritingTest
+  backHref?: string
   onSubmitAnswer?: (answer: string) => Promise<void>
 }
 
@@ -19,7 +21,11 @@ type Phase = 'intro' | 'working'
 /**
  * Điều phối luồng bài thi Viết: giới thiệu → làm bài → xác nhận nộp bài → kết quả.
  */
-export function WritingFlow({ test, onSubmitAnswer }: WritingFlowProps): React.ReactElement {
+export function WritingFlow({
+  test,
+  backHref = ROUTES.WRITE,
+  onSubmitAnswer,
+}: WritingFlowProps): React.ReactElement {
   const router = useRouter()
   const [phase, setPhase] = useState<Phase>('intro')
   const [submitOpen, setSubmitOpen] = useState(false)
@@ -54,7 +60,7 @@ export function WritingFlow({ test, onSubmitAnswer }: WritingFlowProps): React.R
   }
 
   const exitToExamList = () => {
-    router.push('/testlevels/flyers')
+    router.push(backHref)
   }
 
   if (phase === 'working') {

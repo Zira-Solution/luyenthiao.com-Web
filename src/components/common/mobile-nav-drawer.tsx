@@ -4,8 +4,10 @@ import { ChevronDown, ChevronRight, KeyRound, LogOut, Shield, X } from 'lucide-r
 import { useRouter, usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
+import { TasksBadge } from '@/components/common/tasks-badge'
 import { UnreadBadge } from '@/components/common/unread-badge'
-import { DEMO_SPEAKING_TEST_PATH, DEMO_WRITE_TEST_PATH, ROUTES } from '@/constants'
+import { ROUTES } from '@/constants'
+import { resolveSkillStartHref } from '@/lib/skill-nav'
 import { cn } from '@/lib/utils'
 import type { User } from '@/types/auth'
 
@@ -252,14 +254,16 @@ export function MobileNavDrawer({
                 <div className="space-y-1 border-t border-[#f0ebfc] bg-[#faf8ff] p-1.5">
                   <button
                     type="button"
-                    onClick={() => navigateTo(DEMO_WRITE_TEST_PATH)}
+                    onClick={() => {
+                      void resolveSkillStartHref('writing').then(navigateTo)
+                    }}
                     className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
                   >
                     Luyện Viết Thử
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigateTo('/placement-test')}
+                    onClick={() => navigateTo(ROUTES.WRITE)}
                     className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
                   >
                     Đề Thi Writing
@@ -296,14 +300,16 @@ export function MobileNavDrawer({
                 <div className="space-y-1 border-t border-[#f0ebfc] bg-[#faf8ff] p-1.5">
                   <button
                     type="button"
-                    onClick={() => navigateTo(DEMO_SPEAKING_TEST_PATH)}
+                    onClick={() => {
+                      void resolveSkillStartHref('speaking').then(navigateTo)
+                    }}
                     className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
                   >
                     Luyện Nói Thử
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigateTo('/placement-test')}
+                    onClick={() => navigateTo(ROUTES.SPEAKING)}
                     className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
                   >
                     Đề Thi Speaking
@@ -437,9 +443,7 @@ export function MobileNavDrawer({
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-black text-white">
-                  !
-                </span>
+                <TasksBadge variant="inline" />
                 <ChevronRight className="h-4 w-4 text-[#8e6fd8]" />
               </div>
             </button>

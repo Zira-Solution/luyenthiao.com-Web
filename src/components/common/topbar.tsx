@@ -6,9 +6,12 @@ import { useState, useRef, useEffect } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { MobileNavDrawer } from '@/components/common/mobile-nav-drawer'
+import { NavCoinCard, NavRankCard } from '@/components/common/nav-rank-stats'
+import { TasksBadge } from '@/components/common/tasks-badge'
 import { UnreadBadge } from '@/components/common/unread-badge'
-import { DEMO_SPEAKING_TEST_PATH, DEMO_WRITE_TEST_PATH, ROUTES } from '@/constants'
+import { ROUTES } from '@/constants'
 import { useLogout } from '@/hooks'
+import { resolveSkillStartHref } from '@/lib/skill-nav'
 import { cn } from '@/lib/utils'
 import { useSiteConfig } from '@/providers/site-config-provider'
 import { useAuthStore } from '@/store/auth-store'
@@ -147,61 +150,6 @@ function GameNavButton({
           {dropdownContent}
         </div>
       )}
-    </div>
-  )
-}
-
-/**
- * Currency Counter Card (COIN & KIM CƯƠNG)
- */
-function CurrencyCard({
-  iconSrc,
-  iconAlt,
-  label,
-  value,
-  onClick,
-}: {
-  iconSrc: string
-  iconAlt: string
-  label: string
-  value: number | string
-  onClick?: () => void
-}) {
-  return (
-    <div
-      onClick={onClick}
-      role="button"
-      tabIndex={0}
-      aria-label={`${label}: ${value}`}
-      className={cn(
-        'group relative flex shrink-0 cursor-pointer items-center justify-between transition-all duration-200 select-none',
-        'h-[38px] min-w-[76px] sm:h-[40px] sm:min-w-[84px] xl:h-[44px] xl:min-w-[96px] 2xl:h-[48px] 2xl:min-w-[110px]',
-        'gap-1.5 sm:gap-2',
-        'rounded-[12px] sm:rounded-[14px] md:rounded-[16px] lg:rounded-[18px]',
-        'border-[2px] border-[#8e6fd8]',
-        'bg-gradient-to-b from-[#ffffff] via-[#f7f4ff] to-[#ebe5fb]',
-        'shadow-[0_3.5px_0_#5a379e,0_5px_8px_rgba(90,55,158,0.22),inset_0_1.5px_2px_rgba(255,255,255,0.95),inset_0_-1.5px_2px_rgba(142,111,216,0.18)]',
-        'px-2 sm:px-2.5 md:px-3',
-        'hover:-translate-y-0.5 hover:shadow-[0_4.5px_0_#5a379e,0_7px_10px_rgba(90,55,158,0.28)] hover:brightness-105',
-        'active:translate-y-[1px] active:shadow-[0_2px_0_#5a379e]',
-      )}
-    >
-      {/* 3D Icon */}
-      <img
-        src={iconSrc}
-        alt={iconAlt}
-        className="h-[30px] w-[30px] object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.2)] transition-transform group-hover:scale-105 sm:h-[34px] sm:w-[34px] md:h-[38px] md:w-[38px] lg:h-[42px] lg:w-[42px] xl:h-[45px] xl:w-[45px] 2xl:h-[48px] 2xl:w-[48px]"
-      />
-
-      {/* Label & Numeric Value */}
-      <div className="flex flex-col items-end justify-center pr-0.5 leading-none">
-        <span className="font-heading text-[6px] font-black tracking-wider whitespace-nowrap text-[#63459c] uppercase sm:text-[6.5px] md:text-[7px] lg:text-[7.5px] 2xl:text-[8px]">
-          {label}
-        </span>
-        <span className="font-heading mt-0.5 text-[11px] font-black text-[#381a6c] sm:text-[12px] md:text-[13px] lg:text-[13.5px] 2xl:text-[14px]">
-          {value}
-        </span>
-      </div>
     </div>
   )
 }
@@ -458,11 +406,15 @@ export function Topbar() {
   // Navigation handlers
   const handleThachDau = () => router.push(ROUTES.CHALLENGES)
   const handlePractice = () => router.push('/')
-  const handleWriting = () => router.push(DEMO_WRITE_TEST_PATH)
-  const handleSpeaking = () => router.push(DEMO_SPEAKING_TEST_PATH)
+  const handleWriting = async () => {
+    router.push(await resolveSkillStartHref('writing'))
+  }
+  const handleSpeaking = async () => {
+    router.push(await resolveSkillStartHref('speaking'))
+  }
   const handleVocabulary = () => router.push('/notebook')
   const handleLogin = () => router.push('/login')
-  const handleRegister = () => router.push('/register')
+  const handleRegister = () => router.push(ROUTES.SIGNUP)
   const handleRanking = () => router.push('/ranking')
   const handleHistory = () => router.push('/history')
   const handleSchool = () => router.push('/school-ranking')
@@ -474,22 +426,10 @@ export function Topbar() {
       <header className="top-navbar pointer-events-auto absolute top-0 left-0 z-50 box-border w-full overflow-visible px-2 pt-[max(0.375rem,env(safe-area-inset-top))] select-none sm:px-3 sm:pt-2 md:px-4 md:pt-2.5 lg:px-6 xl:px-8 2xl:pt-3">
         {/* ================= MOBILE / TABLET COMPACT TOPBAR (< 1280px) ================= */}
         <div className="flex w-full items-center justify-between pt-1 pb-1 xl:hidden">
-          {/* Left: COIN & KIM CƯƠNG */}
+          {/* Left: COIN & HẠNG */}
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <CurrencyCard
-              iconSrc="/assets/topbar/ic_coin_3d.webp"
-              iconAlt="Coin"
-              label="COIN"
-              value={0}
-              onClick={() => router.push('/')}
-            />
-            <CurrencyCard
-              iconSrc="/assets/topbar/ic_diamond_3d.webp"
-              iconAlt="Kim Cương"
-              label="KIM CƯƠNG"
-              value={0}
-              onClick={() => router.push('/')}
-            />
+            <NavCoinCard />
+            <NavRankCard />
           </div>
 
           {/* Right: 3D Hamburger Menu Button */}
@@ -517,19 +457,19 @@ export function Topbar() {
               hasDropdown
               isDropdownOpen={activeDropdown === 'writing'}
               onToggleDropdown={() => toggleDropdown('writing')}
-              active={pathname.includes('/writing')}
+              active={pathname.startsWith('/write')}
               dropdownContent={
                 <div className="flex flex-col gap-1 p-1">
                   <button
                     type="button"
-                    onClick={handleWriting}
+                    onClick={() => void handleWriting()}
                     className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
                   >
                     Luyện Viết Thử
                   </button>
                   <button
                     type="button"
-                    onClick={() => router.push('/placement-test')}
+                    onClick={() => router.push(ROUTES.WRITE)}
                     className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
                   >
                     Đề Thi Writing
@@ -546,19 +486,19 @@ export function Topbar() {
               hasDropdown
               isDropdownOpen={activeDropdown === 'speaking'}
               onToggleDropdown={() => toggleDropdown('speaking')}
-              active={pathname.includes('/speaking')}
+              active={pathname.startsWith('/speaking')}
               dropdownContent={
                 <div className="flex flex-col gap-1 p-1">
                   <button
                     type="button"
-                    onClick={handleSpeaking}
+                    onClick={() => void handleSpeaking()}
                     className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
                   >
                     Luyện Nói Thử
                   </button>
                   <button
                     type="button"
-                    onClick={() => router.push('/placement-test')}
+                    onClick={() => router.push(ROUTES.SPEAKING)}
                     className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
                   >
                     Đề Thi Speaking
@@ -608,16 +548,10 @@ export function Topbar() {
             />
           </div>
 
-          {/* ================= CENTER GROUP (COIN - AUTH - KIM CƯƠNG) ================= */}
+          {/* ================= CENTER GROUP (COIN - AUTH - HẠNG) ================= */}
           <div className="flex shrink-0 -translate-y-1 items-center gap-1.5 sm:-translate-y-1.5 xl:gap-2.5 2xl:gap-4">
             {/* 6. COIN Counter */}
-            <CurrencyCard
-              iconSrc="/assets/topbar/ic_coin_3d.webp"
-              iconAlt="Coin"
-              label="COIN"
-              value={0}
-              onClick={() => router.push('/')}
-            />
+            <NavCoinCard />
 
             {/* 7. Stacked Authentication Panel */}
             <CenterAuthPanel
@@ -628,14 +562,8 @@ export function Topbar() {
               onLogout={() => logout.mutate(undefined, { onSettled: () => router.push('/') })}
             />
 
-            {/* 8. KIM CƯƠNG Counter */}
-            <CurrencyCard
-              iconSrc="/assets/topbar/ic_diamond_3d.webp"
-              iconAlt="Kim Cương"
-              label="KIM CƯƠNG"
-              value={0}
-              onClick={() => router.push('/')}
-            />
+            {/* 8. HẠNG Counter */}
+            <NavRankCard />
           </div>
 
           {/* ================= RIGHT GROUP (5 BUTTONS) ================= */}
@@ -674,11 +602,7 @@ export function Topbar() {
               iconAlt="Nhiệm vụ"
               onClick={handleTasks}
               active={pathname === '/tasks'}
-              badge={
-                <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-white bg-rose-500 shadow-xs">
-                  <span className="text-[7px] leading-none font-black text-white">!</span>
-                </span>
-              }
+              badge={<TasksBadge />}
             />
 
             {/* 13. THÔNG BÁO */}

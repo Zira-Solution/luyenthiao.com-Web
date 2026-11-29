@@ -10,6 +10,7 @@ import { PART_RENDERERS, type ReviewContext, type SpeakingRecordedBlobEntry } fr
 import { useSubmitExamAttempt } from '@/hooks/use-student-exams'
 import { uploadRecordingAudio } from '@/lib/api/student-exams'
 import { gradeExam, saveAttempt, type ExamAttempt } from '@/lib/exam'
+import { levelLabel } from '@/lib/level-label'
 import { buildSubjectivePayloads, computeManualMaxScore } from '@/lib/student-exam'
 import { useAuthStore } from '@/store/auth-store'
 import type { AnswerMap, Exam } from '@/types/exam'
@@ -204,8 +205,12 @@ export function ExamPlayer({
         setListeningTimer((prev) => {
           if (prev <= 1) {
             clearInterval(interval)
-            setActiveStructIdx(1)
-            setActivePartIdx(0)
+            if (structures.length > 1) {
+              setActiveStructIdx(1)
+              setActivePartIdx(0)
+            } else {
+              void handleSubmitExam()
+            }
             return 0
           }
           return prev - 1
@@ -214,7 +219,7 @@ export function ExamPlayer({
         setRwTimer((prev) => {
           if (prev <= 1) {
             clearInterval(interval)
-            handleSubmitExam()
+            void handleSubmitExam()
             return 0
           }
           return prev - 1
@@ -222,7 +227,7 @@ export function ExamPlayer({
       }
     }, 1000)
     return () => clearInterval(interval)
-  }, [activeStructIdx, mode, practiceMode, handleSubmitExam])
+  }, [activeStructIdx, mode, practiceMode, structures.length, handleSubmitExam])
 
   // Audio loading & control
   useEffect(() => {
@@ -425,13 +430,8 @@ export function ExamPlayer({
               </div>
             </div>
           )}
-          <div className="relative h-10 w-16 max-md:hidden">
-            <Image
-              src="/clone-assets/exam/MOVERS.824079bd.png"
-              alt="MOVERS"
-              fill
-              className="object-contain"
-            />
+          <div className="rounded-xl border border-amber-300/40 bg-amber-400/15 px-3 py-1.5 text-xs font-black tracking-wider text-[#FFE03B] uppercase max-md:hidden">
+            {exam.levelName || levelLabel(exam.levelSlug)}
           </div>
         </div>
       </header>

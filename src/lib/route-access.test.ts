@@ -28,6 +28,8 @@ const PUBLIC = [
   '/challenges',
   '/challenges/ioe',
   '/challenges/result/res-123',
+  '/write',
+  '/speaking',
 ]
 const PROTECTED = [
   '/admin/exam',

@@ -17,6 +17,11 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/hooks', () => ({ useLogout: () => ({ mutate: mocks.mutate }) }))
 vi.mock('@/components/common/unread-badge', () => ({ UnreadBadge: () => <span /> }))
+vi.mock('@/components/common/tasks-badge', () => ({ TasksBadge: () => null }))
+vi.mock('@/components/common/nav-rank-stats', () => ({
+  NavCoinCard: () => <span />,
+  NavRankCard: () => <span />,
+}))
 
 describe('Admin CMS shortcut in student navigation', () => {
   beforeEach(() => {
@@ -78,5 +83,12 @@ describe('Admin CMS shortcut in student navigation', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: /Quản trị CMS/ }))
     expect(mocks.push).toHaveBeenCalledWith(ROUTES.ADMIN_HOME)
+  })
+
+  it('navigates to ROUTES.SIGNUP when guest clicks Đăng ký', () => {
+    useAuthStore.setState({ status: 'unauthenticated', accessToken: null, user: null })
+    render(<Topbar />)
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký' }))
+    expect(mocks.push).toHaveBeenCalledWith(ROUTES.SIGNUP)
   })
 })

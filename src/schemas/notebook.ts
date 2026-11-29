@@ -15,6 +15,7 @@ export const notebookSchema = z.array(
       exampleVi: z.string().nullable(),
       audioUrl: z.string(),
       level: z.string(),
+      topic: z.string().default(''),
     }),
   }),
 )
@@ -30,6 +31,8 @@ export interface NotebookWord {
   /** null when the backend has no recording (it sends ''). */
   audioUrl: string | null
   level: string
+  topic: string
+  notes: string | null
   isFavorite: boolean
   memorized: boolean
 }
@@ -45,9 +48,11 @@ export function toNotebookWords(rows: z.output<typeof notebookSchema>): Notebook
     exampleVi: row.vocab.exampleVi || null,
     audioUrl: row.vocab.audioUrl || null,
     level: row.vocab.level,
+    topic: row.vocab.topic ?? '',
+    notes: row.notes || null,
     isFavorite: row.isFavorite,
     memorized: row.memorized,
   }))
 }
 
-export type NotebookPatch = Partial<Pick<NotebookWord, 'isFavorite' | 'memorized'>>
+export type NotebookPatch = Partial<Pick<NotebookWord, 'isFavorite' | 'memorized' | 'notes'>>

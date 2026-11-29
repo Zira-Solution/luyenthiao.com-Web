@@ -1,0 +1,26 @@
+import type { Metadata } from 'next'
+
+import { SkillExamListView } from '@/components/exam'
+import { ROUTES } from '@/constants'
+import { getPlanets, getPublicExams } from '@/lib/api/public'
+import fixturePlanets from '@/schemas/__fixtures__/planets.json'
+import { toPlanets } from '@/schemas/planet'
+
+export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = {
+  title: 'Đề Thi Speaking',
+  description: 'Danh sách bài thi luyện kỹ năng Speaking trên Luyenthiao.',
+  alternates: { canonical: ROUTES.SPEAKING },
+}
+
+export default async function SpeakingDirectoryPage(): Promise<React.ReactElement> {
+  const [examsRes, planetsRes] = await Promise.all([
+    getPublicExams(undefined, 'speaking'),
+    getPlanets(),
+  ])
+  const exams = examsRes.ok ? examsRes.data : null
+  const planets = planetsRes.ok ? planetsRes.data : toPlanets(fixturePlanets)
+
+  return <SkillExamListView skill="speaking" exams={exams} planets={planets} />
+}

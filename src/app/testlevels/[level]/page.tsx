@@ -89,10 +89,15 @@ export default async function TestLevelsPage({ params }: PageProps): Promise<Rea
   if (!resolved) notFound()
 
   const { mapData, exams } = resolved
+  const speakingExamId = exams?.find((e) => e.skills.includes('speaking'))?.id
 
   return (
     <main className="bg-page-bg relative min-h-screen w-full overflow-x-hidden">
-      <LevelHeader levelName={mapData.name} examIds={exams?.map((e) => e.id)} />
+      <LevelHeader
+        levelName={mapData.name}
+        examIds={exams?.map((e) => e.id)}
+        speakingExamId={speakingExamId}
+      />
       {exams && exams.length === 0 && (
         <div className="fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-amber-300/60 bg-slate-900/85 px-4 py-2.5 text-xs font-bold text-white shadow-xl backdrop-blur">
           <span>Hành tinh này chưa có đề chính thức —</span>

@@ -7,6 +7,7 @@ import { ExamResultView } from './exam-result-view'
 import { PartWrite } from './parts'
 
 import { LevelMap } from '@/components/testlevels'
+import { computeManualMaxScore } from '@/lib/student-exam'
 import { useAuthStore } from '@/store/auth-store'
 
 const mocks = vi.hoisted(() => ({
@@ -148,5 +149,117 @@ describe('Sub-project A student exam components', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Xem đáp án/ }))
     expect(mocks.push).toHaveBeenCalledWith('/check-point/exam-99?attemptId=att-1&review=true')
+  })
+
+  it('computeManualMaxScore defaults speak parts to 10 and write parts to 5', () => {
+    const score = computeManualMaxScore({
+      id: 'ex-subj',
+      name: 'Subjective Test',
+      levelSlug: 'flyers',
+      levelName: 'FLYERS',
+      structures: [
+        {
+          id: 's1',
+          name: 'Skills',
+          minutes: 20,
+          parts: [
+            { id: 'w1', kind: 'write', title: 'Write', questions: [] },
+            { id: 'sp1', kind: 'speak', title: 'Speak 1', questions: [] },
+            { id: 'sp2', kind: 'speak', title: 'Speak 2', maxScore: 8, questions: [] },
+          ],
+        },
+      ],
+    })
+    expect(score).toBe(23)
+  })
+
+  it('ExamResultView omits objective fraction on pure subjective attempts (totalQuestions = 0)', () => {
+    const prev = mocks.attempt
+    mocks.attempt = {
+      ...prev,
+      score: 4,
+      total: 15,
+      correctCount: 0,
+      totalQuestions: 0,
+    }
+    useAuthStore.setState({
+      status: 'authenticated',
+      accessToken: 'tok',
+      user: { id: 9, role: 'USER', username: 'minhan', fullName: 'Minh An' } as never,
+    })
+
+    render(<ExamResultView />, { wrapper })
+    expect(screen.queryByText(/câu trắc nghiệm đúng/)).toBeNull()
+    mocks.attempt = prev
+  })
+
+  it('ExamResultView computes per-structure shields via gradeExam when exam.data is present', () => {
+    const prev = mocks.attempt
+    mocks.attempt = {
+      ...prev,
+      score: 3,
+      total: 4,
+      correctCount: 3,
+      totalQuestions: 4,
+      writingSubmissions: [],
+      speakingSubmissions: [],
+      data: {
+        answers: {
+          'p-l': { ql1: 'A', ql2: 'WRONG' },
+          'p-rw': { qr1: 'YES', qr2: 'YES' },
+        },
+      },
+      exam: {
+        id: 'exam-99',
+        name: 'Movers Real',
+        levelSlug: 'movers',
+        data: {
+          structures: [
+            {
+              id: 's-l',
+              name: 'Listening',
+              minutes: 15,
+              parts: [
+                {
+                  id: 'p-l',
+                  kind: 'multichoice',
+                  title: 'Part 1',
+                  questions: [
+                    { id: 'ql1', correctLabel: 'A', options: [{ label: 'A', content: 'A' }], details: [] },
+                    { id: 'ql2', correctLabel: 'A', options: [{ label: 'A', content: 'A' }], details: [] },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 's-rw',
+              name: 'Reading & Writing',
+              minutes: 20,
+              parts: [
+                {
+                  id: 'p-rw',
+                  kind: 'multichoice',
+                  title: 'Part 2',
+                  questions: [
+                    { id: 'qr1', correctLabel: 'YES', options: [{ label: 'YES', content: 'YES' }], details: [] },
+                    { id: 'qr2', correctLabel: 'YES', options: [{ label: 'YES', content: 'YES' }], details: [] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    } as never
+    useAuthStore.setState({
+      status: 'authenticated',
+      accessToken: 'tok',
+      user: { id: 9, role: 'USER', username: 'minhan', fullName: 'Minh An' } as never,
+    })
+
+    render(<ExamResultView />, { wrapper })
+    expect(screen.getByTestId('rw-shields')).toHaveAttribute('data-shields', '5')
+    expect(screen.getByTestId('listening-shields')).toHaveAttribute('data-shields', '3')
+    mocks.attempt = prev
   })
 })

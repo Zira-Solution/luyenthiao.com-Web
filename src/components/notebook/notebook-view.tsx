@@ -17,6 +17,9 @@ export function NotebookView(): React.ReactElement {
   const [activeCategory, setActiveCategory] = useState<"vocab" | "library" | "grammar" | "starred">("vocab");
   const [searchQuery, setSearchQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState("all");
+  const [memorizedFilter, setMemorizedFilter] = useState<"all" | "memorized" | "unmemorized">("all");
+  const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
   
   // Flip states of cards by id
   const [flippedCards, setFlippedCards] = useState<Record<number, boolean>>({});
@@ -79,6 +82,25 @@ export function NotebookView(): React.ReactElement {
     speakWithVoice(word.word);
   };
 
+  const startEditNote = (e: React.MouseEvent, word: NotebookWord) => {
+    e.stopPropagation();
+    setEditingNoteId(word.id);
+    setNoteDraft(word.notes ?? "");
+  };
+
+  const saveNote = (e: React.MouseEvent, word: NotebookWord) => {
+    e.stopPropagation();
+    if (update.isPending) return;
+    setActionError(null);
+    update.mutate(
+      { id: word.id, patch: { notes: noteDraft.trim() } },
+      {
+        onSuccess: () => setEditingNoteId(null),
+        onError: onActionError,
+      },
+    );
+  };
+
   // Filter words
   const filteredWords = words.filter((word) => {
     const needle = searchQuery.trim().toLowerCase();
@@ -86,7 +108,10 @@ export function NotebookView(): React.ReactElement {
                           word.meaningVi.toLowerCase().includes(needle);
     const matchesLevel = levelFilter === "all" || word.level === levelFilter;
     const matchesStarred = activeCategory !== "starred" || word.isFavorite;
-    return matchesSearch && matchesLevel && matchesStarred;
+    const matchesMemorized =
+      memorizedFilter === "all" ||
+      (memorizedFilter === "memorized" ? word.memorized : !word.memorized);
+    return matchesSearch && matchesLevel && matchesStarred && matchesMemorized;
   });
 
   return (
@@ -202,7 +227,7 @@ export function NotebookView(): React.ReactElement {
             </div>
 
             {/* Level Select */}
-            <div className="relative w-full sm:w-64 text-shadow-game-title">
+            <div className="relative w-full sm:w-52 text-shadow-game-title">
               <select
                 aria-label="Lọc theo cấp độ" 
                 value={levelFilter}
@@ -213,6 +238,20 @@ export function NotebookView(): React.ReactElement {
                 {LEVEL_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value} className="bg-dropdown-bg text-white text-shadow-game-title">{o.label}</option>
                 ))}
+              </select>
+            </div>
+
+            {/* Memorized Select */}
+            <div className="relative w-full sm:w-48 text-shadow-game-title">
+              <select
+                aria-label="Lọc trạng thái thuộc từ"
+                value={memorizedFilter}
+                onChange={(e) => setMemorizedFilter(e.target.value as "all" | "memorized" | "unmemorized")}
+                className="w-full bg-game-input-focus-shadow hover:bg-game-input-hover-bg rounded-xl px-4 py-3 border-2 border-ranking-table-border focus:border-blue-400 text-white font-semibold text-sm outline-none appearance-none cursor-pointer shadow-inner text-shadow-game-title"
+              >
+                <option value="all" className="bg-dropdown-bg text-white text-shadow-game-title">Tất cả từ</option>
+                <option value="unmemorized" className="bg-dropdown-bg text-white text-shadow-game-title">Chưa thuộc</option>
+                <option value="memorized" className="bg-dropdown-bg text-white text-shadow-game-title">Đã thuộc</option>
               </select>
             </div>
           </div>
@@ -245,7 +284,7 @@ export function NotebookView(): React.ReactElement {
                   <div 
                     key={word.id}
                     onClick={() => toggleFlip(word.id)}
-                    className="h-72 w-full cursor-pointer relative group select-none text-shadow-game-title"
+                    className="h-80 w-full cursor-pointer relative group select-none text-shadow-game-title"
                     style={{ perspective: "1000px" }} // clone-gate-ignore
                   >
                     {/* Card Inner Container with 3D Flip */}
@@ -336,7 +375,7 @@ export function NotebookView(): React.ReactElement {
 
                       {/* CARD BACK SIDE */}
                       <div 
-                        className="absolute inset-0 w-full h-full rounded-[1.4rem] bg-placement-hover-bg border-2 border-yellow-400/30 p-6 flex flex-col justify-between text-shadow-game-title"
+                        className="absolute inset-0 w-full h-full rounded-[1.4rem] bg-placement-hover-bg border-2 border-yellow-400/30 p-5 flex flex-col justify-between overflow-y-auto text-shadow-game-title"
                         style={{ // clone-gate-ignore
                           backfaceVisibility: "hidden", 
                           transform: "rotateY(180deg)" 
@@ -349,19 +388,66 @@ export function NotebookView(): React.ReactElement {
                           <span className="text-lg text-shadow-game-title">💡</span>
                         </div>
 
-                        {/* Translation and Example */}
-                        <div className="text-center my-auto flex flex-col items-center text-shadow-game-title">
+                        {/* Translation, Example & Notes */}
+                        <div className="text-center my-auto flex flex-col items-center w-full text-shadow-game-title">
                           <h4 className="text-yellow-350 font-black text-xl md:text-2xl tracking-wide leading-tight text-shadow-game-title">
                             {word.meaningVi}
                           </h4>
                           
                           {(word.exampleEn || word.exampleVi) && (
-                            <div className="w-full mt-4 p-3 rounded-xl bg-blue-950/50 text-[10px] md:text-xs text-blue-200 leading-relaxed font-semibold text-left text-shadow-game-title">
-                              <span className="block text-white/40 font-bold uppercase tracking-wide mb-1 text-shadow-game-title">Ví dụ:</span>
+                            <div className="w-full mt-3 p-2.5 rounded-xl bg-blue-950/50 text-[10px] md:text-xs text-blue-200 leading-relaxed font-semibold text-left text-shadow-game-title">
+                              <span className="block text-white/40 font-bold uppercase tracking-wide mb-0.5 text-shadow-game-title">Ví dụ:</span>
                               {word.exampleEn && <p className="text-white font-extrabold text-shadow-game-title">{word.exampleEn}</p>}
-                              {word.exampleVi && <p className="text-blue-300/80 mt-1 text-shadow-game-title">{word.exampleVi}</p>}
+                              {word.exampleVi && <p className="text-blue-300/80 mt-0.5 text-shadow-game-title">{word.exampleVi}</p>}
                             </div>
                           )}
+
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full mt-2.5 p-2.5 rounded-xl bg-blue-950/40 border border-white/10 text-left text-[11px]"
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <span className="text-white/50 font-bold uppercase tracking-wide text-[9px]">
+                                Ghi chú cá nhân
+                              </span>
+                              {editingNoteId !== word.id && (
+                                <button
+                                  type="button"
+                                  aria-label={`Sửa ghi chú ${word.word}`}
+                                  onClick={(e) => startEditNote(e, word)}
+                                  className="text-[10px] font-bold text-amber-300 hover:underline cursor-pointer"
+                                >
+                                  {word.notes ? "Sửa" : "+ Thêm ghi chú"}
+                                </button>
+                              )}
+                            </div>
+
+                            {editingNoteId === word.id ? (
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="text"
+                                  aria-label={`Ghi chú ${word.word}`}
+                                  value={noteDraft}
+                                  onChange={(e) => setNoteDraft(e.target.value)}
+                                  placeholder="Nhập mẹo nhớ từ..."
+                                  className="flex-1 rounded-lg border border-blue-400/40 bg-slate-950/70 px-2 py-1 text-xs text-white outline-none"
+                                />
+                                <button
+                                  type="button"
+                                  aria-label={`Lưu ghi chú ${word.word}`}
+                                  disabled={update.isPending}
+                                  onClick={(e) => saveNote(e, word)}
+                                  className="rounded-lg bg-amber-400 px-2.5 py-1 text-[10px] font-black text-slate-950 uppercase cursor-pointer disabled:opacity-50"
+                                >
+                                  Lưu
+                                </button>
+                              </div>
+                            ) : word.notes ? (
+                              <p className="text-blue-100 font-medium break-words">{word.notes}</p>
+                            ) : (
+                              <p className="text-white/35 italic">Chưa có ghi chú.</p>
+                            )}
+                          </div>
                         </div>
 
                         {/* Tap to Flip Guide */}

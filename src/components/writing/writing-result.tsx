@@ -153,6 +153,7 @@ export function WritingFlowRoute({ slug }: { slug: string }): React.ReactElement
   return (
     <WritingFlow
       test={mapped}
+      backHref={exam.levelSlug ? `/testlevels/${exam.levelSlug}` : '/write'}
       onSubmitAnswer={async (answerText) => {
         const saved = await submitAttempt.mutateAsync({
           examId: exam.id,
