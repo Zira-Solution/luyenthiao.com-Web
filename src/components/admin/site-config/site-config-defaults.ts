@@ -1,6 +1,14 @@
-import type { AdminSiteConfig } from '@/schemas/admin-site-config'
+import {
+  DEFAULT_SITE_CONTACT,
+  DEFAULT_SITE_INFO,
+  DEFAULT_SITE_SEO,
+  type AdminSiteConfig,
+} from '@/schemas/admin-site-config'
 
 export const DEFAULT_SITE_CONFIG_CLIENT: AdminSiteConfig = {
+  siteInfo: { ...DEFAULT_SITE_INFO },
+  seo: { ...DEFAULT_SITE_SEO, keywords: [...DEFAULT_SITE_SEO.keywords] },
+  contact: { ...DEFAULT_SITE_CONTACT },
   mapAssets: {
     checkpointBadge: '/clone-assets/exam/bg-checkpoint.95231678.webp',
     checkpointTitle: '/clone-assets/exam/bg-checkpoint-title.f554fd72.webp',
@@ -29,6 +37,8 @@ export const DEFAULT_SITE_CONFIG_CLIENT: AdminSiteConfig = {
   globalAssets: {
     background: '/clone-assets/bg.1e17df80.webp',
     logo: '/clone-assets/logo.46df16c4.webp',
+    favicon: '',
+    mascot: '/clone-assets/mascot/mascot_standing_front.webp',
     resultFrame: '/clone-assets/writing/default-frame.webp',
     logoutIcon: '/clone-assets/ic-logout.7baec1b3.webp',
     rocketFlyer: '/clone-assets/rocket_flyer.webp',

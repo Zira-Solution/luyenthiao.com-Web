@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import {
   mergeSiteConfig,
+  normalizeTitleTemplate,
+  parseKeywordsInput,
   resolveMapText,
   resolveOptionalSiteAsset,
   resolveSiteAsset,
+  safeExternalUrl,
+  toTelHref,
 } from '@/lib/site-config'
 
 describe('site-config helpers', () => {
@@ -82,5 +86,59 @@ describe('site-config helpers', () => {
     expect(resolveOptionalSiteAsset('https://cdn.example.com/arena.webp', placeholder)).toBe(
       'https://cdn.example.com/arena.webp',
     )
+  })
+
+  it('merges siteInfo, seo, and contact sections while preserving intentional blank optional fields', () => {
+    const merged = mergeSiteConfig({
+      siteInfo: {
+        siteName: 'Anh Ngữ Sao Mai',
+        brandBadge: 'SAO MAI',
+        tagline: 'Học vui mỗi ngày',
+        aiBrandName: 'Sao Mai AI',
+        cmsLabel: 'Sao Mai CMS',
+        copyright: '© 2026 Sao Mai',
+      },
+      seo: {
+        defaultTitle: 'Anh Ngữ Sao Mai',
+        titleTemplate: '%s | Sao Mai',
+        description: 'Mô tả tùy chỉnh',
+        keywords: ['cambridge', 'starters'],
+        ogImage: 'https://pub-123.r2.dev/og.webp',
+      },
+      contact: {
+        hotline: '0909 111 222',
+        zaloUrl: 'https://zalo.me/0909111222',
+        email: '',
+        facebookUrl: 'https://facebook.com/saomai',
+        address: '123 Lê Lợi, Q.1',
+        supportHours: '08:00 - 21:00',
+      },
+    })
+
+    expect(merged.siteInfo.siteName).toBe('Anh Ngữ Sao Mai')
+    expect(merged.seo.keywords).toEqual(['cambridge', 'starters'])
+    expect(merged.contact.hotline).toBe('0909 111 222')
+    expect(merged.contact.email).toBe('')
+    expect(merged.globalAssets.mascot).toBe(DEFAULT_SITE_CONFIG_CLIENT.globalAssets.mascot)
+  })
+
+  it('sanitizes external URLs, tel links, title templates, and comma-separated keywords safely', () => {
+    expect(safeExternalUrl('https://zalo.me/demo')).toBe('https://zalo.me/demo')
+    expect(safeExternalUrl('/contact')).toBe('/contact')
+    expect(safeExternalUrl('javascript:alert(1)')).toBeNull()
+    expect(safeExternalUrl('data:text/html,<script>')).toBeNull()
+
+    expect(toTelHref('(+84) 0909-123-456')).toBe('tel:+840909123456')
+    expect(toTelHref('  abc  ')).toBeNull()
+
+    expect(normalizeTitleTemplate('MyBrand', 'Fallback')).toBe('%s | MyBrand')
+    expect(normalizeTitleTemplate('%s - MyBrand', 'Fallback')).toBe('%s - MyBrand')
+    expect(normalizeTitleTemplate('', 'Fallback')).toBe('%s | Fallback')
+
+    expect(parseKeywordsInput(' cambridge, movers , , cambridge, flyers ')).toEqual([
+      'cambridge',
+      'movers',
+      'flyers',
+    ])
   })
 })

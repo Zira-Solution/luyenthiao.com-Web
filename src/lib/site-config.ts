@@ -93,6 +93,16 @@ export function mergeSiteConfig(raw: Partial<AdminSiteConfig> | undefined): Admi
   return {
     ...DEFAULT_SITE_CONFIG_CLIENT,
     ...raw,
+    siteInfo: { ...DEFAULT_SITE_CONFIG_CLIENT.siteInfo, ...raw.siteInfo },
+    seo: {
+      ...DEFAULT_SITE_CONFIG_CLIENT.seo,
+      ...raw.seo,
+      keywords:
+        raw.seo?.keywords !== undefined
+          ? raw.seo.keywords
+          : [...DEFAULT_SITE_CONFIG_CLIENT.seo.keywords],
+    },
+    contact: { ...DEFAULT_SITE_CONFIG_CLIENT.contact, ...raw.contact },
     mapAssets: {
       ...DEFAULT_SITE_CONFIG_CLIENT.mapAssets,
       ...upgradeLegacyAssetMap(raw.mapAssets),
@@ -192,4 +202,47 @@ export function resolveMapText(
     }
   }
   return text
+}
+
+/** Accept only local relative paths (`/foo`, rejecting `//evil.com`) or valid http(s) URLs. */
+export function safeExternalUrl(value: string | undefined): string | null {
+  const trimmed = value?.trim() ?? ''
+  if (!trimmed) return null
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? trimmed : null
+  } catch {
+    return null
+  }
+}
+
+/** Build a sanitized `tel:` link from arbitrary display phone text, returning null if no digits exist. */
+export function toTelHref(phone: string | undefined): string | null {
+  const cleaned = (phone ?? '').trim().replace(/[^0-9+]/g, '')
+  const digitsOnly = cleaned.replace(/\+/g, '')
+  if (!digitsOnly) return null
+  return `tel:${cleaned}`
+}
+
+/** Guarantee `%s` placeholder so Next.js `title.template` applies even if admin omits `%s`. */
+export function normalizeTitleTemplate(template: string | undefined, siteName: string): string {
+  const trimmed = template?.trim() ?? ''
+  const fallbackName = siteName.trim() || DEFAULT_SITE_CONFIG_CLIENT.siteInfo.siteName
+  if (!trimmed) return `%s | ${fallbackName}`
+  return trimmed.includes('%s') ? trimmed : `%s | ${trimmed}`
+}
+
+/** Parse comma-separated keyword text into unique trimmed tags capped at 30 items. */
+export function parseKeywordsInput(raw: string): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const part of raw.split(',')) {
+    const cleaned = part.trim().slice(0, 60)
+    if (!cleaned || seen.has(cleaned)) continue
+    seen.add(cleaned)
+    out.push(cleaned)
+    if (out.length >= 30) break
+  }
+  return out
 }
