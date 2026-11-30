@@ -58,6 +58,7 @@ export function ExamListTable(): ReactElement {
   const [query, setQuery] = useState('')
   const [levelFilter, setLevelFilter] = useState('')
   const [actionError, setActionError] = useState<string | null>(null)
+  const [importNotice, setImportNotice] = useState<string | null>(null)
   const [syncingLegacy, setSyncingLegacy] = useState(false)
   const [legacyExams, setLegacyExams] = useState<Exam[]>(() => readLegacyExamsFromStorage())
 
@@ -126,6 +127,7 @@ export function ExamListTable(): ReactElement {
     e.target.value = ''
     if (!file) return
     setActionError(null)
+    setImportNotice(null)
     try {
       const parsed = JSON.parse(await file.text()) as unknown
       const list = Array.isArray(parsed) ? parsed : [parsed]
@@ -140,7 +142,9 @@ export function ExamListTable(): ReactElement {
         await createExam.mutateAsync({ ...safe.data, id: createId('exam') })
         added += 1
       }
-      window.alert(`Nhập xong: ${added} đề đã lưu lên máy chủ, ${skipped} đề sai định dạng bỏ qua.`)
+      setImportNotice(
+        `Nhập xong: ${added} đề đã lưu lên máy chủ, ${skipped} đề sai định dạng bỏ qua.`,
+      )
     } catch (err) {
       setActionError(
         err instanceof Error ? err.message : 'File JSON không hợp lệ hoặc lỗi máy chủ.',
@@ -224,6 +228,22 @@ export function ExamListTable(): ReactElement {
           >
             {syncingLegacy && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
             Đồng bộ lên máy chủ
+          </button>
+        </div>
+      )}
+
+      {importNotice && (
+        <div
+          role="status"
+          className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
+        >
+          <span>{importNotice}</span>
+          <button
+            type="button"
+            onClick={() => setImportNotice(null)}
+            className="cursor-pointer rounded-md px-2 py-0.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+          >
+            Đóng
           </button>
         </div>
       )}

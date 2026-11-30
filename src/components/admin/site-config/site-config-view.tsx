@@ -284,7 +284,7 @@ function SiteConfigEditor({
                     kind="image"
                     value={draft.homeAssets.background}
                     onChange={(v) =>
-                      setDraft((prev) => ({
+                      updateDraft((prev) => ({
                         ...prev,
                         homeAssets: { ...prev.homeAssets, background: v ?? '' },
                       }))
@@ -307,7 +307,7 @@ function SiteConfigEditor({
                           kind="image"
                           value={val}
                           onChange={(v) =>
-                            setDraft((prev) => ({
+                            updateDraft((prev) => ({
                               ...prev,
                               homeAssets: {
                                 ...prev.homeAssets,
@@ -336,7 +336,7 @@ function SiteConfigEditor({
                           kind="image"
                           value={val}
                           onChange={(v) =>
-                            setDraft((prev) => ({
+                            updateDraft((prev) => ({
                               ...prev,
                               homeAssets: {
                                 ...prev.homeAssets,
@@ -368,7 +368,7 @@ function SiteConfigEditor({
                       value={pair.vi}
                       aria-label={`${key} tiếng Việt`}
                       onChange={(e) =>
-                        setDraft((prev) => ({
+                        updateDraft((prev) => ({
                           ...prev,
                           mapTexts: {
                             ...prev.mapTexts,
@@ -384,7 +384,7 @@ function SiteConfigEditor({
                       value={pair.en}
                       aria-label={`${key} tiếng Anh`}
                       onChange={(e) =>
-                        setDraft((prev) => ({
+                        updateDraft((prev) => ({
                           ...prev,
                           mapTexts: {
                             ...prev.mapTexts,
@@ -413,7 +413,7 @@ function SiteConfigEditor({
                     id="default-lang-select"
                     value={draft.defaultLanguage}
                     onChange={(e) =>
-                      setDraft((prev) => ({
+                      updateDraft((prev) => ({
                         ...prev,
                         defaultLanguage: e.target.value === 'en' ? 'en' : 'vi',
                       }))
@@ -439,7 +439,7 @@ function SiteConfigEditor({
                           type="text"
                           value={lang.label}
                           onChange={(e) =>
-                            setDraft((prev) => ({
+                            updateDraft((prev) => ({
                               ...prev,
                               languages: prev.languages.map((l, i) =>
                                 i === idx ? { ...l, label: e.target.value } : l,
@@ -455,7 +455,7 @@ function SiteConfigEditor({
                           kind="image"
                           value={lang.flagImage ?? ''}
                           onChange={(v) =>
-                            setDraft((prev) => ({
+                            updateDraft((prev) => ({
                               ...prev,
                               languages: prev.languages.map((l, i) =>
                                 i === idx ? { ...l, flagImage: v ?? '' } : l,

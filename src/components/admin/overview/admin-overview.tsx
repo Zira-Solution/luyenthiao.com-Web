@@ -18,6 +18,7 @@ import type { ReactElement } from 'react'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import { useAdminExams, useAdminQuestions, useAdminStats, useRedisHealth } from '@/hooks/admin'
+import { useSiteConfig } from '@/providers/site-config-provider'
 
 interface CmsModuleStatus {
   name: string
@@ -77,6 +78,8 @@ const CMS_MODULES: readonly CmsModuleStatus[] = [
 ]
 
 export function AdminOverview(): ReactElement {
+  const { config } = useSiteConfig()
+  const siteName = config.siteInfo.siteName.trim() || 'Luyenthiao'
   const { data: exams = [] } = useAdminExams()
   const { data: questionsData } = useAdminQuestions({ page: 1, limit: 1 })
   const { data: stats } = useAdminStats()
@@ -97,7 +100,7 @@ export function AdminOverview(): ReactElement {
     <>
       <AdminPageHeader
         title="Tổng quan quản trị"
-        description="Trung tâm quản lý nội dung, đề thi, chấm bài, người dùng và giám sát toàn hệ thống Luyenthiao."
+        description={`Trung tâm quản lý nội dung, đề thi, chấm bài, người dùng và giám sát toàn hệ thống ${siteName}.`}
         breadcrumbs={[{ label: 'Trang chủ', href: ROUTES.HOME }, { label: 'Tổng quan' }]}
         actions={
           <Link

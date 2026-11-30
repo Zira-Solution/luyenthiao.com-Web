@@ -142,6 +142,19 @@ describe('Admin Planets & SiteConfig Views', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Bản đồ (Chữ)' }))
     expect(screen.getByDisplayValue('Trở về')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('back tiếng Việt'), {
+      target: { value: 'Quay lại bản đồ' },
+    })
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Ngôn ngữ' }))
+    fireEvent.change(screen.getByLabelText(/Ngôn ngữ mặc định/i), {
+      target: { value: 'en' },
+    })
+
+    fireEvent.click(screen.getByRole('tab', { name: 'JSON tổng hợp' }))
+    const jsonBox = screen.getByRole('textbox') as HTMLTextAreaElement
+    expect(jsonBox.value).toContain('Quay lại bản đồ')
+    expect(jsonBox.value).toContain('"defaultLanguage": "en"')
 
     fireEvent.click(screen.getByRole('button', { name: /Lưu cấu hình/i }))
     await waitFor(() =>
@@ -152,6 +165,7 @@ describe('Admin Planets & SiteConfig Views', () => {
             keywords: ['anh ngu sao mai', 'cambridge', 'starters'],
           }),
           contact: expect.objectContaining({ hotline: '0909888777' }),
+          defaultLanguage: 'en',
         }),
       ),
     )
