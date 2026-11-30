@@ -15,12 +15,16 @@ import { useState, useEffect, useRef } from 'react'
 import { LEVEL_TESTS, MOCK_QUESTIONS, type Question } from './placement-test-data'
 import { playBeep } from './placement-test-sound'
 
-import { useDemoExam } from '@/hooks/use-student-exams'
+import { useDemoExam, usePublicExams } from '@/hooks/use-student-exams'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/store/auth-store'
 
 export function PlacementTestView(): React.ReactElement {
   const router = useRouter()
+  const authStatus = useAuthStore((s) => s.status)
+  const user = useAuthStore((s) => s.user)
   const { data: demoExam } = useDemoExam(true)
+  const { data: publicExams = [] } = usePublicExams()
 
   const [gameState, setGameState] = useState<'lobby' | 'quiz' | 'result'>('lobby')
   const [selectedLevel, setSelectedLevel] = useState<(typeof LEVEL_TESTS)[0] | null>(null)
@@ -143,7 +147,9 @@ export function PlacementTestView(): React.ReactElement {
         <div className="bg-topbar-blue-bg/80 text-shadow-game-title flex items-center gap-2 rounded-2xl border-2 border-blue-500/30 px-4 py-1.5">
           <Star className="text-yellow-450 fill-yellow-450 text-shadow-game-title h-5 w-5 animate-pulse" />
           <span className="text-shadow-game-title text-xs font-black text-white md:text-sm">
-            Trial Account
+            {authStatus === 'authenticated' && user
+              ? user.fullName || user.username || 'Học viên'
+              : 'Khách trải nghiệm'}
           </span>
         </div>
       </div>
@@ -177,37 +183,45 @@ export function PlacementTestView(): React.ReactElement {
           </div>
 
           <div className="text-shadow-game-title grid w-full max-w-4xl grid-cols-1 gap-6 md:grid-cols-2">
-            {LEVEL_TESTS.map((test) => (
-              <div
-                key={test.id}
-                onClick={() => startTest(test)}
-                className="bg-ranking-table-bg hover:bg-placement-hover-bg border-ranking-table-border group text-shadow-game-title flex transform cursor-pointer gap-4 rounded-3xl border-3 p-6 shadow-[0_8px_16px_rgba(0,0,0,0.4)] transition-all duration-300 hover:-translate-y-1 hover:border-yellow-400 hover:shadow-[0_12px_24px_rgba(234,179,8,0.2)]"
-              >
-                <div className="text-shadow-game-title flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-blue-500/20 bg-gradient-to-b from-slate-800 to-slate-900 text-3xl transition-transform group-hover:scale-110">
-                  {test.icon}
-                </div>
-                <div className="text-shadow-game-title flex flex-col justify-between">
-                  <div>
-                    <h3 className="group-hover:text-yellow-350 text-shadow-game-title text-base font-black tracking-wide text-white uppercase transition-colors md:text-lg">
-                      {test.name}
-                    </h3>
-                    <p className="text-shadow-game-title mt-1 text-xs leading-relaxed font-semibold text-blue-300">
-                      {test.desc}
-                    </p>
+            {LEVEL_TESTS.map((test) => {
+              const officialCount = publicExams.filter((e) => e.levelSlug === test.id).length
+              return (
+                <div
+                  key={test.id}
+                  onClick={() => startTest(test)}
+                  className="bg-ranking-table-bg hover:bg-placement-hover-bg border-ranking-table-border group text-shadow-game-title flex transform cursor-pointer gap-4 rounded-3xl border-3 p-6 shadow-[0_8px_16px_rgba(0,0,0,0.4)] transition-all duration-300 hover:-translate-y-1 hover:border-yellow-400 hover:shadow-[0_12px_24px_rgba(234,179,8,0.2)]"
+                >
+                  <div className="text-shadow-game-title flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-blue-500/20 bg-gradient-to-b from-slate-800 to-slate-900 text-3xl transition-transform group-hover:scale-110">
+                    {test.icon}
                   </div>
-                  <div className="text-shadow-game-title mt-3 flex items-center gap-4 text-[10px] font-black tracking-widest text-white/50 uppercase transition-colors group-hover:text-white/80">
-                    <span className="text-shadow-game-title flex items-center gap-1">
-                      <Clock className="text-shadow-game-title h-3.5 w-3.5 text-blue-400" />{' '}
-                      {test.timeLimit}s
-                    </span>
-                    <span className="text-shadow-game-title flex items-center gap-1">
-                      <HelpCircle className="text-shadow-game-title h-3.5 w-3.5 text-orange-400" />{' '}
-                      {test.questionsCount} câu hỏi
-                    </span>
+                  <div className="text-shadow-game-title flex flex-col justify-between">
+                    <div>
+                      <h3 className="group-hover:text-yellow-350 text-shadow-game-title text-base font-black tracking-wide text-white uppercase transition-colors md:text-lg">
+                        {test.name}
+                      </h3>
+                      <p className="text-shadow-game-title mt-1 text-xs leading-relaxed font-semibold text-blue-300">
+                        {test.desc}
+                      </p>
+                    </div>
+                    <div className="text-shadow-game-title mt-3 flex flex-wrap items-center gap-4 text-[10px] font-black tracking-widest text-white/50 uppercase transition-colors group-hover:text-white/80">
+                      <span className="text-shadow-game-title flex items-center gap-1">
+                        <Clock className="text-shadow-game-title h-3.5 w-3.5 text-blue-400" />{' '}
+                        {test.timeLimit}s
+                      </span>
+                      <span className="text-shadow-game-title flex items-center gap-1">
+                        <HelpCircle className="text-shadow-game-title h-3.5 w-3.5 text-orange-400" />{' '}
+                        {test.questionsCount} câu hỏi
+                      </span>
+                      {officialCount > 0 && (
+                        <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 text-emerald-300">
+                          {officialCount} đề chính thức
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}
@@ -365,8 +379,8 @@ export function PlacementTestView(): React.ReactElement {
               <span className="text-yellow-350 text-shadow-game-title my-0.5 text-5xl font-black drop-shadow-md">
                 {score}/{questions.length}
               </span>
-              <span className="text-shadow-game-title text-xs font-extrabold text-green-400 uppercase">
-                +{score * 20} Coins
+              <span className="text-shadow-game-title text-xs font-extrabold text-emerald-400 uppercase">
+                {questions.length > 0 ? Math.round((score / questions.length) * 100) : 0}% chính xác
               </span>
             </div>
 
@@ -392,11 +406,53 @@ export function PlacementTestView(): React.ReactElement {
 
             {/* Action buttons */}
             <div className="text-shadow-game-title flex w-full flex-col gap-3">
+              {(() => {
+                const firstExam = publicExams.find((e) => e.levelSlug === selectedLevel.id)
+                if (!firstExam) return null
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playBeep('click')
+                      router.push(`/check-point/${firstExam.id}`)
+                    }}
+                    className="w-full cursor-pointer rounded-2xl border-2 border-emerald-700 bg-gradient-to-b from-emerald-400 to-emerald-600 py-3 text-xs font-black tracking-widest text-white uppercase shadow-md transition-all hover:scale-105 active:scale-95 md:text-sm"
+                  >
+                    Làm đề chính thức: {firstExam.name}
+                  </button>
+                )
+              })()}
+
               <button
-                onClick={() => startTest(selectedLevel)}
+                type="button"
+                onClick={() => {
+                  playBeep('click')
+                  router.push(`/testlevels/${selectedLevel.id}`)
+                }}
                 className="from-topbar-orange-bg to-placement-btn-to border-topbar-orange-hover text-shadow-game-title w-full cursor-pointer rounded-2xl border-2 bg-gradient-to-b py-3 text-xs font-black tracking-widest text-white uppercase shadow-md transition-all hover:scale-105 active:scale-95 md:text-sm"
               >
-                Làm lại bài thi
+                Vào bản đồ {selectedLevel.name}
+              </button>
+
+              {demoExam && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playBeep('click')
+                    router.push('/check-point/demo')
+                  }}
+                  className="w-full cursor-pointer rounded-2xl border-2 border-amber-500/60 bg-amber-400/20 py-2.5 text-xs font-black tracking-widest text-amber-200 uppercase transition-all hover:bg-amber-400/30 md:text-sm"
+                >
+                  Thử Đề Demo: {demoExam.name}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => startTest(selectedLevel)}
+                className="text-shadow-game-title w-full cursor-pointer rounded-2xl border-2 border-blue-800 bg-gradient-to-b from-blue-400 to-blue-600 py-3 text-xs font-black tracking-widest text-white uppercase shadow-md transition-all hover:scale-105 active:scale-95 md:text-sm"
+              >
+                Làm lại bài kiểm tra
               </button>
 
               <button

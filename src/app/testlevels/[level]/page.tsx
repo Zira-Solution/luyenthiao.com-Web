@@ -109,7 +109,7 @@ export default async function TestLevelsPage({ params }: PageProps): Promise<Rea
           </Link>
         </div>
       )}
-      <LevelMap level={mapData} exams={exams} />
+      <LevelMap level={mapData} exams={exams} levelSlug={level} />
     </main>
   )
 }

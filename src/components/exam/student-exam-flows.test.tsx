@@ -90,6 +90,7 @@ describe('Sub-project A student exam components', () => {
           },
         ]}
       />,
+      { wrapper },
     )
 
     const link = screen.getByRole('link', { name: /Đề Flyers Thật 1/ })
@@ -225,8 +226,18 @@ describe('Sub-project A student exam components', () => {
                   kind: 'multichoice',
                   title: 'Part 1',
                   questions: [
-                    { id: 'ql1', correctLabel: 'A', options: [{ label: 'A', content: 'A' }], details: [] },
-                    { id: 'ql2', correctLabel: 'A', options: [{ label: 'A', content: 'A' }], details: [] },
+                    {
+                      id: 'ql1',
+                      correctLabel: 'A',
+                      options: [{ label: 'A', content: 'A' }],
+                      details: [],
+                    },
+                    {
+                      id: 'ql2',
+                      correctLabel: 'A',
+                      options: [{ label: 'A', content: 'A' }],
+                      details: [],
+                    },
                   ],
                 },
               ],
@@ -241,8 +252,18 @@ describe('Sub-project A student exam components', () => {
                   kind: 'multichoice',
                   title: 'Part 2',
                   questions: [
-                    { id: 'qr1', correctLabel: 'YES', options: [{ label: 'YES', content: 'YES' }], details: [] },
-                    { id: 'qr2', correctLabel: 'YES', options: [{ label: 'YES', content: 'YES' }], details: [] },
+                    {
+                      id: 'qr1',
+                      correctLabel: 'YES',
+                      options: [{ label: 'YES', content: 'YES' }],
+                      details: [],
+                    },
+                    {
+                      id: 'qr2',
+                      correctLabel: 'YES',
+                      options: [{ label: 'YES', content: 'YES' }],
+                      details: [],
+                    },
                   ],
                 },
               ],
