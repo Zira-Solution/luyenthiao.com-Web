@@ -135,7 +135,7 @@ export function ExamResultView(): React.ReactElement {
           }}
         >
           <Image
-            src="/clone-assets/exam/border.c71a6ea1.png"
+            src="/clone-assets/exam/border.c71a6ea1.webp"
             alt=""
             fill
             className="pointer-events-none rounded-[40px] object-fill"
@@ -148,7 +148,7 @@ export function ExamResultView(): React.ReactElement {
             className="absolute top-4 right-4 z-20 h-10 w-10 cursor-pointer transition-transform hover:scale-105 active:scale-95"
           >
             <Image
-              src="/clone-assets/exam/close.6f7d2509.png"
+              src="/clone-assets/exam/close.6f7d2509.webp"
               alt="Close"
               fill
               className="object-contain"

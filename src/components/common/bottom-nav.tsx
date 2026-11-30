@@ -44,7 +44,7 @@ const NAV_ITEMS_LEFT: NavItemData[] = [
     href: '/',
     labelLine1: 'TẤT CẢ',
     labelLine2: 'CẤP ĐỘ',
-    icon: 'level-filter.337790ac.png',
+    icon: 'level-filter.337790ac.webp',
     dropdown: true,
     palette: {
       bg: 'bg-gradient-to-b from-[#fffef7] via-[#fffbeb] to-[#fef3c7]',
@@ -58,7 +58,7 @@ const NAV_ITEMS_LEFT: NavItemData[] = [
     href: '/placement-test',
     labelLine1: 'KIỂM TRA',
     labelLine2: 'TRÌNH ĐỘ',
-    icon: 'map.30295c2a.png',
+    icon: 'map.30295c2a.webp',
     hideOnTablet: true,
     palette: {
       bg: 'bg-gradient-to-b from-[#fff1f2] via-[#ffe4e6] to-[#fecdd3]',
@@ -71,7 +71,7 @@ const NAV_ITEMS_LEFT: NavItemData[] = [
   {
     href: '/notebook',
     labelLine1: 'SỔ TAY',
-    icon: 'icon_target.87047c90.png',
+    icon: 'icon_target.87047c90.webp',
     badge: 'MỚI',
     hideOnMobile: true,
     palette: {
@@ -89,7 +89,7 @@ const NAV_ITEMS_RIGHT: NavItemData[] = [
     href: ROUTES.VOCAB,
     labelLine1: 'KHO',
     labelLine2: 'TỪ VỰNG',
-    icon: 'icon_bag.b6e8d7e3.png',
+    icon: 'icon_bag.b6e8d7e3.webp',
     hideOnMobile: true,
     palette: {
       bg: 'bg-gradient-to-b from-[#fffbf5] via-[#fef7ee] to-[#ffedd5]',
@@ -305,12 +305,12 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
   const chatIconSrc = resolveAsset(
     config.homeAssets.bottomNavIcons.chat,
     DEFAULT_SITE_CONFIG_CLIENT.homeAssets.bottomNavIcons.chat ?? '',
-    '/clone-assets/media/icon-chat.fa14d2f7.png',
+    '/clone-assets/media/icon-chat.fa14d2f7.webp',
   )
   const callIconSrc = resolveAsset(
     config.homeAssets.bottomNavIcons.call,
     DEFAULT_SITE_CONFIG_CLIENT.homeAssets.bottomNavIcons.call ?? '',
-    '/clone-assets/media/icon-call.c4ff351b.png',
+    '/clone-assets/media/icon-call.c4ff351b.webp',
   )
 
   return (
@@ -377,12 +377,12 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
 
                 {/* Baby Lion Mascot */}
                 <img
-                  src="/clone-assets/mascot/mascot_standing_front.png"
+                  src="/clone-assets/mascot/mascot_standing_front.webp"
                   alt="Luyện Thi Ảo Mascot"
                   className="relative z-10 h-full w-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.2)]"
                   onError={(e) => {
                     ;(e.target as HTMLImageElement).src =
-                      '/clone-assets/media/ic-challenge.9b2229cb.png'
+                      '/clone-assets/media/ic-challenge.9b2229cb.webp'
                   }}
                 />
 

@@ -192,12 +192,12 @@ export function HistoryView(): React.ReactElement {
           <div className="text-shadow-game-title flex w-full flex-col items-center justify-center py-10 text-center">
             <div className="text-shadow-game-title relative mb-6 h-36 w-36 animate-[floating_4s_ease-in-out_infinite] md:h-44 md:w-44">
               <img
-                src="/clone-assets/logo.46df16c4.png"
+                src="/clone-assets/logo.46df16c4.webp"
                 alt="Mascot sleeping"
                 className="text-shadow-game-title h-full w-full object-contain opacity-80 drop-shadow-[0_8px_16px_rgba(0,0,0,0.4)] filter"
                 onError={(e) => {
                   ;(e.target as HTMLImageElement).src =
-                    '/clone-assets/media/ic-challenge.9b2229cb.png' // fallback
+                    '/clone-assets/media/ic-challenge.9b2229cb.webp' // fallback
                 }}
               />
               <span className="text-shadow-game-title absolute -top-1 right-2 animate-bounce text-3xl md:text-4xl">

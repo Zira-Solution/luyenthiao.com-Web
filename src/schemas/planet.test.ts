@@ -22,7 +22,7 @@ describe('planets', () => {
       slug: 'starters',
       name: 'STARTERS',
       description: 'Hòn Đảo Kẹo Ngọt',
-      image: '/assets/planets/planet_candy_wonderland.png',
+      image: '/assets/planets/planet_candy_wonderland.webp',
       mapBackground: '/clone-assets/exam/bg-map.73c46437.jpg',
       mapTotal: 200,
       glowColor: '#ec4899',

@@ -52,88 +52,88 @@ const HIDDEN_PLANET_SLUGS: readonly string[] = []
 const PLANET_OVERRIDES: Record<string, Partial<Pick<Planet, 'image' | 'description' | 'name'>>> = {
   starters: {
     name: 'STARTERS',
-    image: '/assets/planets/planet_candy_wonderland.png',
+    image: '/assets/planets/planet_candy_wonderland.webp',
     description: 'Hòn Đảo Kẹo Ngọt',
   },
   movers: {
     name: 'MOVERS',
-    image: '/clone-assets/media/planet_movers.png',
+    image: '/clone-assets/media/planet_movers.webp',
     description: 'Vương quốc sóng xanh',
   },
   flyers: {
     name: 'FLYERS',
-    image: '/clone-assets/media/planet_flyers.png',
+    image: '/clone-assets/media/planet_flyers.webp',
     description: 'Khu Vườn Thần Tiên',
   },
   toefl_primary: {
     name: 'TOEFL PRIMARY',
-    image: '/clone-assets/media/planet_toefl_primary.png',
+    image: '/clone-assets/media/planet_toefl_primary.webp',
     description: 'Miền Đất Tương Lai',
   },
   toefl_junior: {
     name: 'TOEFL JUNIOR',
-    image: '/assets/planets/planet_time_oasis.png',
+    image: '/assets/planets/planet_time_oasis.webp',
     description: 'Ốc Đảo Thời Gian',
   },
   ket: {
     name: 'KET',
-    image: '/assets/planets/planet_frosty_wonderland.png',
+    image: '/assets/planets/planet_frosty_wonderland.webp',
     description: 'Vương Quốc Băng Giá',
   },
   pet: {
     name: 'PET',
-    image: '/assets/planets/planet_coral_wonderland.png',
+    image: '/assets/planets/planet_coral_wonderland.webp',
     description: 'Xứ Sở San Hô',
   },
   ioe: {
     name: 'IOE',
-    image: '/clone-assets/media/planet_ioe.png',
+    image: '/clone-assets/media/planet_ioe.webp',
     description: 'Đấu Trường Cổ Tích',
   },
   // Aliases & new fantasy worlds
   arabian: {
     name: 'SET PRIMARY',
-    image: '/assets/planets/planet_arabian_nights.png',
+    image: '/assets/planets/planet_arabian_nights.webp',
     description: 'Ốc Đảo Nghìn Lẻ Một Đêm',
   },
   melody: {
     name: 'SET JUNIOR',
-    image: '/assets/planets/planet_melody_island.png',
+    image: '/assets/planets/planet_melody_island.webp',
     description: 'Hòn Đảo Giai Điệu',
   },
   set_primary: {
     name: 'SET PRIMARY',
-    image: '/assets/planets/planet_arabian_nights.png',
+    image: '/assets/planets/planet_arabian_nights.webp',
     description: 'Ốc Đảo Nghìn Lẻ Một Đêm',
   },
   set_junior: {
     name: 'SET JUNIOR',
-    image: '/assets/planets/planet_melody_island.png',
+    image: '/assets/planets/planet_melody_island.webp',
     description: 'Hòn Đảo Giai Điệu',
   },
   candy: {
     name: 'STARTERS',
-    image: '/assets/planets/planet_candy_wonderland.png',
+    image: '/assets/planets/planet_candy_wonderland.webp',
     description: 'Hòn Đảo Kẹo Ngọt',
   },
   frosty: {
     name: 'KET',
-    image: '/assets/planets/planet_frosty_wonderland.png',
+    image: '/assets/planets/planet_frosty_wonderland.webp',
     description: 'Vương Quốc Băng Giá',
   },
   coral: {
     name: 'PET',
-    image: '/assets/planets/planet_coral_wonderland.png',
+    image: '/assets/planets/planet_coral_wonderland.webp',
     description: 'Xứ Sở San Hô',
   },
   time: {
     name: 'TOEFL JUNIOR',
-    image: '/assets/planets/planet_time_oasis.png',
+    image: '/assets/planets/planet_time_oasis.webp',
     description: 'Ốc Đảo Thời Gian',
   },
   time_oasis: {
     name: 'TOEFL JUNIOR',
-    image: '/assets/planets/planet_time_oasis.png',
+    image: '/assets/planets/planet_time_oasis.webp',
     description: 'Ốc Đảo Thời Gian',
   },
 }
@@ -143,7 +143,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     slug: 'toefl_junior',
     name: 'TOEFL JUNIOR',
     description: 'Ốc Đảo Thời Gian',
-    image: '/assets/planets/planet_time_oasis.png',
+    image: '/assets/planets/planet_time_oasis.webp',
     glowColor: '#eab308',
     ribbonFrom: '#f59e0b',
     ribbonTo: '#d97706',
@@ -154,7 +154,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     slug: 'ket',
     name: 'KET',
     description: 'Vương Quốc Băng Giá',
-    image: '/assets/planets/planet_frosty_wonderland.png',
+    image: '/assets/planets/planet_frosty_wonderland.webp',
     glowColor: '#38bdf8',
     ribbonFrom: '#7dd3fc',
     ribbonTo: '#0284c7',
@@ -165,7 +165,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     slug: 'pet',
     name: 'PET',
     description: 'Xứ Sở San Hô',
-    image: '/assets/planets/planet_coral_wonderland.png',
+    image: '/assets/planets/planet_coral_wonderland.webp',
     glowColor: '#06b6d4',
     ribbonFrom: '#22d3ee',
     ribbonTo: '#0ea5e9',
@@ -176,7 +176,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     slug: 'ioe',
     name: 'IOE',
     description: 'Đấu Trường Cổ Tích',
-    image: '/clone-assets/media/planet_ioe.png',
+    image: '/clone-assets/media/planet_ioe.webp',
     glowColor: '#3b82f6',
     ribbonFrom: '#3b82f6',
     ribbonTo: '#4f46e5',
@@ -187,7 +187,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     slug: 'arabian',
     name: 'SET PRIMARY',
     description: 'Ốc Đảo Nghìn Lẻ Một Đêm',
-    image: '/assets/planets/planet_arabian_nights.png',
+    image: '/assets/planets/planet_arabian_nights.webp',
     glowColor: '#f59e0b',
     ribbonFrom: '#fbbf24',
     ribbonTo: '#d97706',
@@ -198,7 +198,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     slug: 'melody',
     name: 'SET JUNIOR',
     description: 'Hòn Đảo Giai Điệu',
-    image: '/assets/planets/planet_melody_island.png',
+    image: '/assets/planets/planet_melody_island.webp',
     glowColor: '#ec4899',
     ribbonFrom: '#f472b6',
     ribbonTo: '#db2777',
@@ -231,7 +231,7 @@ export function toPlanets(rows: z.output<typeof planetsSchema>): Planet[] {
           : `/testlevels/${row.slug}`
       const description = formatWorldSubtitle(row.subtitle, row.slug)
       const name = row.name.trim() || override?.name || row.slug
-      const image = row.image.trim() || override?.image || '/clone-assets/media/planet_candy.png'
+      const image = row.image.trim() || override?.image || '/clone-assets/media/planet_candy.webp'
       return {
         slug: row.slug,
         name,

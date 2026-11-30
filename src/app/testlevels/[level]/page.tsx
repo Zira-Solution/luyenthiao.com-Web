@@ -15,7 +15,7 @@ interface PageProps {
 }
 
 const DEFAULT_MAP_BG = '/clone-assets/exam/bg-map.73c46437.jpg'
-const DEFAULT_MOBILE_BG = '/clone-assets/exam/bg-back-m.1d28391b.png'
+const DEFAULT_MOBILE_BG = '/clone-assets/exam/bg-back-m.1d28391b.webp'
 
 async function resolveLevelData(level: string) {
   const [planetsRes, examsRes] = await Promise.all([getPlanets(), getPublicExams(level)])

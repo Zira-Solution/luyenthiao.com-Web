@@ -372,7 +372,7 @@ export function ExamPlayer({
   return (
     <main className="relative flex h-[100dvh] w-full flex-col justify-between overflow-hidden bg-[#16143c] font-sans select-none">
       <Image
-        src="/clone-assets/bg.1e17df80.png"
+        src="/clone-assets/bg.1e17df80.webp"
         alt=""
         fill
         priority
@@ -412,7 +412,7 @@ export function ExamPlayer({
             style={{ left: `calc(${progressPercent}% - 48px)` }}
           >
             <Image
-              src="/clone-assets/rocket_flyer.png"
+              src="/clone-assets/rocket_flyer.webp"
               alt="Rocket progress"
               fill
               className="object-contain"

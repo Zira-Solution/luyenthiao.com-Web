@@ -22,7 +22,7 @@ export function LearningGardenScene(): React.ReactElement {
   const dioramaSrc = resolveAsset(
     config.authAssets.mascot,
     DEFAULT_SITE_CONFIG_CLIENT.authAssets.mascot ?? '',
-    '/assets/learning-garden/island/garden_island_diorama.png',
+    '/assets/learning-garden/island/garden_island_diorama.webp',
   )
 
   return (
