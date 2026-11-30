@@ -123,7 +123,9 @@ describe('Speaking flows integration & controls', () => {
     fireEvent.click(screen.getByRole('button', { name: /Bỏ qua/i }))
 
     // Open submit modal -> Confirm submit -> Expect inline alert + login CTA
-    fireEvent.click(screen.getAllByRole('button', { name: /Nộp bài/i })[0])
+    const [submitTrigger] = screen.getAllByRole('button', { name: /Nộp bài/i })
+    expect(submitTrigger).toBeDefined()
+    fireEvent.click(submitTrigger!)
     fireEvent.click(screen.getByRole('button', { name: /Có, nộp bài/i }))
 
     await waitFor(() => {

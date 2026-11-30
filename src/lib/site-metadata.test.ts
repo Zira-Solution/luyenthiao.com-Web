@@ -7,6 +7,14 @@ vi.mock('@/lib/api/public-site-config', () => ({
   fetchPublicSiteConfigSsr: vi.fn(),
 }))
 
+vi.mock('@/components/exam', () => ({
+  ExamCheckpoint: () => null,
+}))
+
+vi.mock('@/components/writing', () => ({
+  WritingFlowRoute: () => null,
+}))
+
 describe('site-metadata helpers', () => {
   it('builds root Metadata dynamically from SiteConfig seo, siteInfo, and globalAssets', () => {
     const cfg = mergeSiteConfig({
