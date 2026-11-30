@@ -10,7 +10,6 @@ import { WritingResultOverview } from './writing-result-overview'
 import { WritingReview } from './writing-review'
 
 import { DEMO_WRITE_TEST_PATH } from '@/constants'
-
 import {
   useStudentExam,
   useSubmitExamAttempt,
