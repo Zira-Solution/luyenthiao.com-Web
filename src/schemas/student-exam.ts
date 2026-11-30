@@ -94,6 +94,20 @@ export const checkExamPartResponseSchema = z.object({
   }),
 })
 
+export const placementQuestionSchema = z.object({
+  id: z.string(),
+  text: optStr(),
+  options: z.array(z.string()),
+})
+
+export const placementQuestionListSchema = z.array(placementQuestionSchema)
+
+export const placementCheckResultSchema = z.object({
+  correct: z.boolean(),
+  correctIndex: z.number().int().min(-1),
+  explanation: optStr(),
+})
+
 export const writingHistoryListSchema = z.array(attemptWritingSummarySchema)
 export const speakingHistoryListSchema = z.array(attemptSpeakingSummarySchema)
 
@@ -105,3 +119,5 @@ export type ServerExamAttempt = z.output<typeof serverExamAttemptSchema>
 export type AttemptWritingSummary = z.output<typeof attemptWritingSummarySchema>
 export type AttemptSpeakingSummary = z.output<typeof attemptSpeakingSummarySchema>
 export type CheckExamPartResponse = z.output<typeof checkExamPartResponseSchema>
+export type PlacementQuestionItem = z.output<typeof placementQuestionSchema>
+export type PlacementCheckResult = z.output<typeof placementCheckResultSchema>

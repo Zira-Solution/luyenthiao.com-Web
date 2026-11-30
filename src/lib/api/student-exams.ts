@@ -4,6 +4,8 @@ import type { AdminSpeakingSubmission, AdminWritingSubmission } from '@/schemas/
 import { examSchema } from '@/schemas/exam'
 import {
   checkExamPartResponseSchema,
+  placementCheckResultSchema,
+  placementQuestionListSchema,
   publicExamListSchema,
   serverExamAttemptSchema,
   speakingHistoryListSchema,
@@ -14,6 +16,8 @@ import {
   type AttemptSpeakingSummary,
   type AttemptWritingSummary,
   type CheckExamPartResponse,
+  type PlacementCheckResult,
+  type PlacementQuestionItem,
   type PublicExamSummary,
   type ServerExamAttempt,
 } from '@/schemas/student-exam'
@@ -84,6 +88,24 @@ export async function checkExamPart({
     ? await apiFetch<unknown>(path, payload)
     : await authFetch<unknown>(path, payload)
   return parseOrThrow(checkExamPartResponseSchema, res, path)
+}
+
+export async function fetchPlacementQuestions(level?: string): Promise<PlacementQuestionItem[]> {
+  const qs = level ? `?level=${encodeURIComponent(level)}` : ''
+  const path = `/placement/questions${qs}`
+  const res = await apiFetch<unknown>(path)
+  return parseOrThrow(placementQuestionListSchema, res, '/placement/questions')
+}
+
+export async function checkPlacementAnswer(
+  questionId: string,
+  selectedIndex: number,
+): Promise<PlacementCheckResult> {
+  const res = await apiFetch<unknown>('/placement/check', {
+    method: 'POST',
+    body: JSON.stringify({ questionId, selectedIndex }),
+  })
+  return parseOrThrow(placementCheckResultSchema, res, '/placement/check')
 }
 
 export async function fetchExamAttempt(id: string): Promise<ServerExamAttempt> {
