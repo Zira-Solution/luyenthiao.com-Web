@@ -3,6 +3,7 @@
 import { ChevronDown, KeyRound, LogOut, Menu, Shield, User } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useState, useRef, useEffect } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
@@ -182,6 +183,7 @@ function CenterAuthPanel({
   onLogout: () => void
 }) {
   const router = useRouter()
+  const t = useTranslations('Topbar')
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -249,7 +251,7 @@ function CenterAuthPanel({
                 className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 text-left text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50"
               >
                 <Shield className="h-3.5 w-3.5 text-blue-700" />
-                <span>Quản trị CMS</span>
+                <span>{t('cmsAdmin')}</span>
               </button>
             )}
             <button
@@ -260,7 +262,7 @@ function CenterAuthPanel({
               className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 text-left text-xs font-bold text-slate-800 transition-colors hover:bg-indigo-50"
             >
               <User className="h-3.5 w-3.5 text-indigo-600" />
-              <span>Hồ sơ tài khoản</span>
+              <span>{t('accountProfile')}</span>
             </button>
             <button
               onClick={() => {
@@ -270,7 +272,7 @@ function CenterAuthPanel({
               className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 text-left text-xs font-bold text-slate-800 transition-colors hover:bg-indigo-50"
             >
               <KeyRound className="h-3.5 w-3.5 text-indigo-600" />
-              <span>Đổi mật khẩu</span>
+              <span>{t('changePassword')}</span>
             </button>
             <button
               onClick={() => {
@@ -280,7 +282,7 @@ function CenterAuthPanel({
               className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 text-left text-xs font-bold text-rose-600 transition-colors hover:bg-rose-50"
             >
               <LogOut className="h-3.5 w-3.5 text-rose-600" />
-              <span>Đăng xuất</span>
+              <span>{t('logout')}</span>
             </button>
           </div>
         )}
@@ -305,7 +307,7 @@ function CenterAuthPanel({
       <button
         type="button"
         onClick={onLogin}
-        aria-label="Đăng nhập"
+        aria-label={t('login')}
         className={cn(
           'relative flex w-full cursor-pointer items-center justify-center transition-all duration-150 select-none',
           'h-[21px] sm:h-[23px] md:h-[25px]',
@@ -317,7 +319,7 @@ function CenterAuthPanel({
         )}
       >
         <span className="font-heading text-[8px] font-black tracking-wide text-[#432177] uppercase sm:text-[9px] md:text-[9.5px]">
-          Đăng nhập
+          {t('login')}
         </span>
       </button>
 
@@ -325,7 +327,7 @@ function CenterAuthPanel({
       <button
         type="button"
         onClick={onRegister}
-        aria-label="Đăng ký"
+        aria-label={t('signup')}
         className={cn(
           'relative flex w-full cursor-pointer items-center justify-center transition-all duration-150 select-none',
           'h-[21px] sm:h-[23px] md:h-[25px]',
@@ -337,7 +339,7 @@ function CenterAuthPanel({
         )}
       >
         <span className="font-heading text-[8px] font-black tracking-wide text-white uppercase drop-shadow-[0_1px_1px_rgba(154,52,18,0.8)] sm:text-[9px] md:text-[9.5px]">
-          Đăng ký
+          {t('signup')}
         </span>
       </button>
     </div>
@@ -348,11 +350,12 @@ function CenterAuthPanel({
  * 3D Game Hamburger Button for Mobile / Tablet Viewports
  */
 function HamburgerButton({ onClick, hasBadge }: { onClick: () => void; hasBadge?: boolean }) {
+  const t = useTranslations('Topbar')
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label="Mở menu"
+      aria-label={t('openMenuAria')}
       className={cn(
         'group relative flex shrink-0 cursor-pointer flex-col items-center justify-center transition-all duration-200 select-none',
         'h-[38px] w-[44px] sm:h-[40px] sm:w-[48px] md:h-[44px] md:w-[52px]',
@@ -366,7 +369,7 @@ function HamburgerButton({ onClick, hasBadge }: { onClick: () => void; hasBadge?
     >
       <Menu className="h-4.5 w-4.5 text-[#381a6c] transition-transform duration-200 group-hover:scale-110 sm:h-5 sm:w-5" />
       <span className="font-heading text-[6.5px] font-black tracking-wider text-[#63459c] uppercase sm:text-[7px]">
-        MENU
+        {t('menu')}
       </span>
       {hasBadge && (
         <span className="absolute -top-1 -right-1 z-20 flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-white bg-rose-500 shadow-xs">
@@ -380,6 +383,8 @@ function HamburgerButton({ onClick, hasBadge }: { onClick: () => void; hasBadge?
 export function Topbar() {
   const router = useRouter()
   const pathname = usePathname()
+  const t = useTranslations('Topbar')
+  const tc = useTranslations('Common')
   const status = useAuthStore((state) => state.status)
   const user = useAuthStore((state) => state.user)
   const logout = useLogout()
@@ -412,7 +417,7 @@ export function Topbar() {
     '/assets/topbar/ic_bell_3d.webp',
   )
   const logoSrc = safeExternalUrl(config.globalAssets.logo)
-  const brandName = config.siteInfo.siteName.trim() || 'Trang chủ'
+  const brandName = config.siteInfo.siteName.trim() || t('homeAria')
 
   // Dropdown states for Writing, Speaking, Vocabulary
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null)
@@ -487,18 +492,18 @@ export function Topbar() {
             ) : null}
             {/* 1. THÁCH ĐẤU */}
             <GameNavButton
-              label="Thách đấu"
+              label={t('challenge')}
               iconSrc={iconChallenge}
-              iconAlt="Thách đấu"
+              iconAlt={t('challenge')}
               onClick={handleThachDau}
               active={pathname.startsWith(ROUTES.CHALLENGES)}
             />
 
             {/* 2. WRITING ▼ */}
             <GameNavButton
-              label="Writing"
+              label={t('writing')}
               iconSrc={iconWriting}
-              iconAlt="Writing"
+              iconAlt={t('writing')}
               hasDropdown
               isDropdownOpen={activeDropdown === 'writing'}
               onToggleDropdown={() => toggleDropdown('writing')}
@@ -510,14 +515,14 @@ export function Topbar() {
                     onClick={() => void handleWriting()}
                     className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
                   >
-                    Luyện Viết Thử
+                    {t('practiceWriting')}
                   </button>
                   <button
                     type="button"
                     onClick={() => router.push(ROUTES.WRITE)}
                     className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
                   >
-                    Đề Thi Writing
+                    {t('writingExams')}
                   </button>
                 </div>
               }
@@ -525,9 +530,9 @@ export function Topbar() {
 
             {/* 3. SPEAKING ▼ */}
             <GameNavButton
-              label="Speaking"
+              label={t('speaking')}
               iconSrc={iconSpeaking}
-              iconAlt="Speaking"
+              iconAlt={t('speaking')}
               hasDropdown
               isDropdownOpen={activeDropdown === 'speaking'}
               onToggleDropdown={() => toggleDropdown('speaking')}
@@ -539,14 +544,14 @@ export function Topbar() {
                     onClick={() => void handleSpeaking()}
                     className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
                   >
-                    Luyện Nói Thử
+                    {t('practiceSpeaking')}
                   </button>
                   <button
                     type="button"
                     onClick={() => router.push(ROUTES.SPEAKING)}
                     className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
                   >
-                    Đề Thi Speaking
+                    {t('speakingExams')}
                   </button>
                 </div>
               }
@@ -554,9 +559,9 @@ export function Topbar() {
 
             {/* 4. VOCABULARY ▼ */}
             <GameNavButton
-              label="Vocabulary"
+              label={t('vocabulary')}
               iconSrc={iconVocab}
-              iconAlt="Vocabulary"
+              iconAlt={t('vocabulary')}
               hasDropdown
               isDropdownOpen={activeDropdown === 'vocab'}
               onToggleDropdown={() => toggleDropdown('vocab')}
@@ -568,14 +573,14 @@ export function Topbar() {
                     onClick={handleVocabulary}
                     className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
                   >
-                    Sổ Tay Từ Vựng
+                    {t('notebook')}
                   </button>
                   <button
                     type="button"
                     onClick={() => router.push(ROUTES.VOCAB)}
                     className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
                   >
-                    Kho Từ Vựng
+                    {t('vocabBank')}
                   </button>
                 </div>
               }
@@ -583,9 +588,9 @@ export function Topbar() {
 
             {/* 5. LUYỆN TẬP (Orange with NEW Ribbon) */}
             <GameNavButton
-              label="Luyện tập"
+              label={t('practice')}
               iconSrc="/assets/topbar/ic_potion_3d.webp"
-              iconAlt="Luyện tập"
+              iconAlt={t('practice')}
               isOrange
               hasNewRibbon
               onClick={handlePractice}
@@ -615,36 +620,36 @@ export function Topbar() {
           <div className="flex shrink-0 items-center gap-1.5 xl:gap-2 2xl:gap-3">
             {/* 9. XẾP HẠNG */}
             <GameNavButton
-              label="Xếp hạng"
+              label={t('ranking')}
               iconSrc="/assets/topbar/ic_trophy_3d.webp"
-              iconAlt="Xếp hạng"
+              iconAlt={t('ranking')}
               onClick={handleRanking}
               active={pathname === '/ranking'}
             />
 
             {/* 10. LỊCH SỬ */}
             <GameNavButton
-              label="Lịch sử"
+              label={t('history')}
               iconSrc="/assets/topbar/ic_book_3d.webp"
-              iconAlt="Lịch sử"
+              iconAlt={t('history')}
               onClick={handleHistory}
               active={pathname === '/history'}
             />
 
             {/* 11. TRƯỜNG CỦA TÔI */}
             <GameNavButton
-              label="Trường của tôi"
+              label={t('mySchool')}
               iconSrc="/assets/topbar/ic_school_3d.webp"
-              iconAlt="Trường của tôi"
+              iconAlt={t('mySchool')}
               onClick={handleSchool}
               active={pathname === '/school-ranking'}
             />
 
             {/* 12. NHIỆM VỤ */}
             <GameNavButton
-              label="Nhiệm vụ"
+              label={t('tasks')}
               iconSrc="/assets/topbar/ic_task_3d.webp"
-              iconAlt="Nhiệm vụ"
+              iconAlt={t('tasks')}
               onClick={handleTasks}
               active={pathname === '/tasks'}
               badge={<TasksBadge />}
@@ -652,9 +657,9 @@ export function Topbar() {
 
             {/* 13. THÔNG BÁO */}
             <GameNavButton
-              label="Thông báo"
+              label={t('notifications')}
               iconSrc={iconBell}
-              iconAlt="Thông báo"
+              iconAlt={t('notifications')}
               onClick={handleNotifications}
               active={pathname === '/notifications'}
               badge={<UnreadBadge />}
@@ -664,13 +669,16 @@ export function Topbar() {
               <div
                 className="flex shrink-0 items-center rounded-full border border-[#c7b5ec] bg-white/85 p-0.5 shadow-xs"
                 role="group"
-                aria-label="Chọn ngôn ngữ"
+                aria-label={tc('languageLabel')}
               >
                 {config.languages.map((item) => (
                   <button
                     key={item.code}
                     type="button"
-                    onClick={() => setLanguage(item.code)}
+                    onClick={() => {
+                      setLanguage(item.code)
+                      router.refresh?.()
+                    }}
                     aria-pressed={language === item.code}
                     className={cn(
                       'cursor-pointer rounded-full px-2 py-1 text-[10px] font-black uppercase transition-colors',

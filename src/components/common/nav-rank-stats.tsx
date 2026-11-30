@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import type { KeyboardEvent, ReactElement } from 'react'
 
 import { ROUTES } from '@/constants'
@@ -68,12 +69,13 @@ function useLiveRankStats() {
 
 export function NavCoinCard(): ReactElement {
   const router = useRouter()
+  const t = useTranslations('NavStats')
   const { coinsText } = useLiveRankStats()
   return (
     <NavCounterCard
       iconSrc="/assets/topbar/ic_coin_3d.webp"
       iconAlt="Coin"
-      label="COIN"
+      label={t('coinLabel')}
       value={coinsText}
       onClick={() => router.push(ROUTES.RANKING)}
     />
@@ -82,12 +84,13 @@ export function NavCoinCard(): ReactElement {
 
 export function NavRankCard(): ReactElement {
   const router = useRouter()
+  const t = useTranslations('NavStats')
   const { rankText } = useLiveRankStats()
   return (
     <NavCounterCard
       iconSrc="/assets/topbar/ic_trophy_3d.webp"
-      iconAlt="Hạng"
-      label="HẠNG"
+      iconAlt={t('rankAlt')}
+      label={t('rankLabel')}
       value={rankText}
       onClick={() => router.push(ROUTES.RANKING)}
     />

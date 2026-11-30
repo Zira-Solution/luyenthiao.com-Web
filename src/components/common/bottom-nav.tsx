@@ -3,6 +3,7 @@
 import { ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
@@ -22,13 +23,28 @@ const BOTTOM_NAV_KEY_BY_ICON: Record<string, string> = {
   'icon_bag.b6e8d7e3.png': 'inviteFriends',
 }
 
+type BottomNavTextKey =
+  | 'allLevelsLine1'
+  | 'allLevelsLine2'
+  | 'placementLine1'
+  | 'placementLine2'
+  | 'notebookLine1'
+  | 'badgeNew'
+  | 'vocabLine1'
+  | 'vocabLine2'
+  | 'challengeLine1'
+  | 'challengeLine2'
+  | 'rankingLine1'
+  | 'rankingLine2'
+
 interface NavItemData {
+  id: string
   href: string
-  labelLine1: string
-  labelLine2?: string
+  line1Key: BottomNavTextKey
+  line2Key?: BottomNavTextKey
   icon: string
   dropdown?: boolean
-  badge?: string
+  badgeKey?: BottomNavTextKey
   notification?: boolean
   palette: {
     bg: string
@@ -43,9 +59,10 @@ interface NavItemData {
 
 const NAV_ITEMS_LEFT: NavItemData[] = [
   {
+    id: 'allLevels',
     href: '/',
-    labelLine1: 'TẤT CẢ',
-    labelLine2: 'CẤP ĐỘ',
+    line1Key: 'allLevelsLine1',
+    line2Key: 'allLevelsLine2',
     icon: 'level-filter.337790ac.webp',
     dropdown: true,
     palette: {
@@ -57,9 +74,10 @@ const NAV_ITEMS_LEFT: NavItemData[] = [
     },
   },
   {
+    id: 'placement',
     href: '/placement-test',
-    labelLine1: 'KIỂM TRA',
-    labelLine2: 'TRÌNH ĐỘ',
+    line1Key: 'placementLine1',
+    line2Key: 'placementLine2',
     icon: 'map.30295c2a.webp',
     hideOnTablet: true,
     palette: {
@@ -71,10 +89,11 @@ const NAV_ITEMS_LEFT: NavItemData[] = [
     },
   },
   {
+    id: 'notebook',
     href: '/notebook',
-    labelLine1: 'SỔ TAY',
+    line1Key: 'notebookLine1',
     icon: 'icon_target.87047c90.webp',
-    badge: 'MỚI',
+    badgeKey: 'badgeNew',
     hideOnMobile: true,
     palette: {
       bg: 'bg-gradient-to-b from-[#f0fdf4] via-[#dcfce7] to-[#bbf7d0]',
@@ -88,9 +107,10 @@ const NAV_ITEMS_LEFT: NavItemData[] = [
 
 const NAV_ITEMS_RIGHT: NavItemData[] = [
   {
+    id: 'vocab',
     href: ROUTES.VOCAB,
-    labelLine1: 'KHO',
-    labelLine2: 'TỪ VỰNG',
+    line1Key: 'vocabLine1',
+    line2Key: 'vocabLine2',
     icon: 'icon_bag.b6e8d7e3.webp',
     hideOnMobile: true,
     palette: {
@@ -102,9 +122,10 @@ const NAV_ITEMS_RIGHT: NavItemData[] = [
     },
   },
   {
+    id: 'challenge',
     href: ROUTES.CHALLENGES,
-    labelLine1: 'ĐẤU',
-    labelLine2: 'TRƯỜNG',
+    line1Key: 'challengeLine1',
+    line2Key: 'challengeLine2',
     icon: 'ic-challenge.9b2229cb.png',
     hideOnTablet: true,
     palette: {
@@ -116,9 +137,10 @@ const NAV_ITEMS_RIGHT: NavItemData[] = [
     },
   },
   {
+    id: 'ranking',
     href: ROUTES.RANKING,
-    labelLine1: 'BẢNG',
-    labelLine2: 'XẾP HẠNG',
+    line1Key: 'rankingLine1',
+    line2Key: 'rankingLine2',
     icon: 'icon_trophy.32089636.png',
     palette: {
       bg: 'bg-gradient-to-b from-[#f0f9ff] via-[#e0f2fe] to-[#bae6fd]',
@@ -150,6 +172,10 @@ const navButtonClasses = (item: NavItemData, isActive: boolean) =>
 
 const NavButtonInner = ({ item }: { item: NavItemData }) => {
   const { config, resolveAsset } = useSiteConfig()
+  const t = useTranslations('BottomNav')
+  const line1 = t(item.line1Key)
+  const line2 = item.line2Key ? t(item.line2Key) : undefined
+  const badgeText = item.badgeKey ? t(item.badgeKey) : undefined
   const iconKey = BOTTOM_NAV_KEY_BY_ICON[item.icon]
   const fallbackIcon = `/clone-assets/media/${item.icon}`
   const iconSrc = iconKey
@@ -171,13 +197,13 @@ const NavButtonInner = ({ item }: { item: NavItemData }) => {
           className="relative z-10 h-full w-full object-contain drop-shadow-[0_1.5px_3px_rgba(0,0,0,0.12)] transition-transform duration-200 group-hover:scale-105"
           onError={(e) => {
             ;(e.target as HTMLImageElement).src =
-              'https://api.dicebear.com/7.x/shapes/svg?seed=' + item.labelLine1
+              'https://api.dicebear.com/7.x/shapes/svg?seed=' + item.id
           }}
         />
 
-        {item.badge && (
+        {badgeText && (
           <span className="py-0.2 absolute -top-1 -right-2 z-20 rounded-full border border-white/80 bg-emerald-500 px-1 text-[6px] font-black tracking-wider text-white uppercase shadow-xs sm:-top-1.5 sm:-right-2.5 sm:text-[7px]">
-            {item.badge}
+            {badgeText}
           </span>
         )}
       </div>
@@ -185,11 +211,11 @@ const NavButtonInner = ({ item }: { item: NavItemData }) => {
       <div className="flex items-center gap-0.5">
         <div className="flex flex-col justify-center text-left leading-[1.05] whitespace-nowrap">
           <span className="text-[7.5px] font-black tracking-wide whitespace-nowrap uppercase sm:text-[9px] md:text-[10px] lg:text-[10.5px]">
-            {item.labelLine1}
+            {line1}
           </span>
-          {item.labelLine2 && (
+          {line2 && (
             <span className="text-[7.5px] font-black tracking-wide whitespace-nowrap uppercase opacity-95 sm:text-[9px] md:text-[10px] lg:text-[10.5px]">
-              {item.labelLine2}
+              {line2}
             </span>
           )}
         </div>
@@ -210,6 +236,7 @@ const NavButton = ({
   pathname: string
   planets: Planet[]
 }) => {
+  const t = useTranslations('BottomNav')
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const isActive = pathname === item.href
@@ -240,7 +267,7 @@ const NavButton = ({
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           aria-haspopup="menu"
-          aria-label="Tất cả cấp độ"
+          aria-label={t('allLevelsAria')}
           className={navButtonClasses(item, isActive || open)}
         >
           <NavButtonInner item={item} />
@@ -252,7 +279,7 @@ const NavButton = ({
             className="absolute bottom-full left-0 z-50 mb-3 w-60 rounded-2xl border-2 border-amber-200 bg-white/95 p-2 shadow-2xl backdrop-blur-md"
           >
             <p className="px-2.5 py-1 text-[10px] font-black tracking-wider text-amber-800 uppercase">
-              Chọn hành tinh / Cấp độ
+              {t('choosePlanetTitle')}
             </p>
             <div className="mt-1 max-h-64 space-y-1 overflow-y-auto">
               {planets.length > 0 ? (
@@ -281,7 +308,7 @@ const NavButton = ({
                   onClick={() => setOpen(false)}
                   className="block rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-amber-50"
                 >
-                  Khám phá thế giới học tập
+                  {t('exploreWorlds')}
                 </Link>
               )}
             </div>
@@ -291,9 +318,7 @@ const NavButton = ({
     )
   }
 
-  const accessibleLabel = item.labelLine2
-    ? `${item.labelLine1} ${item.labelLine2}`
-    : item.labelLine1
+  const accessibleLabel = item.line2Key ? `${t(item.line1Key)} ${t(item.line2Key)}` : t(item.line1Key)
 
   return (
     <Link
@@ -309,6 +334,7 @@ const NavButton = ({
 export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
   const pathname = usePathname()
   const router = useRouter()
+  const t = useTranslations('BottomNav')
   const { config, resolveAsset } = useSiteConfig()
   const [supportOpen, setSupportOpen] = useState(false)
   const chatIconSrc = resolveAsset(
@@ -355,7 +381,7 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
           {/* Left Wing: 3 Action Buttons + Chat FAB (Aligned to Center Mascot) */}
           <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 md:gap-3 lg:gap-3.5 xl:gap-5 2xl:gap-6">
             {NAV_ITEMS_LEFT.map((item) => (
-              <NavButton key={item.labelLine1} item={item} pathname={pathname} planets={planets} />
+              <NavButton key={item.id} item={item} pathname={pathname} planets={planets} />
             ))}
 
             {/* Left Companion: Chat FAB */}
@@ -368,7 +394,7 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
                   setSupportOpen(true)
                 }
               }}
-              aria-label="Chat hỗ trợ"
+              aria-label={t('chatSupportAria')}
               className={cn(
                 'group/chat relative flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full sm:h-7.5 sm:w-7.5 md:h-8.5 md:w-8.5 lg:h-9 lg:w-9',
                 'border-x border-t border-b-[2px] border-[#d97706] border-amber-200/80 border-white/90',
@@ -434,7 +460,7 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
             {telHref ? (
               <a
                 href={telHref}
-                aria-label="Hotline tư vấn"
+                aria-label={t('hotlineAria')}
                 title={`Hotline: ${config.contact.hotline}`}
                 className={cn(
                   'group/call relative flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full sm:h-7.5 sm:w-7.5 md:h-8.5 md:w-8.5 lg:h-9 lg:w-9',
@@ -455,7 +481,7 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
               <button
                 type="button"
                 onClick={() => setSupportOpen(true)}
-                aria-label="Hotline tư vấn"
+                aria-label={t('hotlineAria')}
                 className={cn(
                   'group/call relative flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full sm:h-7.5 sm:w-7.5 md:h-8.5 md:w-8.5 lg:h-9 lg:w-9',
                   'border-t border-b-[2px] border-[#0284c7] border-white/90 border-x-sky-200/80',
@@ -474,7 +500,7 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
             )}
 
             {NAV_ITEMS_RIGHT.map((item) => (
-              <NavButton key={item.labelLine1} item={item} pathname={pathname} planets={planets} />
+              <NavButton key={item.id} item={item} pathname={pathname} planets={planets} />
             ))}
           </div>
         </div>

@@ -1,0 +1,89 @@
+{
+  "Common": {
+    "back": "Quay lại",
+    "close": "Đóng",
+    "cancel": "Hủy",
+    "save": "Lưu thay đổi",
+    "saving": "Đang lưu...",
+    "loading": "Đang tải...",
+    "genericError": "Đã có lỗi xảy ra, vui lòng thử lại.",
+    "home": "Trang chủ",
+    "backToHome": "Về trang chủ",
+    "student": "Học viên",
+    "studentShort": "Học sinh",
+    "admin": "Quản trị viên",
+    "languageLabel": "Chọn ngôn ngữ",
+    "viLabel": "Tiếng Việt",
+    "enLabel": "English"
+  },
+  "Topbar": {
+    "homeAria": "Trang chủ",
+    "menu": "MENU",
+    "openMenuAria": "Mở menu",
+    "challenge": "Thách đấu",
+    "writing": "Writing",
+    "practiceWriting": "Luyện Viết Thử",
+    "writingExams": "Đề Thi Writing",
+    "speaking": "Speaking",
+    "practiceSpeaking": "Luyện Nói Thử",
+    "speakingExams": "Đề Thi Speaking",
+    "vocabulary": "Vocabulary",
+    "notebook": "Sổ Tay Từ Vựng",
+    "vocabBank": "Kho Từ Vựng",
+    "practice": "Luyện tập",
+    "ranking": "Xếp hạng",
+    "history": "Lịch sử",
+    "mySchool": "Trường của tôi",
+    "tasks": "Nhiệm vụ",
+    "notifications": "Thông báo",
+    "login": "Đăng nhập",
+    "signup": "Đăng ký",
+    "cmsAdmin": "Quản trị CMS",
+    "accountProfile": "Hồ sơ tài khoản",
+    "changePassword": "Đổi mật khẩu",
+    "logout": "Đăng xuất"
+  },
+  "BottomNav": {
+    "allLevelsLine1": "TẤT CẢ",
+    "allLevelsLine2": "CẤP ĐỘ",
+    "allLevelsAria": "Tất cả cấp độ",
+    "choosePlanetTitle": "Chọn hành tinh / Cấp độ",
+    "exploreWorlds": "Khám phá thế giới học tập",
+    "placementLine1": "KIỂM TRA",
+    "placementLine2": "TRÌNH ĐỘ",
+    "notebookLine1": "SỔ TAY",
+    "badgeNew": "MỚI",
+    "vocabLine1": "KHO",
+    "vocabLine2": "TỪ VỰNG",
+    "challengeLine1": "ĐẤU",
+    "challengeLine2": "TRƯỜNG",
+    "rankingLine1": "BẢNG",
+    "rankingLine2": "XẾP HẠNG",
+    "chatSupportAria": "Chat hỗ trợ",
+    "hotlineAria": "Hotline tư vấn"
+  },
+  "Drawer": {
+    "closeMenuAria": "Đóng menu",
+    "changePasswordShort": "Đổi MK",
+    "signupFull": "Đăng ký tài khoản",
+    "sectionSkills": "Luyện thi & Kỹ năng",
+    "sectionActivities": "Hoạt động & Bảng vàng",
+    "newBadge": "NEW",
+    "supportContactTitle": "Hỗ trợ & Liên hệ",
+    "supportInfoButton": "Thông tin hỗ trợ",
+    "languageTitle": "Ngôn ngữ hiển thị"
+  },
+  "Support": {
+    "dialogTitle": "Thông tin hỗ trợ · {siteName}",
+    "emptyChannels": "Chưa cập nhật kênh liên hệ trong Cài đặt quản trị."
+  },
+  "NavStats": {
+    "coinLabel": "COIN",
+    "rankLabel": "HẠNG",
+    "rankAlt": "Hạng"
+  },
+  "NotFound": {
+    "description": "Không tìm thấy trang bạn yêu cầu.",
+    "backHome": "Về trang chủ"
+  }
+}

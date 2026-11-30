@@ -1,9 +1,11 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { NextIntlClientProvider } from 'next-intl'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
+import { CLIENT_MESSAGES, LOCALE_COOKIE_NAME } from '@/lib/i18n-messages'
 import { queryKeys } from '@/lib/query-keys'
 import {
   fetchPublicSiteConfigClient,
@@ -43,7 +45,7 @@ const DEFAULT_CONTEXT: SiteConfigContextValue = {
 
 const SiteConfigContext = createContext<SiteConfigContextValue>(DEFAULT_CONTEXT)
 
-function readInitialLanguage(): SiteLanguage | null {
+function readStoredLanguage(): SiteLanguage | null {
   if (typeof window === 'undefined') return null
   try {
     const raw = window.localStorage.getItem(LANG_STORAGE_KEY)
@@ -53,12 +55,38 @@ function readInitialLanguage(): SiteLanguage | null {
   }
 }
 
+function readCookieLanguage(): SiteLanguage | null {
+  if (typeof document === 'undefined') return null
+  const hit = document.cookie
+    .split('; ')
+    .find((entry) => entry.startsWith(`${LOCALE_COOKIE_NAME}=`))
+  if (!hit) return null
+  const val = hit.split('=')[1]
+  return val === 'vi' || val === 'en' ? val : null
+}
+
+function persistLanguagePreference(next: SiteLanguage): void {
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, next)
+    } catch {
+      // ignore storage restrictions
+    }
+  }
+  if (typeof document !== 'undefined') {
+    document.cookie = `${LOCALE_COOKIE_NAME}=${next}; path=/; max-age=31536000; SameSite=Lax`
+    document.documentElement.lang = next
+  }
+}
+
 export function SiteConfigProvider({
   children,
   initialData,
+  initialLocale,
 }: {
   children: React.ReactNode
   initialData?: AdminSiteConfig
+  initialLocale?: SiteLanguage
 }): React.ReactElement {
   const { data } = useQuery({
     queryKey: queryKeys.publicSiteConfig(),
@@ -69,18 +97,34 @@ export function SiteConfigProvider({
   })
 
   const config = data ?? DEFAULT_SITE_CONFIG_CLIENT
-  const [overrideLang, setOverrideLang] = useState<SiteLanguage | null>(() => readInitialLanguage())
+  const [overrideLang, setOverrideLang] = useState<SiteLanguage | null>(
+    () => initialLocale ?? null,
+  )
+
+  useEffect(() => {
+    if (overrideLang) return
+    const fromCookie = readCookieLanguage()
+    const fromStorage = readStoredLanguage()
+    const restored = fromCookie ?? fromStorage
+    if (restored) {
+      // Sync saved browser language preference when SSR had no NEXT_LOCALE cookie
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate client language preference once on mount
+      setOverrideLang(restored)
+      persistLanguagePreference(restored)
+    }
+  }, [overrideLang])
+
   const language: SiteLanguage = overrideLang ?? config.defaultLanguage ?? 'vi'
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = language
+    }
+  }, [language])
 
   const setLanguage = useCallback((next: SiteLanguage) => {
     setOverrideLang(next)
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(LANG_STORAGE_KEY, next)
-      } catch {
-        // ignore storage restrictions
-      }
-    }
+    persistLanguagePreference(next)
   }, [])
 
   const value = useMemo<SiteConfigContextValue>(
@@ -94,7 +138,17 @@ export function SiteConfigProvider({
     [config, language, setLanguage],
   )
 
-  return <SiteConfigContext.Provider value={value}>{children}</SiteConfigContext.Provider>
+  return (
+    <SiteConfigContext.Provider value={value}>
+      <NextIntlClientProvider
+        locale={language}
+        messages={CLIENT_MESSAGES[language]}
+        timeZone="Asia/Ho_Chi_Minh"
+      >
+        {children}
+      </NextIntlClientProvider>
+    </SiteConfigContext.Provider>
+  )
 }
 
 export function useSiteConfig(): SiteConfigContextValue {

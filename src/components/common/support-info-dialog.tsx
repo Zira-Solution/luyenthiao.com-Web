@@ -1,6 +1,7 @@
 'use client'
 
 import { Clock, Globe, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import type { ReactElement } from 'react'
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui'
@@ -13,6 +14,7 @@ export interface SupportInfoDialogProps {
 }
 
 export function SupportInfoDialog({ open, onOpenChange }: SupportInfoDialogProps): ReactElement {
+  const t = useTranslations('Support')
   const { config } = useSiteConfig()
   const { contact, siteInfo, globalAssets } = config
   const logoSrc = safeExternalUrl(globalAssets.logo)
@@ -40,7 +42,7 @@ export function SupportInfoDialog({ open, onOpenChange }: SupportInfoDialogProps
                 className="size-8 rounded-lg object-contain"
               />
             ) : null}
-            <span>Thông tin hỗ trợ · {siteInfo.siteName}</span>
+            <span>{t('dialogTitle', { siteName: siteInfo.siteName })}</span>
           </DialogTitle>
         </DialogHeader>
 
@@ -109,7 +111,7 @@ export function SupportInfoDialog({ open, onOpenChange }: SupportInfoDialogProps
 
           {!hasContactItem && (
             <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
-              Chưa cập nhật kênh liên hệ trong Cài đặt quản trị.
+              {t('emptyChannels')}
             </p>
           )}
 
