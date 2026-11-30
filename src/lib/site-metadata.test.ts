@@ -118,4 +118,42 @@ describe('site-metadata helpers', () => {
     expect(meta.description).toBe('Top học viên Center A')
     expect(meta.openGraph).toMatchObject({ title: 'Bảng xếp hạng | Center A' })
   })
+
+  it('check-point and write dynamic routes resolve siteName dynamically from SiteConfig', async () => {
+    const { fetchPublicSiteConfigSsr } = await import('@/lib/api/public-site-config')
+    vi.mocked(fetchPublicSiteConfigSsr).mockResolvedValue(
+      mergeSiteConfig({
+        siteInfo: {
+          siteName: 'Trung Tâm ABC',
+          brandBadge: 'ABC',
+          tagline: '',
+          aiBrandName: '',
+          cmsLabel: '',
+          copyright: '',
+        },
+        seo: {
+          defaultTitle: 'Trung Tâm ABC',
+          titleTemplate: '%s | ABC',
+          description: 'Desc',
+          keywords: ['abc-keyword'],
+          ogImage: '',
+        },
+      }),
+    )
+
+    const [{ generateMetadata: genCheckpoint }, { generateMetadata: genWrite }] = await Promise.all([
+      import('@/app/check-point/[id]/page'),
+      import('@/app/write/[slug]/page'),
+    ])
+
+    const demoMeta = await genCheckpoint({ params: Promise.resolve({ id: 'demo' }) })
+    expect(demoMeta.description).toContain('Trung Tâm ABC')
+    expect(demoMeta.description).not.toContain('Luyenthiao')
+    expect(demoMeta.keywords).toContain('abc-keyword')
+
+    const writeMeta = await genWrite({ params: Promise.resolve({ slug: 'ex-1' }) })
+    expect(writeMeta.description).toContain('Trung Tâm ABC')
+    expect(writeMeta.description).not.toContain('Luyenthiao')
+    expect(writeMeta.openGraph).toMatchObject({ title: 'Bài thi Viết | ABC' })
+  })
 })

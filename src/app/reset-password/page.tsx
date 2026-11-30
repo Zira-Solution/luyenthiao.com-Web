@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import Image from "next/image";
 
 import { ResetPasswordForm } from "@/components/auth";
+import { fetchPageSiteMetadata } from "@/lib/site-metadata";
 
-export const metadata: Metadata = {
-  title: "Đặt lại mật khẩu",
-  description: "Đặt lại mật khẩu tài khoản bằng mã đã nhận qua email.",
-  keywords: ["đặt lại mật khẩu", "reset password"],
-  alternates: { canonical: "/reset-password" },
-  openGraph: {
+export function generateMetadata(): Promise<Metadata> {
+  return fetchPageSiteMetadata({
     title: "Đặt lại mật khẩu",
-    description: "Đặt lại mật khẩu tài khoản bằng mã đã nhận qua email.",
-  },
-};
+    description: "Đặt lại mật khẩu tài khoản {siteName} bằng mã đã nhận qua email.",
+    keywords: ["đặt lại mật khẩu", "reset password"],
+    canonical: "/reset-password",
+    robots: { index: false, follow: false },
+  });
+}
 
 interface ResetPasswordPageProps {
   searchParams: Promise<{ token?: string }>;

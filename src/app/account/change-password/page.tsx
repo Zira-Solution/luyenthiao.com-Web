@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 
 import { ChangePasswordForm } from "@/components/auth";
+import { fetchPageSiteMetadata } from "@/lib/site-metadata";
 
-export const metadata: Metadata = {
-  title: "Đổi mật khẩu",
-  description: "Đổi mật khẩu tài khoản của bạn.",
-  keywords: ["đổi mật khẩu", "tài khoản"],
-  alternates: { canonical: "/account/change-password" },
-  openGraph: {
+export function generateMetadata(): Promise<Metadata> {
+  return fetchPageSiteMetadata({
     title: "Đổi mật khẩu",
-    description: "Đổi mật khẩu tài khoản của bạn.",
-  },
-};
+    description: "Đổi mật khẩu tài khoản {siteName} của bạn.",
+    keywords: ["đổi mật khẩu", "tài khoản"],
+    canonical: "/account/change-password",
+    robots: { index: false, follow: false },
+  });
+}
 
 export default function ChangePasswordPage(): React.ReactElement {
   return (

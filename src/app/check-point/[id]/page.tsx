@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { ExamCheckpoint } from '@/components/exam'
+import { fetchPageSiteMetadata } from '@/lib/site-metadata'
 import checkpointData from '@/mocks/checkpoints.json'
 
 type CheckpointKey = keyof typeof checkpointData
@@ -21,21 +22,28 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { id } = await params
   const data = checkpointData[id as CheckpointKey]
   if (id === 'demo') {
-    return {
+    return fetchPageSiteMetadata({
       title: 'Đề thi Demo miễn phí',
-      description: 'Trải nghiệm làm đề thi thử chính thức trực tuyến trên Luyenthiao.',
-    }
+      description: 'Trải nghiệm làm đề thi thử chính thức trực tuyến trên {siteName}.',
+      keywords: ['đề thi demo', 'thi thử tiếng anh'],
+      canonical: `/check-point/${id}`,
+    })
   }
   if (!data) {
-    return {
+    return fetchPageSiteMetadata({
       title: 'Phòng thi trực tuyến',
-      description: 'Làm bài thi thử tiếng Anh theo cấu trúc chuẩn Cambridge / TOEFL Primary.',
-    }
+      description:
+        'Làm bài thi thử tiếng Anh theo cấu trúc chuẩn Cambridge / TOEFL Primary trên {siteName}.',
+      keywords: ['phòng thi trực tuyến', 'thi thử tiếng anh'],
+      canonical: `/check-point/${id}`,
+    })
   }
-  return {
+  return fetchPageSiteMetadata({
     title: `${data.levelName} - Thử thách ${data.challengeNumber}`,
-    description: `Chọn chế độ làm bài: ${data.levelName} thử thách ${data.challengeNumber}`,
-  }
+    description: `Chọn chế độ làm bài: ${data.levelName} thử thách ${data.challengeNumber} trên {siteName}.`,
+    keywords: [data.levelName.toLowerCase(), 'thử thách', 'thi thử'],
+    canonical: `/check-point/${id}`,
+  })
 }
 
 export default async function CheckPointPage({ params }: PageProps) {
