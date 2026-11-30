@@ -1,6 +1,10 @@
 export interface User {
   id: number
   role: string
+  username?: string
+  fullName?: string
+  email?: string
+  schoolId?: number | null
 }
 
 export interface AuthResponse {

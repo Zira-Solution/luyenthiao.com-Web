@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, KeyRound, LogOut, Menu, Shield } from 'lucide-react'
+import { ChevronDown, KeyRound, LogOut, Menu, Shield, User } from 'lucide-react'
 import { useRouter, usePathname } from 'next/navigation'
 import { useState, useRef, useEffect } from 'react'
 
@@ -241,7 +241,17 @@ function CenterAuthPanel({
             <button
               onClick={() => {
                 setUserMenuOpen(false)
-                router.push('/account/change-password')
+                router.push(ROUTES.ACCOUNT)
+              }}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 text-left text-xs font-bold text-slate-800 transition-colors hover:bg-indigo-50"
+            >
+              <User className="h-3.5 w-3.5 text-indigo-600" />
+              <span>Hồ sơ tài khoản</span>
+            </button>
+            <button
+              onClick={() => {
+                setUserMenuOpen(false)
+                router.push(ROUTES.ACCOUNT_CHANGE_PASSWORD)
               }}
               className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 text-left text-xs font-bold text-slate-800 transition-colors hover:bg-indigo-50"
             >

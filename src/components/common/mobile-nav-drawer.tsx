@@ -1,6 +1,14 @@
 'use client'
 
-import { ChevronDown, ChevronRight, KeyRound, LogOut, Shield, X } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  KeyRound,
+  LogOut,
+  Shield,
+  User as UserIcon,
+  X,
+} from 'lucide-react'
 import { useRouter, usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
@@ -128,7 +136,15 @@ export function MobileNavDrawer({
                   )}
                   <button
                     type="button"
-                    onClick={() => navigateTo('/account/change-password')}
+                    onClick={() => navigateTo(ROUTES.ACCOUNT)}
+                    className="col-span-2 flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-white/90 py-1.5 text-xs font-bold text-slate-800 transition-colors hover:bg-white"
+                  >
+                    <UserIcon className="h-3.5 w-3.5 text-indigo-600" />
+                    <span>Hồ sơ tài khoản</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo(ROUTES.ACCOUNT_CHANGE_PASSWORD)}
                     className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-white/90 py-1.5 text-xs font-bold text-slate-800 transition-colors hover:bg-white"
                   >
                     <KeyRound className="h-3.5 w-3.5 text-indigo-600" />

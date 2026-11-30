@@ -21,6 +21,7 @@ export const ROUTES = {
   SIGNUP: '/signup',
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/reset-password',
+  ACCOUNT: '/account',
   ACCOUNT_CHANGE_PASSWORD: '/account/change-password',
   ADMIN_HOME: '/admin',
   ADMIN_EXAM: '/admin/exam',

@@ -86,6 +86,7 @@ export interface AdminPointQueryParams {
  */
 export const queryKeys = {
   me: () => ['me'] as const,
+  profile: () => ['me', 'profile'] as const,
   notificationsAll: () => ['me', 'notifications'] as const,
   notifications: (filter: 'all' | 'unread') => ['me', 'notifications', 'list', filter] as const,
   unreadCount: () => ['me', 'notifications', 'unread-count'] as const,
