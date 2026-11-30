@@ -165,6 +165,7 @@ interface NavUser {
   role?: string
   fullName?: string
   username?: string
+  avatar?: string
 }
 
 function CenterAuthPanel({
@@ -196,6 +197,8 @@ function CenterAuthPanel({
 
   // If user is authenticated, render the user profile state inside the matching container
   if (status === 'authenticated' && user) {
+    const displayName = user.fullName || user.username || user.role
+    const avatarSrc = safeExternalUrl(user.avatar)
     return (
       <div
         ref={menuRef}
@@ -212,17 +215,26 @@ function CenterAuthPanel({
         <button
           type="button"
           onClick={() => setUserMenuOpen((prev) => !prev)}
-          className="flex h-full w-full cursor-pointer flex-col items-center justify-center rounded-xl bg-white/90 px-2 py-1 shadow-xs transition-transform hover:scale-[1.02] active:scale-95"
+          className="flex h-full w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-white/90 px-2 py-1 shadow-xs transition-transform hover:scale-[1.02] active:scale-95"
         >
-          <div className="flex items-center gap-1">
-            <span className="font-heading truncate text-[9px] font-black text-[#381a6c] uppercase sm:text-[10px]">
-              {user.fullName || user.username || user.role}
+          {avatarSrc && (
+            <img
+              src={avatarSrc}
+              alt={displayName}
+              className="h-6 w-6 shrink-0 rounded-full border border-[#c7b5ec] object-cover xl:h-7 xl:w-7"
+            />
+          )}
+          <div className="flex min-w-0 flex-col items-center">
+            <div className="flex max-w-full items-center gap-0.5">
+              <span className="font-heading truncate text-[9px] font-black text-[#381a6c] uppercase sm:text-[10px]">
+                {displayName}
+              </span>
+              <ChevronDown className="h-3 w-3 shrink-0 text-[#5a379e]" />
+            </div>
+            <span className="text-[7px] font-bold text-indigo-500 uppercase sm:text-[8px]">
+              {user.role}
             </span>
-            <ChevronDown className="h-3 w-3 text-[#5a379e]" />
           </div>
-          <span className="text-[7px] font-bold text-indigo-500 uppercase sm:text-[8px]">
-            {user.role}
-          </span>
         </button>
 
         {userMenuOpen && (

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { getMyProfile, updateMyProfile } from '@/lib/api/account'
+import { getMyProfile, updateMyProfile, uploadAvatarFile } from '@/lib/api/account'
 import { retryTransient, useIsAuthenticated } from '@/lib/private-query'
 import { queryKeys } from '@/lib/query-keys'
 import type { UpdateProfileInput } from '@/schemas/account'
@@ -18,6 +18,12 @@ export function useMyProfile() {
   })
 }
 
+export function useUploadAvatar() {
+  return useMutation({
+    mutationFn: (file: File) => uploadAvatarFile(file),
+  })
+}
+
 export function useUpdateProfile() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -30,6 +36,7 @@ export function useUpdateProfile() {
           ...user,
           fullName: updated.fullName,
           schoolId: updated.schoolId,
+          avatar: updated.avatar || undefined,
         })
       }
       void queryClient.invalidateQueries({ queryKey: queryKeys.me() })

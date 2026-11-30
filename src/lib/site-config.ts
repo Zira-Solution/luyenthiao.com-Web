@@ -207,7 +207,7 @@ export function resolveMapText(
 /** Accept only local relative paths (`/foo`, rejecting `//evil.com`) or valid http(s) URLs. */
 export function safeExternalUrl(value: string | undefined): string | null {
   const trimmed = value?.trim() ?? ''
-  if (!trimmed) return null
+  if (!trimmed || trimmed.includes('\\')) return null
   if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed
   try {
     const parsed = new URL(trimmed)

@@ -129,8 +129,15 @@ export function MobileNavDrawer({
           <div className="rounded-2xl border-2 border-[#8e6fd8] bg-gradient-to-b from-[#baa2f5] via-[#9e80ee] to-[#805dd6] p-2.5 shadow-[0_4px_0_#543394,0_6px_12px_rgba(84,51,148,0.3)]">
             {status === 'authenticated' && user ? (
               <div className="space-y-2">
-                <div className="flex items-center justify-between rounded-xl bg-white/95 px-3 py-2">
-                  <div className="flex flex-col">
+                <div className="flex items-center gap-2.5 rounded-xl bg-white/95 px-3 py-2">
+                  {safeExternalUrl(user.avatar) && (
+                    <img
+                      src={safeExternalUrl(user.avatar)!}
+                      alt={user.fullName || user.username || 'Học sinh'}
+                      className="h-9 w-9 shrink-0 rounded-full border border-[#c7b5ec] object-cover"
+                    />
+                  )}
+                  <div className="flex min-w-0 flex-col">
                     <span className="font-heading truncate text-xs font-black text-[#381a6c] uppercase">
                       {user.fullName || user.username || 'Học sinh'}
                     </span>

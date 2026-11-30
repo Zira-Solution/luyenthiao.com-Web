@@ -91,4 +91,44 @@ describe('Admin CMS shortcut in student navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Đăng ký' }))
     expect(mocks.push).toHaveBeenCalledWith(ROUTES.SIGNUP)
   })
+
+  it('displays safe user avatar in Topbar and MobileNavDrawer and ignores unsafe URLs', () => {
+    useAuthStore.setState({
+      status: 'authenticated',
+      accessToken: 't',
+      user: {
+        id: 5,
+        role: 'USER',
+        username: 'hocvien',
+        fullName: 'Bé An',
+        avatar: 'https://cdn.example.com/avatar/be-an.png',
+      } as never,
+    })
+
+    const topbarView = render(<Topbar />)
+    expect(screen.getByRole('img', { name: 'Bé An' })).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/avatar/be-an.png',
+    )
+    topbarView.unmount()
+
+    render(
+      <MobileNavDrawer
+        isOpen
+        onClose={() => {}}
+        status="authenticated"
+        user={{
+          id: 5,
+          role: 'USER',
+          username: 'hocvien',
+          fullName: 'Bé An',
+          avatar: 'javascript:alert(1)',
+        }}
+        onLogin={() => {}}
+        onRegister={() => {}}
+        onLogout={() => {}}
+      />,
+    )
+    expect(screen.queryByRole('img', { name: 'Bé An' })).toBeNull()
+  })
 })

@@ -4,6 +4,7 @@ export interface User {
   username?: string
   fullName?: string
   email?: string
+  avatar?: string
   schoolId?: number | null
 }
 
