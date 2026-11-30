@@ -2,10 +2,12 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { LearningGardenScene } from '@/components/auth/learning-garden-scene'
+import { SupportInfoDialog } from '@/components/common/support-info-dialog'
+import { toTelHref } from '@/lib/site-config'
 import { useSiteConfig } from '@/providers/site-config-provider'
 
 interface AuthPageShellProps {
@@ -113,19 +115,22 @@ function AmbientFairyMotesCanvas(): React.ReactElement {
  */
 export function AuthPageShell({ children }: AuthPageShellProps): React.ReactElement {
   const { config, resolveAsset } = useSiteConfig()
+  const [supportOpen, setSupportOpen] = useState(false)
   const skySrc = resolveAsset(
     config.authAssets.background,
     DEFAULT_SITE_CONFIG_CLIENT.authAssets.background ?? '',
     '/assets/learning-garden/background/sky_daytime_illustrated.webp',
   )
+  const brandBadge = config.siteInfo.brandBadge.trim() || 'LUYỆN THI ẢO'
+  const telHref = toTelHref(config.contact.hotline)
 
   return (
-    <main className="relative isolate flex min-h-screen w-full flex-col items-center overflow-x-hidden overflow-y-auto px-3.5 py-4 select-none sm:px-6 sm:py-8 md:px-8 lg:flex-row lg:justify-center lg:py-8">
+    <main className="relative isolate flex min-h-screen w-full flex-col items-center overflow-x-hidden overflow-y-auto px-3.5 py-4 select-none sm:px-6 sm:py-8 md:px-8 lg:justify-between lg:py-8">
       {/* 1. Illustrated Daytime Sky Background Artwork */}
       <div className="pointer-events-none fixed inset-0 -z-30 overflow-hidden">
         <Image
           src={skySrc}
-          alt="Bầu trời diệu kỳ Luyện Thi Ảo"
+          alt={`Bầu trời diệu kỳ ${brandBadge}`}
           fill
           unoptimized
           priority
@@ -402,6 +407,27 @@ export function AuthPageShell({ children }: AuthPageShellProps): React.ReactElem
           {children}
         </div>
       </div>
+
+      {/* 5. Compact Brand & Support Footer */}
+      <footer className="relative z-10 mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 rounded-full border border-white/70 bg-white/80 px-4 py-1.5 text-xs font-semibold text-slate-700 shadow-xs backdrop-blur-sm">
+        {telHref && config.contact.hotline.trim() && (
+          <a href={telHref} className="font-bold text-sky-700 hover:underline">
+            Hotline: {config.contact.hotline.trim()}
+          </a>
+        )}
+        <button
+          type="button"
+          onClick={() => setSupportOpen(true)}
+          className="cursor-pointer font-bold text-indigo-700 hover:underline"
+        >
+          Hỗ trợ & Liên hệ
+        </button>
+        {config.siteInfo.copyright.trim() && (
+          <span className="text-slate-600">{config.siteInfo.copyright.trim()}</span>
+        )}
+      </footer>
+
+      <SupportInfoDialog open={supportOpen} onOpenChange={setSupportOpen} />
     </main>
   )
 }

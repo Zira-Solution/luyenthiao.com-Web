@@ -24,6 +24,8 @@ export function DreamySkyBackground(): React.ReactElement {
     '/assets/homepage/background/universe-background.webp',
   )
 
+  const brandBadge = config.siteInfo.brandBadge.trim() || 'LUYỆN THI ẢO'
+
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -92,7 +94,7 @@ export function DreamySkyBackground(): React.ReactElement {
       {/* Semi-Realistic High-Resolution Fantasy Daytime Sky Artwork */}
       <Image
         src={bgSrc}
-        alt="Bầu trời diệu kỳ Luyện Thi Ảo"
+        alt={`Bầu trời diệu kỳ ${brandBadge}`}
         fill
         unoptimized
         priority

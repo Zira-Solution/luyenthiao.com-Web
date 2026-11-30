@@ -5,9 +5,12 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { useSiteConfig } from '@/providers/site-config-provider'
 
 export function BingoOnboarding() {
   const [isVisible, setIsVisible] = useState(true)
+  const { config } = useSiteConfig()
+  const brandBadge = config.siteInfo.brandBadge.trim() || 'LUYỆN THI ẢO'
 
   if (!isVisible) return null
 
@@ -64,7 +67,7 @@ export function BingoOnboarding() {
             </h1>
 
             <div className="text-game-text-dark space-y-4 text-lg leading-relaxed font-bold md:text-[24px]">
-              <p>Xin chào! Mình là Bingo đến từ Thế Giới Luyện Thi Ảo.</p>
+              <p>Xin chào! Mình là Bingo đến từ Thế Giới {brandBadge}.</p>
               <p>
                 Một con quái vật đã lấy mất những Viên Đá Tri Thức của chúng mình. Không có chúng,
                 thế giới của mình trở nên tăm tối!

@@ -5,6 +5,7 @@ import {
   ChevronRight,
   KeyRound,
   LogOut,
+  Phone,
   Shield,
   User as UserIcon,
   X,
@@ -12,11 +13,14 @@ import {
 import { useRouter, usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
+import { SupportInfoDialog } from '@/components/common/support-info-dialog'
 import { TasksBadge } from '@/components/common/tasks-badge'
 import { UnreadBadge } from '@/components/common/unread-badge'
 import { ROUTES } from '@/constants'
+import { safeExternalUrl, toTelHref } from '@/lib/site-config'
 import { resolveSkillStartHref } from '@/lib/skill-nav'
 import { cn } from '@/lib/utils'
+import { useSiteConfig } from '@/providers/site-config-provider'
 import type { User } from '@/types/auth'
 
 interface MobileNavDrawerProps {
@@ -43,6 +47,11 @@ export function MobileNavDrawer({
 
   // Collapsible accordion states
   const [openSection, setOpenSection] = useState<string | null>(null)
+  const [supportOpen, setSupportOpen] = useState(false)
+  const { config } = useSiteConfig()
+  const logoSrc = safeExternalUrl(config.globalAssets.logo)
+  const telHref = toTelHref(config.contact.hotline)
+  const siteTitle = config.siteInfo.siteName.trim() || 'Menu Tính Năng'
 
   // Close on route change or Escape
   useEffect(() => {
@@ -92,9 +101,16 @@ export function MobileNavDrawer({
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#e2d8f7] px-4 pb-3">
-          <div className="flex items-center gap-2">
-            <span className="font-heading text-base font-black tracking-wide text-[#381a6c] uppercase">
-              Menu Tính Năng
+          <div className="flex min-w-0 items-center gap-2">
+            {logoSrc ? (
+              <img
+                src={logoSrc}
+                alt={siteTitle}
+                className="h-8 w-8 shrink-0 rounded-lg border border-[#d9ccf5] bg-white object-contain p-0.5"
+              />
+            ) : null}
+            <span className="font-heading truncate text-base font-black tracking-wide text-[#381a6c] uppercase">
+              {siteTitle}
             </span>
           </div>
           <button
@@ -486,8 +502,40 @@ export function MobileNavDrawer({
               </div>
             </button>
           </div>
+
+          {/* Section 4: Contact & Support */}
+          <div className="space-y-2 rounded-2xl border border-[#d9ccf5] bg-white/90 p-3 text-xs text-[#381a6c] shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-black tracking-wider text-[#63459c] uppercase">
+                Hỗ trợ & Liên hệ
+              </span>
+              <button
+                type="button"
+                onClick={() => setSupportOpen(true)}
+                className="cursor-pointer font-bold text-[#6d28d9] underline underline-offset-2 hover:text-[#5b21b6]"
+              >
+                Thông tin hỗ trợ
+              </button>
+            </div>
+            {telHref && config.contact.hotline.trim() && (
+              <a
+                href={telHref}
+                className="flex items-center gap-2 font-extrabold text-[#1e3a8a] hover:underline"
+              >
+                <Phone className="h-3.5 w-3.5 shrink-0 text-sky-600" />
+                <span>{config.contact.hotline.trim()}</span>
+              </a>
+            )}
+            {config.contact.email.trim() && (
+              <p className="truncate font-medium text-slate-600">{config.contact.email.trim()}</p>
+            )}
+            {config.siteInfo.copyright.trim() && (
+              <p className="text-[10px] text-slate-500">{config.siteInfo.copyright.trim()}</p>
+            )}
+          </div>
         </div>
       </aside>
+      <SupportInfoDialog open={supportOpen} onOpenChange={setSupportOpen} />
     </div>
   )
 }

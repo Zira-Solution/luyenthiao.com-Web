@@ -1,7 +1,10 @@
+'use client'
+
 import { Sparkles, ArrowLeft } from 'lucide-react'
 
 import { WritingStoryImage } from './writing-story-image'
 
+import { useSiteConfig } from '@/providers/site-config-provider'
 import type { WritingAttempt } from '@/types/writing'
 
 interface WritingReviewProps {
@@ -45,6 +48,8 @@ export function WritingReview({
   onExitReview,
 }: WritingReviewProps): React.ReactElement {
   const { prompt, maxScore, score, userAnswer, feedback } = attempt
+  const { config } = useSiteConfig()
+  const aiBrandName = config.siteInfo.aiBrandName.trim() || 'Luyện Thi Ảo AI'
 
   return (
     <div className="relative min-h-[100dvh] w-full bg-slate-50 text-slate-800">
@@ -61,9 +66,7 @@ export function WritingReview({
           <h1 className="text-sm font-black tracking-wide uppercase">
             {attempt.headerTitle || 'Flyers - Bài thi Viết'}
           </h1>
-          <p className="text-xs text-slate-500">
-            Điểm và nhận xét từ Luyện Thi Ảo AI cho phần viết
-          </p>
+          <p className="text-xs text-slate-500">Điểm và nhận xét từ {aiBrandName} cho phần viết</p>
         </div>
         <button
           type="button"
@@ -86,7 +89,7 @@ export function WritingReview({
               <span className="pb-1 text-2xl font-black text-purple-200">/{maxScore}</span>
             </div>
             <p className="mt-1 text-xs font-medium text-purple-100">
-              điểm và nhận xét từ Luyện Thi Ảo AI cho phần viết
+              điểm và nhận xét từ {aiBrandName} cho phần viết
             </p>
           </div>
         </section>
@@ -132,10 +135,10 @@ export function WritingReview({
           </div>
         </section>
 
-        {/* Nhận xét Luyện Thi Ảo AI */}
+        {/* Nhận xét AI */}
         <section className="grid gap-4 lg:grid-cols-3">
           <FeedbackCard
-            title="Nhận xét của Luyện Thi Ảo AI"
+            title={`Nhận xét của ${aiBrandName}`}
             icon={<Sparkles className="h-4 w-4 text-purple-600" />}
           >
             {feedback.comment}

@@ -6,7 +6,9 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
+import { SupportInfoDialog } from '@/components/common/support-info-dialog'
 import { ROUTES } from '@/constants'
+import { safeExternalUrl, toTelHref } from '@/lib/site-config'
 import { cn } from '@/lib/utils'
 import { useSiteConfig } from '@/providers/site-config-provider'
 import type { Planet } from '@/schemas/planet'
@@ -289,10 +291,16 @@ const NavButton = ({
     )
   }
 
-  const accessibleLabel = item.labelLine2 ? `${item.labelLine1} ${item.labelLine2}` : item.labelLine1
+  const accessibleLabel = item.labelLine2
+    ? `${item.labelLine1} ${item.labelLine2}`
+    : item.labelLine1
 
   return (
-    <Link href={item.href} aria-label={accessibleLabel} className={navButtonClasses(item, isActive)}>
+    <Link
+      href={item.href}
+      aria-label={accessibleLabel}
+      className={navButtonClasses(item, isActive)}
+    >
       <NavButtonInner item={item} />
     </Link>
   )
@@ -302,6 +310,7 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
   const pathname = usePathname()
   const router = useRouter()
   const { config, resolveAsset } = useSiteConfig()
+  const [supportOpen, setSupportOpen] = useState(false)
   const chatIconSrc = resolveAsset(
     config.homeAssets.bottomNavIcons.chat,
     DEFAULT_SITE_CONFIG_CLIENT.homeAssets.bottomNavIcons.chat ?? '',
@@ -312,6 +321,15 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
     DEFAULT_SITE_CONFIG_CLIENT.homeAssets.bottomNavIcons.call ?? '',
     '/clone-assets/media/icon-call.c4ff351b.webp',
   )
+  const mascotSrc = resolveAsset(
+    config.globalAssets.mascot,
+    DEFAULT_SITE_CONFIG_CLIENT.globalAssets.mascot ?? '',
+    '/clone-assets/mascot/mascot_standing_front.webp',
+  )
+  const brandBadge = config.siteInfo.brandBadge.trim() || 'LUYỆN THI ẢO'
+  const mascotAlt = brandBadge === 'LUYỆN THI ẢO' ? 'Luyện Thi Ảo Mascot' : `${brandBadge} Mascot`
+  const telHref = toTelHref(config.contact.hotline)
+  const zaloHref = safeExternalUrl(config.contact.zaloUrl)
 
   return (
     <div className="relative z-50 flex w-full justify-center px-2 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+8px))] select-none sm:px-4 sm:pb-3 md:pb-4">
@@ -342,7 +360,14 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
 
             {/* Left Companion: Chat FAB */}
             <button
-              onClick={() => window.open('https://zalo.me', '_blank')}
+              type="button"
+              onClick={() => {
+                if (zaloHref) {
+                  window.open(zaloHref, '_blank', 'noopener,noreferrer')
+                } else {
+                  setSupportOpen(true)
+                }
+              }}
               aria-label="Chat hỗ trợ"
               className={cn(
                 'group/chat relative flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full sm:h-7.5 sm:w-7.5 md:h-8.5 md:w-8.5 lg:h-9 lg:w-9',
@@ -377,8 +402,8 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
 
                 {/* Baby Lion Mascot */}
                 <img
-                  src="/clone-assets/mascot/mascot_standing_front.webp"
-                  alt="Luyện Thi Ảo Mascot"
+                  src={mascotSrc}
+                  alt={mascotAlt}
                   className="relative z-10 h-full w-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.2)]"
                   onError={(e) => {
                     ;(e.target as HTMLImageElement).src =
@@ -386,7 +411,7 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
                   }}
                 />
 
-                {/* 'LUYỆN THI ẢO' 3D Level Badge */}
+                {/* 3D Level Brand Badge */}
                 <div
                   className={cn(
                     'absolute -bottom-1.5 left-1/2 z-20 -translate-x-1/2 sm:-bottom-2 md:-bottom-2.5 lg:-bottom-3',
@@ -397,7 +422,7 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
                     'shadow-[0_3px_10px_rgba(109,40,217,0.35)]',
                   )}
                 >
-                  LUYỆN THI ẢO
+                  {brandBadge}
                 </div>
               </div>
             </div>
@@ -406,24 +431,47 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
           {/* Right Wing: Call FAB + 3 Action Buttons (Aligned to Center Mascot) */}
           <div className="flex items-center justify-start gap-1.5 sm:gap-2.5 md:gap-3 lg:gap-3.5 xl:gap-5 2xl:gap-6">
             {/* Right Companion: Call FAB */}
-            <a
-              href="tel:19001234"
-              aria-label="Hotline tư vấn"
-              className={cn(
-                'group/call relative flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full sm:h-7.5 sm:w-7.5 md:h-8.5 md:w-8.5 lg:h-9 lg:w-9',
-                'border-t border-b-[2px] border-[#0284c7] border-white/90 border-x-sky-200/80',
-                'bg-gradient-to-b from-[#f0f9ff] via-[#e0f2fe] to-[#bae6fd]',
-                'shadow-[0_3px_10px_rgba(2,132,199,0.22)]',
-                'transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:brightness-105 active:translate-y-[1px]',
-              )}
-            >
-              <div className="pointer-events-none absolute inset-x-1 top-0.5 h-[35%] rounded-full bg-gradient-to-b from-white/70 to-transparent" />
-              <img
-                src={callIconSrc}
-                alt="Call Hotline"
-                className="h-4 w-4 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.15)] transition-transform group-hover/call:scale-110 sm:h-4.5 sm:w-4.5 md:h-5 md:w-5 lg:h-5.5 lg:w-5.5"
-              />
-            </a>
+            {telHref ? (
+              <a
+                href={telHref}
+                aria-label="Hotline tư vấn"
+                title={`Hotline: ${config.contact.hotline}`}
+                className={cn(
+                  'group/call relative flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full sm:h-7.5 sm:w-7.5 md:h-8.5 md:w-8.5 lg:h-9 lg:w-9',
+                  'border-t border-b-[2px] border-[#0284c7] border-white/90 border-x-sky-200/80',
+                  'bg-gradient-to-b from-[#f0f9ff] via-[#e0f2fe] to-[#bae6fd]',
+                  'shadow-[0_3px_10px_rgba(2,132,199,0.22)]',
+                  'transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:brightness-105 active:translate-y-[1px]',
+                )}
+              >
+                <div className="pointer-events-none absolute inset-x-1 top-0.5 h-[35%] rounded-full bg-gradient-to-b from-white/70 to-transparent" />
+                <img
+                  src={callIconSrc}
+                  alt="Call Hotline"
+                  className="h-4 w-4 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.15)] transition-transform group-hover/call:scale-110 sm:h-4.5 sm:w-4.5 md:h-5 md:w-5 lg:h-5.5 lg:w-5.5"
+                />
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSupportOpen(true)}
+                aria-label="Hotline tư vấn"
+                className={cn(
+                  'group/call relative flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full sm:h-7.5 sm:w-7.5 md:h-8.5 md:w-8.5 lg:h-9 lg:w-9',
+                  'border-t border-b-[2px] border-[#0284c7] border-white/90 border-x-sky-200/80',
+                  'bg-gradient-to-b from-[#f0f9ff] via-[#e0f2fe] to-[#bae6fd]',
+                  'shadow-[0_3px_10px_rgba(2,132,199,0.22)]',
+                  'transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:brightness-105 active:translate-y-[1px]',
+                )}
+              >
+                <div className="pointer-events-none absolute inset-x-1 top-0.5 h-[35%] rounded-full bg-gradient-to-b from-white/70 to-transparent" />
+                <img
+                  src={callIconSrc}
+                  alt="Call Hotline"
+                  className="h-4 w-4 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.15)] transition-transform group-hover/call:scale-110 sm:h-4.5 sm:w-4.5 md:h-5 md:w-5 lg:h-5.5 lg:w-5.5"
+                />
+              </button>
+            )}
 
             {NAV_ITEMS_RIGHT.map((item) => (
               <NavButton key={item.labelLine1} item={item} pathname={pathname} planets={planets} />
@@ -431,6 +479,7 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
           </div>
         </div>
       </div>
+      <SupportInfoDialog open={supportOpen} onOpenChange={setSupportOpen} />
     </div>
   )
 }

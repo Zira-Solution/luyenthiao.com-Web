@@ -58,6 +58,8 @@ export function SpeakingPreview({
   answers = {},
   onBack,
 }: SpeakingPreviewProps): React.ReactElement {
+  const { config } = useSiteConfig()
+  const siteName = config.siteInfo.siteName.trim() || 'Luyện Thi Ảo'
   return (
     <div className="flex min-h-[100dvh] w-full flex-col bg-slate-100">
       <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 shadow-sm">
@@ -91,7 +93,7 @@ export function SpeakingPreview({
           <div className="flex-1">
             <h1 className="text-lg font-black text-slate-900">{attempt.testTitle}</h1>
             <p className="text-sm text-slate-500">
-              {attempt.userName} · Luyện Thi Ảo ID: {attempt.flyerId}
+              {attempt.userName} · {siteName} ID: {attempt.flyerId}
             </p>
           </div>
           <div className="relative h-16 w-16">

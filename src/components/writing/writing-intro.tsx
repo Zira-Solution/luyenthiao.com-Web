@@ -27,20 +27,27 @@ const INSTRUCTIONS: { icon: LucideIcon; text: string }[] = [
   },
 ]
 
-const GRADING_OPTIONS: { id: string; label: string; hint: string; default: boolean }[] = [
-  {
-    id: 'teacher',
-    label: 'Yêu cầu giáo viên chấm điểm bài',
-    hint: 'Liên hệ giáo viên của bạn để xin mã lớp học',
-    default: false,
-  },
-  {
-    id: 'ai',
-    label: 'Yêu cầu Luyện Thi Ảo AI chấm bài trả điểm nhanh',
-    hint: 'Miễn phí',
-    default: true,
-  },
-]
+function getGradingOptions(aiBrandName: string): {
+  id: string
+  label: string
+  hint: string
+  default: boolean
+}[] {
+  return [
+    {
+      id: 'teacher',
+      label: 'Yêu cầu giáo viên chấm điểm bài',
+      hint: 'Liên hệ giáo viên của bạn để xin mã lớp học',
+      default: false,
+    },
+    {
+      id: 'ai',
+      label: `Yêu cầu ${aiBrandName} chấm bài trả điểm nhanh`,
+      hint: 'Miễn phí',
+      default: true,
+    },
+  ]
+}
 
 function IntroItem({ icon: Icon, text }: { icon: LucideIcon; text: string }): React.ReactElement {
   return (
@@ -56,7 +63,7 @@ function IntroItem({ icon: Icon, text }: { icon: LucideIcon; text: string }): Re
 function GradingOption({
   option,
 }: {
-  option: (typeof GRADING_OPTIONS)[number]
+  option: ReturnType<typeof getGradingOptions>[number]
 }): React.ReactElement {
   const { config, resolveAsset } = useSiteConfig()
   const checkedSrc = resolveAsset(
@@ -88,6 +95,8 @@ function GradingOption({
 /** Màn chờ giới thiệu trước khi bắt đầu bài thi Viết (nút "Bước tiếp theo"). */
 export function WritingIntro({ test, onStart }: WritingIntroProps): React.ReactElement {
   const { config, resolveAsset } = useSiteConfig()
+  const aiBrandName = config.siteInfo.aiBrandName.trim() || 'Luyện Thi Ảo AI'
+  const gradingOptions = getGradingOptions(aiBrandName)
   const bgSrc = resolveAsset(
     config.globalAssets.background,
     DEFAULT_SITE_CONFIG_CLIENT.globalAssets.background ?? '',
@@ -137,7 +146,7 @@ export function WritingIntro({ test, onStart }: WritingIntroProps): React.ReactE
         </ul>
 
         <div className="mt-6 space-y-3 rounded-2xl bg-sky-50 p-4">
-          {GRADING_OPTIONS.map((opt) => (
+          {gradingOptions.map((opt) => (
             <GradingOption key={opt.id} option={opt} />
           ))}
         </div>

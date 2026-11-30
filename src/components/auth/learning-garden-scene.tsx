@@ -24,6 +24,8 @@ export function LearningGardenScene(): React.ReactElement {
     DEFAULT_SITE_CONFIG_CLIENT.authAssets.mascot ?? '',
     '/assets/learning-garden/island/garden_island_diorama.webp',
   )
+  const brandBadge = config.siteInfo.brandBadge.trim() || 'LUYỆN THI ẢO'
+  const tagline = config.siteInfo.tagline.trim() || 'Vương Quốc Luyện Thi Tiếng Anh Diệu Kỳ'
 
   return (
     <div className="flex w-full flex-col items-center select-none">
@@ -91,7 +93,7 @@ export function LearningGardenScene(): React.ReactElement {
           {/* Layer C: Learning Garden Island Core (Asset with Grounded Lion & Books) */}
           <Image
             src={dioramaSrc}
-            alt="Đảo Vườn Học Tập Diệu Kỳ Luyện Thi Ảo"
+            alt={`Đảo Vườn Học Tập Diệu Kỳ ${brandBadge}`}
             fill
             priority
             unoptimized
@@ -141,7 +143,7 @@ export function LearningGardenScene(): React.ReactElement {
               `,
             }}
           >
-            LUYỆN THI ẢO
+            {brandBadge}
           </h1>
           {/* Subtle golden star sparkle on top of the wordmark */}
           <span className="pointer-events-none absolute -top-2 -right-2 animate-ping text-[10px] text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.9)] select-none sm:-top-3.5 sm:-right-3 sm:text-sm">
@@ -153,7 +155,7 @@ export function LearningGardenScene(): React.ReactElement {
         <div className="mt-1 inline-flex max-w-[calc(100vw-2.5rem)] items-center gap-1 rounded-full border border-amber-300/80 bg-gradient-to-r from-amber-100/95 via-white/95 to-amber-100/95 px-2.5 py-0.5 shadow-[0_4px_14px_rgba(245,158,11,0.18)] backdrop-blur-md sm:mt-2 sm:max-w-none sm:gap-2 sm:px-4 sm:py-1.5">
           <Star className="h-2 w-2 shrink-0 fill-amber-400 text-amber-500 sm:h-3.5 sm:w-3.5" />
           <span className="font-heading xs:text-[10px] truncate text-[9px] font-black tracking-wide text-amber-950 uppercase sm:text-xs md:text-sm">
-            Vương Quốc Luyện Thi Tiếng Anh Diệu Kỳ
+            {tagline}
           </span>
           <Star className="h-2 w-2 shrink-0 fill-amber-400 text-amber-500 sm:h-3.5 sm:w-3.5" />
         </div>

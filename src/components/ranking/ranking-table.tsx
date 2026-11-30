@@ -3,6 +3,7 @@
 import { Trophy } from 'lucide-react'
 
 import { cn, formatScore } from '@/lib/utils'
+import { useSiteConfig } from '@/providers/site-config-provider'
 import type { StudentRankingPage } from '@/schemas/ranking'
 
 interface RankingTableProps {
@@ -10,6 +11,9 @@ interface RankingTableProps {
 }
 
 export function RankingTable({ items }: RankingTableProps): React.ReactElement {
+  const { config } = useSiteConfig()
+  const brandBadge = config.siteInfo.brandBadge.trim() || 'LUYỆN THI ẢO'
+
   return (
     <div className="bg-ranking-table-bg border-ranking-table-border w-full overflow-hidden rounded-[2rem] border-3 shadow-[0_15px_30px_rgba(0,0,0,0.5)] backdrop-blur-sm">
       <div className="overflow-x-auto">
@@ -142,7 +146,7 @@ export function RankingTable({ items }: RankingTableProps): React.ReactElement {
       <div className="bg-game-input-focus-shadow border-ranking-table-border border-t-2 p-4.5 text-center shadow-inner">
         <p className="font-heading flex items-center justify-center gap-2 text-xs font-black tracking-wider text-yellow-400 uppercase md:text-sm">
           <span>✨</span>
-          <span>Bảng Xếp Hạng “nhà Du Hành” Xuất Sắc Của Cuộc Thi Phá Đảo Cùng Luyện Thi Ảo</span>
+          <span>Bảng Xếp Hạng “nhà Du Hành” Xuất Sắc Của Cuộc Thi Phá Đảo Cùng {brandBadge}</span>
           <span>✨</span>
         </p>
       </div>

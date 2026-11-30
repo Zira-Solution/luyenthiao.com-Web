@@ -58,6 +58,7 @@ export function SpeakingIntro({ name, onStart }: SpeakingIntroProps): React.Reac
     config.globalAssets.diamondIcon,
     DEFAULT_SITE_CONFIG_CLIENT.globalAssets.diamondIcon ?? '',
   )
+  const aiBrandName = config.siteInfo.aiBrandName.trim() || 'Luyện Thi Ảo AI'
 
   return (
     <div className="bg-page-bg relative flex min-h-[100dvh] w-full flex-col items-center overflow-y-auto px-4 py-6">
@@ -114,12 +115,7 @@ export function SpeakingIntro({ name, onStart }: SpeakingIntroProps): React.Reac
             strong="BẬT ÂM THANH"
             text="khi làm bài"
           />
-          <GuidelineRow
-            src={mixSrc}
-            alt="Tai nghe"
-            strong="Kiểm tra TAI NGHE"
-            text="THU ÂM"
-          />
+          <GuidelineRow src={mixSrc} alt="Tai nghe" strong="Kiểm tra TAI NGHE" text="THU ÂM" />
           <GuidelineRow
             src={bookSrc}
             alt="Hoàn thành tất cả"
@@ -130,16 +126,9 @@ export function SpeakingIntro({ name, onStart }: SpeakingIntroProps): React.Reac
 
         {/* Yêu cầu chấm bài */}
         <div className="mt-5 flex items-center justify-center gap-3 rounded-2xl border-2 border-amber-300 bg-white px-5 py-3 shadow-sm">
-          <Image
-            src={uncheckedSrc}
-            alt=""
-            width={24}
-            height={24}
-            unoptimized
-            className="h-6 w-6"
-          />
+          <Image src={uncheckedSrc} alt="" width={24} height={24} unoptimized className="h-6 w-6" />
           <span className="text-base font-semibold text-slate-700">
-            Yêu cầu Luyện Thi Ảo AI chấm bài
+            Yêu cầu {aiBrandName} chấm bài
           </span>
         </div>
 

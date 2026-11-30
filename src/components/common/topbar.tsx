@@ -1,6 +1,7 @@
 'use client'
 
 import { ChevronDown, KeyRound, LogOut, Menu, Shield, User } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
 import { useState, useRef, useEffect } from 'react'
 
@@ -11,6 +12,7 @@ import { TasksBadge } from '@/components/common/tasks-badge'
 import { UnreadBadge } from '@/components/common/unread-badge'
 import { ROUTES } from '@/constants'
 import { useLogout } from '@/hooks'
+import { safeExternalUrl } from '@/lib/site-config'
 import { resolveSkillStartHref } from '@/lib/skill-nav'
 import { cn } from '@/lib/utils'
 import { useSiteConfig } from '@/providers/site-config-provider'
@@ -397,6 +399,8 @@ export function Topbar() {
     DEFAULT_SITE_CONFIG_CLIENT.homeAssets.topbarIcons.bell ?? '',
     '/assets/topbar/ic_bell_3d.webp',
   )
+  const logoSrc = safeExternalUrl(config.globalAssets.logo)
+  const brandName = config.siteInfo.siteName.trim() || 'Trang chủ'
 
   // Dropdown states for Writing, Speaking, Vocabulary
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null)
@@ -436,8 +440,17 @@ export function Topbar() {
       <header className="top-navbar pointer-events-auto absolute top-0 left-0 z-50 box-border w-full overflow-visible px-2 pt-[max(0.375rem,env(safe-area-inset-top))] select-none sm:px-3 sm:pt-2 md:px-4 md:pt-2.5 lg:px-6 xl:px-8 2xl:pt-3">
         {/* ================= MOBILE / TABLET COMPACT TOPBAR (< 1280px) ================= */}
         <div className="flex w-full items-center justify-between pt-1 pb-1 xl:hidden">
-          {/* Left: COIN & HẠNG */}
+          {/* Left: LOGO + COIN & HẠNG */}
           <div className="flex items-center gap-1.5 sm:gap-2">
+            {logoSrc ? (
+              <Link
+                href={ROUTES.HOME}
+                aria-label={brandName}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#8e6fd8] bg-white/95 p-1 shadow-xs sm:h-9 sm:w-9"
+              >
+                <img src={logoSrc} alt={brandName} className="h-full w-full object-contain" />
+              </Link>
+            ) : null}
             <NavCoinCard />
             <NavRankCard />
           </div>
@@ -448,8 +461,18 @@ export function Topbar() {
 
         {/* ================= DESKTOP FULL-WIDTH TOPBAR (>= 1280px) ================= */}
         <div className="top-navbar-content no-scrollbar hidden w-full items-center justify-between gap-2 overflow-x-auto pt-2 pb-1.5 xl:flex xl:gap-3 2xl:gap-6 2xl:pt-3.5">
-          {/* ================= LEFT GROUP (5 BUTTONS) ================= */}
+          {/* ================= LEFT GROUP (LOGO + 5 BUTTONS) ================= */}
           <div className="flex shrink-0 items-center gap-1.5 xl:gap-2 2xl:gap-3">
+            {logoSrc ? (
+              <Link
+                href={ROUTES.HOME}
+                aria-label={brandName}
+                title={brandName}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#8e6fd8] bg-white/95 p-1.5 shadow-[0_4px_0_#5a379e] transition-transform hover:-translate-y-0.5 active:translate-y-[1px]"
+              >
+                <img src={logoSrc} alt={brandName} className="h-full w-full object-contain" />
+              </Link>
+            ) : null}
             {/* 1. THÁCH ĐẤU */}
             <GameNavButton
               label="Thách đấu"
