@@ -126,11 +126,34 @@ describe('Admin Planets & SiteConfig Views', () => {
 
   it('hiển thị SiteConfigView đủ tab và lưu cấu hình', async () => {
     render(<SiteConfigView />)
-    expect(screen.getByText('Cấu hình Trang chủ & Tài nguyên')).toBeInTheDocument()
+    expect(screen.getByText('Cấu hình Hệ thống, SEO & Tài nguyên')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText(/Tên website \/ Thương hiệu/i), {
+      target: { value: 'Anh Ngữ Sao Mai' },
+    })
+    fireEvent.change(screen.getByLabelText(/Từ khóa SEO/i), {
+      target: { value: 'anh ngu sao mai, cambridge, starters' },
+    })
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Liên hệ & Hỗ trợ' }))
+    fireEvent.change(screen.getByLabelText(/Số Hotline/i), {
+      target: { value: '0909888777' },
+    })
+
     fireEvent.click(screen.getByRole('tab', { name: 'Bản đồ (Chữ)' }))
     expect(screen.getByDisplayValue('Trở về')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Lưu cấu hình/i }))
-    await waitFor(() => expect(mocks.saveSiteConfigMutateAsync).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(mocks.saveSiteConfigMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          siteInfo: expect.objectContaining({ siteName: 'Anh Ngữ Sao Mai' }),
+          seo: expect.objectContaining({
+            keywords: ['anh ngu sao mai', 'cambridge', 'starters'],
+          }),
+          contact: expect.objectContaining({ hotline: '0909888777' }),
+        }),
+      ),
+    )
   })
 })

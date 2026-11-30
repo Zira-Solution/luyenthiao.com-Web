@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MediaBrowserDialog } from './media-browser-dialog'
@@ -155,5 +155,28 @@ describe('admin media components light theme', () => {
     )
     expect(screen.getByText(/Chưa cấu hình Cloudflare R2/)).toBeInTheDocument()
     mediaMocks.r2Data.configured = true
+  })
+
+  it('uploads directly to Cloudflare R2 from MediaPickerField and shows error notice on failure', async () => {
+    const onChange = vi.fn()
+    mediaMocks.uploadMutateAsync.mockResolvedValueOnce({ url: 'https://pub-123.r2.dev/logo.webp' })
+    const view = render(<MediaPickerField kind="image" value={null} onChange={onChange} />)
+    expectNoDarkMarkers(view.container.innerHTML)
+
+    const fileInput = view.container.querySelector('input[type="file"]') as HTMLInputElement
+    expect(fileInput).toBeTruthy()
+    expect(fileInput.accept).toContain('.ico')
+
+    const file = new File(['abc'], 'logo.webp', { type: 'image/webp' })
+    fireEvent.change(fileInput, { target: { files: [file] } })
+
+    await waitFor(() => expect(mediaMocks.uploadMutateAsync).toHaveBeenCalledWith(file))
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith('https://pub-123.r2.dev/logo.webp'))
+
+    mediaMocks.uploadMutateAsync.mockRejectedValueOnce(
+      new Error('Chưa cấu hình Cloudflare R2 trên máy chủ.'),
+    )
+    fireEvent.change(fileInput, { target: { files: [file] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Chưa cấu hình Cloudflare R2')
   })
 })
