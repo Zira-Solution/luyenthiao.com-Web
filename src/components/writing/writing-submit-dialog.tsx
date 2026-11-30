@@ -1,8 +1,12 @@
+import Link from "next/link"
+
 interface WritingSubmitDialogProps {
   open: boolean
   onCancel: () => void
   onConfirm: () => void
   submitting: boolean
+  error?: string | null
+  loginHref?: string
 }
 
 /** Hộp thoại xác nhận trước khi nộp bài thi Viết. */
@@ -11,6 +15,8 @@ export function WritingSubmitDialog({
   onCancel,
   onConfirm,
   submitting,
+  error,
+  loginHref,
 }: WritingSubmitDialogProps): React.ReactElement {
   if (!open) return <></>
 
@@ -40,6 +46,23 @@ export function WritingSubmitDialog({
         <p className="mt-5 text-center text-sm font-semibold text-slate-600">
           Bạn có chắc chắn muốn nộp bài thi?
         </p>
+
+        {error ? (
+          <div
+            role="alert"
+            className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm font-semibold text-rose-700"
+          >
+            <p>{error}</p>
+            {loginHref ? (
+              <Link
+                href={loginHref}
+                className="mt-2 inline-block rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-black text-white hover:bg-rose-700"
+              >
+                Đăng nhập để nộp bài
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="mt-8 grid grid-cols-2 gap-4">
           <button

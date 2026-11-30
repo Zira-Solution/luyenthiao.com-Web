@@ -16,6 +16,7 @@ interface SpeakingWorkbenchProps {
   onAnswered: (id: string, partial: Omit<SpeakingAnswer, 'questionId'>) => void
   onOpenSubmit: () => void
   onPrevious?: () => void
+  onExit?: () => void
 }
 
 interface FlatQuestion {
@@ -36,6 +37,7 @@ export function SpeakingWorkbench({
   onAnswered,
   onOpenSubmit,
   onPrevious,
+  onExit,
 }: SpeakingWorkbenchProps): React.ReactElement {
   const flat = useMemo<FlatQuestion[]>(
     () =>
@@ -90,7 +92,7 @@ export function SpeakingWorkbench({
         <header className="flex items-center justify-between gap-2 px-4 py-3">
           <button
             type="button"
-            onClick={onPrevious}
+            onClick={onExit ?? onPrevious}
             className="relative flex cursor-pointer items-center gap-1"
             aria-label="Thoát"
           >

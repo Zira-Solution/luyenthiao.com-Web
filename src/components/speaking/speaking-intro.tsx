@@ -8,6 +8,7 @@ import { useSiteConfig } from '@/providers/site-config-provider'
 interface SpeakingIntroProps {
   name: string
   onStart: () => void
+  onBack?: () => void
 }
 
 /** Một dòng hướng dẫn chung với icon (asset) thật. */
@@ -42,7 +43,7 @@ function GuidelineRow({
 }
 
 /** Màn hướng dẫn chung trước khi bắt đầu ghi âm (copy + asset thật của Luyện Thi Ảo). */
-export function SpeakingIntro({ name, onStart }: SpeakingIntroProps): React.ReactElement {
+export function SpeakingIntro({ name, onStart, onBack }: SpeakingIntroProps): React.ReactElement {
   const { config, resolveAsset } = useSiteConfig()
   const sa = config.speakingAssets
   const da = DEFAULT_SITE_CONFIG_CLIENT.speakingAssets
@@ -73,7 +74,12 @@ export function SpeakingIntro({ name, onStart }: SpeakingIntroProps): React.Reac
 
       {/* Header: TRỞ VỀ + timer + kim cương */}
       <header className="relative z-10 flex w-full max-w-4xl items-center justify-between">
-        <button type="button" className="flex cursor-pointer items-center gap-1">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Thoát"
+          className="flex cursor-pointer items-center gap-1"
+        >
           <Image
             src={exitSrc}
             alt=""

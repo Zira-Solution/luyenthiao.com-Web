@@ -1,13 +1,14 @@
 'use client'
 
 import { CheckCircle2, Clock, Loader2 } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
 
 import { SpeakingFlow } from './speaking-flow'
 import { SpeakingPreview } from './speaking-preview'
 import { SpeakingResult } from './speaking-result'
 
+import { DEMO_SPEAKING_TEST_PATH } from '@/constants'
 import {
   useSpeakingHistory,
   useSpeakingSubmissionDetail,
@@ -17,6 +18,7 @@ import {
 import { uploadRecordingAudio } from '@/lib/api/student-exams'
 import { toSpeakingAttemptFromSubmission, toSpeakingTestFromExam } from '@/lib/student-exam'
 import { speakingTestMock } from '@/mocks/speaking'
+import { useAuthStore } from '@/store/auth-store'
 import type { SpeakingAnswer, SpeakingTest } from '@/types/speaking'
 
 interface SpeakingResultRouteProps {
@@ -29,10 +31,11 @@ export function SpeakingResultRoute({
   submissionId,
 }: SpeakingResultRouteProps): React.ReactElement {
   const router = useRouter()
+  const authStatus = useAuthStore((s) => s.status)
   const resolvedId = submissionId ?? test?.attempt.id ?? ''
   const isMock = Boolean(test) || resolvedId === speakingTestMock.attempt.id
 
-  const subQuery = useSpeakingSubmissionDetail(resolvedId, !isMock)
+  const subQuery = useSpeakingSubmissionDetail(resolvedId, !isMock && authStatus !== 'unauthenticated')
   const historyQuery = useSpeakingHistory(resolvedId, !isMock && Boolean(subQuery.error))
   const firstHistoryId = historyQuery.data?.[0]?.id ?? ''
   const fallbackSubQuery = useSpeakingSubmissionDetail(
@@ -49,6 +52,20 @@ export function SpeakingResultRoute({
         onBack={() => router.push(`/speaking/${mockTest.id}`)}
         onReview={() => router.push(`/speaking/result/${id}/preview`)}
       />
+    )
+  }
+
+  if (authStatus === 'unauthenticated') {
+    return (
+      <main className="bg-page-bg flex h-[100dvh] w-full flex-col items-center justify-center gap-4 px-4 text-center text-white">
+        <p className="text-lg font-bold">Vui lòng đăng nhập để xem kết quả bài Nói.</p>
+        <Link
+          href={`/login?redirect=${encodeURIComponent(`/speaking/result/${resolvedId}`)}`}
+          className="rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-black text-slate-950 hover:bg-amber-300"
+        >
+          Đăng nhập ngay
+        </Link>
+      </main>
     )
   }
 
@@ -117,8 +134,9 @@ export function SpeakingPreviewRoute({
   submissionId: string
 }): React.ReactElement {
   const router = useRouter()
+  const authStatus = useAuthStore((s) => s.status)
   const isMock = submissionId === speakingTestMock.attempt.id
-  const subQuery = useSpeakingSubmissionDetail(submissionId, !isMock)
+  const subQuery = useSpeakingSubmissionDetail(submissionId, !isMock && authStatus !== 'unauthenticated')
 
   if (isMock) {
     return (
@@ -126,6 +144,20 @@ export function SpeakingPreviewRoute({
         attempt={speakingTestMock.attempt}
         onBack={() => router.push(`/speaking/result/${submissionId}`)}
       />
+    )
+  }
+
+  if (authStatus === 'unauthenticated') {
+    return (
+      <main className="flex h-[100dvh] w-full flex-col items-center justify-center gap-4 bg-slate-100 p-4 text-center text-slate-700">
+        <p className="font-bold">Vui lòng đăng nhập để xem chi tiết bài Nói.</p>
+        <Link
+          href={`/login?redirect=${encodeURIComponent(`/speaking/result/${submissionId}/preview`)}`}
+          className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white"
+        >
+          Đăng nhập ngay
+        </Link>
+      </main>
     )
   }
 
@@ -164,13 +196,38 @@ export function SpeakingPreviewRoute({
 
 export function SpeakingFlowRoute({ slug }: { slug: string }): React.ReactElement {
   const router = useRouter()
-  const [submitError, setSubmitError] = useState<string | null>(null)
+  const authStatus = useAuthStore((s) => s.status)
   const isMock = slug === speakingTestMock.id
-  const examQuery = useStudentExam(slug, !isMock)
+  const examQuery = useStudentExam(slug, !isMock && authStatus !== 'unauthenticated')
   const submitAttempt = useSubmitExamAttempt()
 
   if (isMock) {
     return <SpeakingFlow test={speakingTestMock} />
+  }
+
+  if (authStatus === 'unauthenticated') {
+    return (
+      <main className="bg-page-bg flex h-[100dvh] w-full flex-col items-center justify-center gap-4 px-4 text-center text-white">
+        <h1 className="text-xl font-black">Đăng nhập để làm bài thi Nói</h1>
+        <p className="max-w-md text-sm text-white/80">
+          Tài khoản học viên giúp lưu bản thu âm và gửi giáo viên chấm điểm chi tiết.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href={`/login?redirect=${encodeURIComponent(`/speaking/${slug}`)}`}
+            className="rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-black text-slate-950 hover:bg-amber-300"
+          >
+            Đăng nhập ngay
+          </Link>
+          <Link
+            href={DEMO_SPEAKING_TEST_PATH}
+            className="rounded-xl border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/20"
+          >
+            Làm bài Nói thử miễn phí
+          </Link>
+        </div>
+      </main>
+    )
   }
 
   if (examQuery.isLoading) {
@@ -189,10 +246,10 @@ export function SpeakingFlowRoute({ slug }: { slug: string }): React.ReactElemen
         <p className="text-lg font-bold">Không tìm thấy bài thi Nói phù hợp.</p>
         <button
           type="button"
-          onClick={() => router.push('/')}
+          onClick={() => router.push('/speaking')}
           className="cursor-pointer rounded-xl bg-amber-400 px-4 py-2 text-sm font-black text-slate-950"
         >
-          Về trang chủ
+          Về danh sách bài Nói
         </button>
       </main>
     )
@@ -203,7 +260,6 @@ export function SpeakingFlowRoute({ slug }: { slug: string }): React.ReactElemen
   const maxScore = speakPart?.maxScore && speakPart.maxScore > 0 ? speakPart.maxScore : 10
 
   const handlePersistSpeaking = async (rawAnswers: Record<string, SpeakingAnswer>) => {
-    setSubmitError(null)
     const serialized: Record<string, Record<string, unknown>> = {}
     for (const [qId, entry] of Object.entries(rawAnswers)) {
       let audioUrl: string | undefined
@@ -238,26 +294,10 @@ export function SpeakingFlowRoute({ slug }: { slug: string }): React.ReactElemen
   }
 
   return (
-    <>
-      {submitError && (
-        <div
-          role="alert"
-          className="fixed top-4 right-4 z-50 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-lg"
-        >
-          {submitError}
-        </div>
-      )}
-      <SpeakingFlow
-        test={mapped}
-        onSubmitSpeaking={async (ans) => {
-          try {
-            await handlePersistSpeaking(ans)
-          } catch (err) {
-            setSubmitError(err instanceof Error ? err.message : 'Không lưu được bài Nói.')
-            throw err
-          }
-        }}
-      />
-    </>
+    <SpeakingFlow
+      test={mapped}
+      backHref={exam.levelSlug ? `/testlevels/${exam.levelSlug}` : '/speaking'}
+      onSubmitSpeaking={handlePersistSpeaking}
+    />
   )
 }

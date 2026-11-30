@@ -1,7 +1,8 @@
 'use client'
 
-import { ArrowLeft, FileText, Mic, Play, Volume2 } from 'lucide-react'
+import { ArrowLeft, FileText, Mic, Play, Square, Volume2 } from 'lucide-react'
 import Image from 'next/image'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { useSiteConfig } from '@/providers/site-config-provider'
@@ -52,6 +53,15 @@ function AnswerSummary({ answer }: { answer?: SpeakingAnswer }): React.ReactElem
   )
 }
 
+function resolveSpeakingLevelBadge(testTitle: string, testName?: string): string {
+  const combined = `${testTitle} ${testName ?? ''}`.toUpperCase()
+  if (combined.includes('STARTERS')) return 'STARTERS'
+  if (combined.includes('MOVERS')) return 'MOVERS'
+  if (combined.includes('FLYERS')) return 'FLYERS'
+  if (combined.includes('TOEFL')) return 'TOEFL'
+  return 'SPEAKING'
+}
+
 /** Trang chi tiết đáp án sau khi nộp bài Nói. */
 export function SpeakingPreview({
   attempt,
@@ -60,9 +70,64 @@ export function SpeakingPreview({
 }: SpeakingPreviewProps): React.ReactElement {
   const { config } = useSiteConfig()
   const siteName = config.siteInfo.siteName.trim() || 'Luyện Thi Ảo'
+  const levelBadge = resolveSpeakingLevelBadge(attempt.testTitle, attempt.testName)
+
+  const playlistUrls = useMemo(
+    () =>
+      attempt.parts
+        .flatMap((part) => part.questions)
+        .map((q) => answers[q.id]?.blobUrl)
+        .filter((url): url is string => Boolean(url)),
+    [attempt.parts, answers],
+  )
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const [playingAll, setPlayingAll] = useState(false)
+  const [replayNotice, setReplayNotice] = useState<string | null>(null)
+
+  const stopPlayback = () => {
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current.onended = null
+      audioRef.current = null
+    }
+    setPlayingAll(false)
+  }
+
+  useEffect(() => stopPlayback, [])
+
+  const handleReplayAll = () => {
+    if (playingAll) {
+      stopPlayback()
+      return
+    }
+    if (playlistUrls.length === 0) {
+      setReplayNotice('Bài làm này chưa có bản thu âm nào.')
+      return
+    }
+    setReplayNotice(null)
+    setPlayingAll(true)
+
+    const playAt = (idx: number) => {
+      const url = playlistUrls[idx]
+      if (!url) {
+        stopPlayback()
+        return
+      }
+      const audio = new Audio(url)
+      audioRef.current = audio
+      audio.onended = () => playAt(idx + 1)
+      audio.onerror = () => playAt(idx + 1)
+      void audio.play().catch(() => {
+        stopPlayback()
+        setReplayNotice('Trình duyệt không phát được bản thu âm. Vui lòng bấm Play ở từng câu.')
+      })
+    }
+    playAt(0)
+  }
+
   return (
     <div className="flex min-h-[100dvh] w-full flex-col bg-slate-100">
-      <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 shadow-sm print:hidden">
         <button
           type="button"
           onClick={onBack}
@@ -74,6 +139,8 @@ export function SpeakingPreview({
         <p className="font-bold text-slate-800">Kết quả bài nói</p>
         <button
           type="button"
+          onClick={() => window.print()}
+          aria-label="Report — In báo cáo"
           className="flex cursor-pointer items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-700"
         >
           <FileText className="h-4 w-4" aria-hidden />
@@ -83,13 +150,19 @@ export function SpeakingPreview({
 
       <main className="mx-auto w-full max-w-3xl px-4 py-6">
         <section className="flex items-center gap-4 rounded-3xl bg-white p-5 shadow-sm">
-          <Image
-            src="/clone-assets/media/STARTERS.374b914a.png"
-            alt="STARTERS logo"
-            width={52}
-            height={52}
-            className="object-contain"
-          />
+          {levelBadge === 'STARTERS' ? (
+            <Image
+              src="/clone-assets/media/STARTERS.374b914a.png"
+              alt="STARTERS logo"
+              width={52}
+              height={52}
+              className="object-contain"
+            />
+          ) : (
+            <span className="inline-flex h-13 min-w-13 items-center justify-center rounded-2xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-black tracking-wider text-indigo-700">
+              {levelBadge}
+            </span>
+          )}
           <div className="flex-1">
             <h1 className="text-lg font-black text-slate-900">{attempt.testTitle}</h1>
             <p className="text-sm text-slate-500">
@@ -134,14 +207,22 @@ export function SpeakingPreview({
           </section>
         ))}
 
-        <div className="mt-8 flex justify-center">
+        <div className="mt-8 flex flex-col items-center gap-2 print:hidden">
           <button
             type="button"
+            onClick={handleReplayAll}
             className="flex cursor-pointer items-center gap-2 rounded-full bg-gradient-to-r from-purple-500 to-purple-700 px-10 py-3 text-sm font-black tracking-wide text-white uppercase shadow-lg transition-transform hover:scale-105"
           >
-            <Mic className="h-4 w-4" aria-hidden />
-            Nghe lại bài nói
+            {playingAll ? (
+              <Square className="h-4 w-4 fill-current" aria-hidden />
+            ) : (
+              <Mic className="h-4 w-4" aria-hidden />
+            )}
+            {playingAll ? 'Dừng nghe lại' : 'Nghe lại bài nói'}
           </button>
+          {replayNotice && (
+            <p className="text-xs font-medium text-slate-600">{replayNotice}</p>
+          )}
         </div>
       </main>
     </div>

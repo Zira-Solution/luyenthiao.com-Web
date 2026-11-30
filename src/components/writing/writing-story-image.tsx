@@ -8,8 +8,7 @@ interface WritingStoryImageProps {
 
 /**
  * Render một trong 3 tấm ảnh minh hoạ của đề Viết.
- * Slot chưa có asset thu hoạch (`src === null`) render placeholder được đánh dấu rõ
- * (Class D — media TODO), không lén thay bằng ảnh bịa.
+ * Slot chưa có asset (`src === null`) render khung trống thân thiện với người học.
  */
 export function WritingStoryImage({ image }: WritingStoryImageProps): React.ReactElement {
   if (!image.src) {
@@ -20,8 +19,8 @@ export function WritingStoryImage({ image }: WritingStoryImageProps): React.Reac
         className="relative aspect-[4/3] w-full rounded-xl border-2 border-dashed border-amber-300/60 bg-amber-100/70 flex items-center justify-center"
       >
         <div className="text-center px-3 py-4">
-          <span className="block text-xs font-bold uppercase tracking-wider text-amber-800">
-            TODO — media: {image.slot}
+          <span className="block text-xs font-bold tracking-wide text-amber-800">
+            Hình minh họa đang được cập nhật
           </span>
           <span className="block mt-1 text-[11px] text-amber-700/80">{image.alt}</span>
         </div>

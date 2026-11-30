@@ -10,6 +10,7 @@ import type { WritingTest } from '@/types/writing'
 interface WritingIntroProps {
   test: WritingTest
   onStart: () => void
+  onBack?: () => void
 }
 
 const INSTRUCTIONS: { icon: LucideIcon; text: string }[] = [
@@ -93,7 +94,7 @@ function GradingOption({
 }
 
 /** Màn chờ giới thiệu trước khi bắt đầu bài thi Viết (nút "Bước tiếp theo"). */
-export function WritingIntro({ test, onStart }: WritingIntroProps): React.ReactElement {
+export function WritingIntro({ test, onStart, onBack }: WritingIntroProps): React.ReactElement {
   const { config, resolveAsset } = useSiteConfig()
   const aiBrandName = config.siteInfo.aiBrandName.trim() || 'Luyện Thi Ảo AI'
   const gradingOptions = getGradingOptions(aiBrandName)
@@ -119,6 +120,7 @@ export function WritingIntro({ test, onStart }: WritingIntroProps): React.ReactE
       <div className="relative z-10 w-full max-w-[720px] rounded-[36px] border-4 border-teal-400/80 bg-white p-8 shadow-2xl">
         <button
           type="button"
+          onClick={onBack}
           aria-label="Quay lại"
           className="absolute top-5 left-5 flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl bg-white shadow-md transition-transform hover:scale-105 active:scale-95"
         >
