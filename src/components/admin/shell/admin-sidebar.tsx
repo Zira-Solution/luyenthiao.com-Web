@@ -108,7 +108,7 @@ export function AdminSidebar({
             <img
               src={logoSrc}
               alt={cmsLabel}
-              className="size-7 shrink-0 rounded-lg bg-white/10 object-contain p-0.5 shadow-sm"
+              className="size-7 shrink-0 rounded-lg bg-white object-contain p-0.5 shadow-sm"
             />
           ) : (
             <span className="bg-admin-primary flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white shadow-sm">

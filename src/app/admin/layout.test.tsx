@@ -12,6 +12,9 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: mocks.replace }),
 }))
 vi.mock('@/hooks', () => ({ useLogout: () => ({ mutate: vi.fn() }) }))
+vi.mock('@/lib/api/public-site-config', () => ({
+  fetchPublicSiteConfigSsr: vi.fn(),
+}))
 
 function signIn(role: string): void {
   useAuthStore.setState({
