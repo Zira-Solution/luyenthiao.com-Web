@@ -33,7 +33,12 @@ const DEFAULT_CONTEXT: SiteConfigContextValue = {
   setLanguage: () => {},
   resolveAsset: resolveSiteAsset,
   mapText: (key, vars) =>
-    resolveMapText(DEFAULT_SITE_CONFIG_CLIENT, key, DEFAULT_SITE_CONFIG_CLIENT.defaultLanguage, vars),
+    resolveMapText(
+      DEFAULT_SITE_CONFIG_CLIENT,
+      key,
+      DEFAULT_SITE_CONFIG_CLIENT.defaultLanguage,
+      vars,
+    ),
 }
 
 const SiteConfigContext = createContext<SiteConfigContextValue>(DEFAULT_CONTEXT)
@@ -48,10 +53,17 @@ function readInitialLanguage(): SiteLanguage | null {
   }
 }
 
-export function SiteConfigProvider({ children }: { children: React.ReactNode }): React.ReactElement {
+export function SiteConfigProvider({
+  children,
+  initialData,
+}: {
+  children: React.ReactNode
+  initialData?: AdminSiteConfig
+}): React.ReactElement {
   const { data } = useQuery({
     queryKey: queryKeys.publicSiteConfig(),
     queryFn: fetchPublicSiteConfigClient,
+    initialData,
     staleTime: 5 * 60_000,
     retry: 1,
   })

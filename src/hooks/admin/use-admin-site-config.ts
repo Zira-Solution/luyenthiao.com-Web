@@ -19,6 +19,8 @@ export function useSaveAdminSiteConfig() {
     mutationFn: (input: AdminSiteConfig) => saveAdminSiteConfig(input),
     onSuccess: (saved) => {
       qc.setQueryData(queryKeys.adminSiteConfig(), saved)
+      qc.setQueryData(queryKeys.publicSiteConfig(), saved)
+      void qc.invalidateQueries({ queryKey: queryKeys.publicSiteConfig() })
     },
   })
 }
