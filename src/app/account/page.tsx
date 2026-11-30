@@ -1,18 +1,17 @@
 import type { Metadata } from 'next'
 
 import { AccountProfileForm } from '@/components/auth'
-import { APP_NAME, ROUTES } from '@/constants'
+import { ROUTES } from '@/constants'
 import { getPublicSchools } from '@/lib/api/public'
+import { fetchPageSiteMetadata } from '@/lib/site-metadata'
 
-export const metadata: Metadata = {
-  title: 'Hồ sơ tài khoản',
-  description: `Xem và cập nhật thông tin tài khoản ${APP_NAME}.`,
-  keywords: ['tài khoản', 'hồ sơ', APP_NAME],
-  alternates: { canonical: ROUTES.ACCOUNT },
-  openGraph: {
+export function generateMetadata(): Promise<Metadata> {
+  return fetchPageSiteMetadata({
     title: 'Hồ sơ tài khoản',
-    description: `Xem và cập nhật thông tin tài khoản ${APP_NAME}.`,
-  },
+    description: 'Xem và cập nhật thông tin tài khoản {siteName}.',
+    keywords: ['tài khoản', 'hồ sơ', '{siteName}'],
+    canonical: ROUTES.ACCOUNT,
+  })
 }
 
 export const dynamic = 'force-dynamic'

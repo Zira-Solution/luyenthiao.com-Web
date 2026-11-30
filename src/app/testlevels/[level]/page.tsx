@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation'
 
 import { LevelHeader, LevelMap } from '@/components/testlevels'
 import { getPlanets, getPublicExams } from '@/lib/api/public'
+import { fetchPublicSiteConfigSsr } from '@/lib/api/public-site-config'
+import { buildPageMetadata } from '@/lib/site-metadata'
 import levelData from '@/mocks/testlevels.json'
 
 type LevelKey = keyof typeof levelData
@@ -46,30 +48,31 @@ async function resolveLevelData(level: string) {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { level } = await params
-  const resolved = await resolveLevelData(level)
+  const [resolved, siteConfig] = await Promise.all([
+    resolveLevelData(level),
+    fetchPublicSiteConfigSsr(),
+  ])
 
   if (!resolved) {
-    return {
+    return buildPageMetadata(siteConfig, {
       title: 'Không tìm thấy cấp độ',
       description: 'Cấp độ học không tồn tại.',
-      keywords: ['tieng anh', 'luyen thi', 'luyenthiao', 'movers'],
-      alternates: { canonical: `/testlevels/${level}` },
-      openGraph: {
-        title: 'Không tìm thấy cấp độ',
-        description: 'Cấp độ học không tồn tại.',
-      },
-    }
+      keywords: ['tieng anh', 'luyen thi', '{siteName}'],
+      canonical: `/testlevels/${level}`,
+    })
   }
 
   const { mapData } = resolved
-  return {
+  const pageMeta = buildPageMetadata(siteConfig, {
     title: `${mapData.name} - Luyện thi`,
-    description: `Chọn thử thách cho bộ đề ${mapData.name}`,
-    keywords: ['tieng anh', 'luyen thi', 'luyenthiao', level, mapData.name.toLowerCase()],
-    alternates: { canonical: `/testlevels/${level}` },
+    description: `Chọn thử thách cho bộ đề ${mapData.name} tại {siteName}`,
+    keywords: ['tieng anh', 'luyen thi', level, mapData.name.toLowerCase(), '{siteName}'],
+    canonical: `/testlevels/${level}`,
+  })
+  return {
+    ...pageMeta,
     openGraph: {
-      title: `${mapData.name} - Luyện thi`,
-      description: `Chọn thử thách cho bộ đề ${mapData.name}`,
+      ...pageMeta.openGraph,
       images: [
         {
           url: mapData.mapBackground,

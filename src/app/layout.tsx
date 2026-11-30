@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 
 import { ThemeProvider } from '@/components/common'
-import { APP_DESCRIPTION, APP_NAME } from '@/constants'
-import { env } from '@/lib/env'
+import { fetchPublicSiteConfigSsr } from '@/lib/api/public-site-config'
 import { baloo2, inter, nunito } from '@/lib/fonts'
+import { buildRootMetadata } from '@/lib/site-metadata'
 import { AuthProvider } from '@/providers/auth-provider'
 import { QueryProvider } from '@/providers/query-provider'
 
@@ -15,25 +15,18 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 }
 
-export const metadata: Metadata = {
-  metadataBase: new URL(env.APP_URL),
-  title: {
-    default: APP_NAME,
-    template: `%s | ${APP_NAME}`,
-  },
-  description: APP_DESCRIPTION,
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: 'default',
-    title: APP_NAME,
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const siteConfig = await fetchPublicSiteConfigSsr()
+  return buildRootMetadata(siteConfig)
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
-}>): React.ReactElement {
+}>): Promise<React.ReactElement> {
+  const siteConfig = await fetchPublicSiteConfigSsr()
+
   return (
     <html
       lang="vi"
@@ -47,7 +40,7 @@ export default function RootLayout({
           enableSystem={false}
           disableTransitionOnChange
         >
-          <QueryProvider>
+          <QueryProvider initialSiteConfig={siteConfig}>
             <AuthProvider>{children}</AuthProvider>
           </QueryProvider>
         </ThemeProvider>

@@ -4,14 +4,14 @@ import type { ReactElement } from 'react'
 import { QuestionBankView } from '@/components/admin'
 
 export const metadata: Metadata = {
-  title: 'Kho câu hỏi | Luyenthiao CMS',
+  title: 'Kho câu hỏi',
   description: 'Quản lý ngân hàng câu hỏi dùng chung theo hành tinh, kỹ năng và dạng câu.',
-  keywords: ['admin', 'kho câu hỏi', 'questions', 'Luyenthiao CMS'],
+  keywords: ['admin', 'kho câu hỏi', 'questions'],
   alternates: { canonical: '/admin/questions' },
   robots: { index: false, follow: false },
   openGraph: {
-    title: 'Kho câu hỏi | Luyenthiao CMS',
-    description: 'Quản lý ngân hàng câu hỏi Luyenthiao CMS.',
+    title: 'Kho câu hỏi',
+    description: 'Quản lý ngân hàng câu hỏi.',
   },
 }
 

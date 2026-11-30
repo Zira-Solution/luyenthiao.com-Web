@@ -1,21 +1,18 @@
-import type { Metadata } from "next";
+import type { Metadata } from 'next'
 
-import { PlacementTestView } from "@/components/placement-test";
-import { ROUTES } from "@/constants";
+import { PlacementTestView } from '@/components/placement-test'
+import { ROUTES } from '@/constants'
+import { fetchPageSiteMetadata } from '@/lib/site-metadata'
 
-export const metadata: Metadata = {
-  title: "Kiểm tra đầu vào",
-  description: "Làm bài kiểm tra ngắn để biết trình độ tiếng Anh hiện tại của bạn.",
-  keywords: ["kiểm tra đầu vào", "test trình độ tiếng Anh", "thi thử"],
-  alternates: { canonical: ROUTES.PLACEMENT_TEST },
-  openGraph: {
-    title: "Kiểm tra đầu vào | luyenthiao.com",
-    description: "Làm bài kiểm tra ngắn để biết trình độ tiếng Anh hiện tại của bạn.",
-    url: ROUTES.PLACEMENT_TEST,
-    type: "website",
-  },
-};
+export function generateMetadata(): Promise<Metadata> {
+  return fetchPageSiteMetadata({
+    title: 'Kiểm tra đầu vào',
+    description: 'Làm bài kiểm tra ngắn để biết trình độ tiếng Anh hiện tại của bạn.',
+    keywords: ['kiểm tra đầu vào', 'test trình độ tiếng Anh', 'thi thử'],
+    canonical: ROUTES.PLACEMENT_TEST,
+  })
+}
 
 export default function PlacementTestPage(): React.ReactElement {
-  return <PlacementTestView />;
+  return <PlacementTestView />
 }
