@@ -3,6 +3,7 @@
 import { CheckCircle2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useMemo, type ReactElement } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
@@ -43,6 +44,7 @@ const SEGMENT_COORDINATES = [
 ]
 
 export function LevelMap({ level, exams, levelSlug }: LevelMapProps): ReactElement {
+  const t = useTranslations('Level')
   const { config, resolveAsset, mapText } = useSiteConfig()
   const { data: history } = useMyHistory(levelSlug ? { levelSlug } : {})
   const latestAttemptByExam = useMemo(() => {
@@ -100,7 +102,7 @@ export function LevelMap({ level, exams, levelSlug }: LevelMapProps): ReactEleme
             {/* Background Image for Segment */}
             <Image
               src={mapBg}
-              alt={`Bản đồ phân đoạn ${segmentIndex + 1}`}
+              alt={t('segmentAlt', { n: segmentIndex + 1 })}
               width={1920}
               height={1847}
               priority={segmentIndex < 2}
@@ -120,7 +122,8 @@ export function LevelMap({ level, exams, levelSlug }: LevelMapProps): ReactEleme
                 const checkpointHref = matchedExam
                   ? `/check-point/${matchedExam.id}`
                   : '/check-point/7778495e-531b-4039-a3ea-321874ba1a7a'
-                const checkpointLabel = matchedExam?.name || `Thử thách ${levelNum}`
+                const checkpointLabel =
+                  matchedExam?.name || mapText('challengeLabel', { n: levelNum })
                 const completedAttempt = matchedExam
                   ? latestAttemptByExam.get(matchedExam.id)
                   : undefined
@@ -142,7 +145,10 @@ export function LevelMap({ level, exams, levelSlug }: LevelMapProps): ReactEleme
                         {completedAttempt && (
                           <Link
                             href={completedAttempt.detailUrl}
-                            title={`Xem kết quả: ${completedAttempt.score}/${completedAttempt.maxScore}`}
+                            title={t('viewResultTitle', {
+                              score: completedAttempt.score,
+                              max: completedAttempt.maxScore,
+                            })}
                             className="absolute -top-2 -left-2 z-20 inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-600 px-1.5 py-0.5 text-[9px] font-black text-white shadow-md transition hover:bg-emerald-500 sm:text-[10px]"
                           >
                             <CheckCircle2 className="h-3 w-3 shrink-0" />
@@ -192,7 +198,7 @@ export function LevelMap({ level, exams, levelSlug }: LevelMapProps): ReactEleme
                         {/* Checkpoint circular badge disabled */}
                         <Image
                           src={checkpointDisabledSrc}
-                          alt={`${mapText('challengeLabel', { n: levelNum })} (khoá)`}
+                          alt={`${mapText('challengeLabel', { n: levelNum })}${t('lockedSuffix')}`}
                           fill
                           unoptimized
                           className="object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.2)]"
@@ -207,7 +213,7 @@ export function LevelMap({ level, exams, levelSlug }: LevelMapProps): ReactEleme
                         <div className="absolute top-0 right-[1%] z-10 aspect-[183/231] w-[28.105263%]">
                           <Image
                             src={lockedBadgeSrc}
-                            alt="Bị khoá"
+                            alt={t('lockedAlt')}
                             fill
                             unoptimized
                             className="object-contain"

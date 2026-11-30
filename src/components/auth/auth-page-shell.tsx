@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
@@ -114,6 +115,7 @@ function AmbientFairyMotesCanvas(): React.ReactElement {
  * - Mobile/Tablet: Centered auth card with clear spacing, touch-friendly, zero horizontal overflow
  */
 export function AuthPageShell({ children }: AuthPageShellProps): React.ReactElement {
+  const t = useTranslations('Auth.Shell')
   const { config, resolveAsset } = useSiteConfig()
   const [supportOpen, setSupportOpen] = useState(false)
   const skySrc = resolveAsset(
@@ -130,7 +132,7 @@ export function AuthPageShell({ children }: AuthPageShellProps): React.ReactElem
       <div className="pointer-events-none fixed inset-0 -z-30 overflow-hidden">
         <Image
           src={skySrc}
-          alt={`Bầu trời diệu kỳ ${brandBadge}`}
+          alt={t('skyAlt', { brand: brandBadge })}
           fill
           unoptimized
           priority
@@ -146,7 +148,7 @@ export function AuthPageShell({ children }: AuthPageShellProps): React.ReactElem
       <div className="fixed top-3.5 left-3.5 z-50 sm:top-5 sm:left-5 md:top-5 md:left-6">
         <Link
           href="/"
-          aria-label="Về trang chủ"
+          aria-label={t('backHome')}
           className="group relative inline-flex h-[46px] w-[174px] items-center justify-center transition-all duration-200 select-none hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:outline-none active:translate-y-0.5 motion-reduce:transition-none sm:h-[50px] sm:w-[188px]"
         >
           {/* SVG Signboard Frame + Chamfers + 3D Bevel + Glossy Leaves */}
@@ -389,7 +391,7 @@ export function AuthPageShell({ children }: AuthPageShellProps): React.ReactElem
 
             {/* Label: Về trang chủ (font-heading font-black, warm chocolate brown) */}
             <span className="font-heading text-[13.5px] font-black tracking-wide whitespace-nowrap text-[#5c2406] drop-shadow-[0_1px_0_rgba(255,255,255,0.95)] sm:text-sm">
-              Về trang chủ
+              {t('backHome')}
             </span>
           </div>
         </Link>
@@ -412,7 +414,7 @@ export function AuthPageShell({ children }: AuthPageShellProps): React.ReactElem
       <footer className="relative z-10 mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 rounded-full border border-white/70 bg-white/80 px-4 py-1.5 text-xs font-semibold text-slate-700 shadow-xs backdrop-blur-sm">
         {telHref && config.contact.hotline.trim() && (
           <a href={telHref} className="font-bold text-sky-700 hover:underline">
-            Hotline: {config.contact.hotline.trim()}
+            {t('hotlinePrefix')} {config.contact.hotline.trim()}
           </a>
         )}
         <button
@@ -420,7 +422,7 @@ export function AuthPageShell({ children }: AuthPageShellProps): React.ReactElem
           onClick={() => setSupportOpen(true)}
           className="cursor-pointer font-bold text-indigo-700 hover:underline"
         >
-          Hỗ trợ & Liên hệ
+          {t('supportContact')}
         </button>
         {config.siteInfo.copyright.trim() && (
           <span className="text-slate-600">{config.siteInfo.copyright.trim()}</span>

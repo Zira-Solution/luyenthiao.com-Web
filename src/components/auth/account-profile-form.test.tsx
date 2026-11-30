@@ -1,7 +1,15 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { AccountProfileForm } from '@/components/auth'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/account',
+}))
 
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
@@ -134,5 +142,22 @@ describe('AccountProfileForm', () => {
         avatar: '',
       })
     })
+  })
+
+  it('hiển thị tiếng Anh khi locale là en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <AccountProfileForm schools={[{ id: 1, name: 'TH Kim Liên', city: 'Hà Nội' }]} />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByText('ACCOUNT PROFILE')).toBeInTheDocument()
+    expect(screen.getByLabelText('Full name')).toBeInTheDocument()
+    expect(screen.getByLabelText(/School/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Upload avatar/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
   })
 })

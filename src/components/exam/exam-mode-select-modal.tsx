@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
@@ -23,6 +24,7 @@ export function ExamModeSelectModal({
   data: CheckpointData
   onStart: (mode: 'exam' | 'practice') => void
 }) {
+  const t = useTranslations('ExamModal')
   const router = useRouter()
   const { config, resolveAsset } = useSiteConfig()
   const borderSrc = resolveAsset(
@@ -48,7 +50,10 @@ export function ExamModeSelectModal({
   const [mode, setMode] = useState<'exam' | 'practice'>('exam')
   const totalParts = data.parts.length
 
-  const testTitle = `[${data.levelName}] Bài thi thử ${data.challengeNumber} - Nghe, Đọc, Viết`
+  const testTitle = t('modalTitle', {
+    level: data.levelName,
+    n: data.challengeNumber,
+  })
 
   return (
     <div
@@ -72,7 +77,7 @@ export function ExamModeSelectModal({
       <button
         onClick={() => router.push(`/testlevels/${data.level || 'movers'}`)}
         className="absolute top-4 right-4 z-20 h-10 w-10 cursor-pointer transition-transform hover:scale-105 active:scale-95"
-        aria-label="Đóng"
+        aria-label={t('closeAria')}
       >
         <Image src={closeSrc} alt="Close" fill unoptimized className="object-contain" />
       </button>
@@ -107,7 +112,7 @@ export function ExamModeSelectModal({
           className="m-0 text-sm font-black tracking-wider text-[#FFE03B] uppercase"
           style={{ textShadow: 'rgba(0,0,0,0.3) 1px 1.5px 0px' }}
         >
-          Chọn chế độ
+          {t('chooseMode')}
         </h3>
       </div>
 
@@ -123,91 +128,100 @@ export function ExamModeSelectModal({
               mode === 'exam' ? 'bg-cp-tab-active shadow-md' : 'hover:bg-white/5',
             )}
           >
-            <span
-              className={cn(
-                'text-sm font-black tracking-wide uppercase',
-                mode === 'exam' ? 'text-white' : 'text-cp-tab-muted',
-              )}
-            >
-              Thi thử
-            </span>
-          </div>
-          <div
-            role="tab"
-            aria-selected={mode === 'practice'}
-            onClick={() => setMode('practice')}
-            className={cn(
-              'flex h-full flex-1 cursor-pointer items-center justify-center rounded-lg transition-all',
-              mode === 'practice' ? 'bg-cp-tab-active shadow-md' : 'hover:bg-white/5',
-            )}
-          >
-            <span
-              className={cn(
-                'text-sm font-black tracking-wide uppercase',
-                mode === 'practice' ? 'text-white' : 'text-cp-tab-muted',
-              )}
-            >
-              Luyện tập
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Detail Card */}
-      <div className="border-cp-card-border bg-cp-card-bg/60 relative z-10 mb-6 flex w-full max-w-[580px] flex-col rounded-3xl border p-5 shadow-inner backdrop-blur-sm md:p-6">
-        <p className="mb-2 border-b border-white/10 pb-2 text-xs font-black tracking-wider text-[#FFE03B] uppercase">
-          Chi tiết
-        </p>
-        <div className="bg-cp-tab-track/70 flex flex-col gap-4 rounded-2xl border border-white/5 p-4">
-          <p className="m-0 text-xs leading-normal font-bold text-white">
-            Bài kiểm tra có: <span className="font-black text-[#FFE03B]">{totalParts} Phần</span> -
-            Tổng thời gian:{' '}
-            <span className="font-black text-[#FFE03B]">{data.totalMinutes} Phút</span>
-          </p>
-
-          <div className="flex flex-col gap-3">
-            {data.parts.map((part) => (
-              <div
-                key={part.name}
-                className="flex flex-col gap-1 border-t border-white/5 pt-2.5 first:border-0 first:pt-0"
+              <span
+                className={cn(
+                  'text-sm font-black tracking-wide uppercase',
+                  mode === 'exam' ? 'text-white' : 'text-cp-tab-muted',
+                )}
               >
-                <span className="text-xs font-black tracking-wide text-white uppercase">
-                  {part.name}
-                </span>
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-white/80">
-                  <span className="text-base leading-none text-[#FFE03B]">·</span>
-                  <span>Điểm tối đa:</span>
-                  <span className="font-black text-[#FFE03B]">{part.maxScore} Điểm</span>
-                  <span className="text-white/40">/</span>
-                  <span className="font-black text-[#FFE03B]">{part.minutes} Phút</span>
-                </div>
-              </div>
-            ))}
+                {t('examMode')}
+              </span>
+            </div>
+            <div
+              role="tab"
+              aria-selected={mode === 'practice'}
+              onClick={() => setMode('practice')}
+              className={cn(
+                'flex h-full flex-1 cursor-pointer items-center justify-center rounded-lg transition-all',
+                mode === 'practice' ? 'bg-cp-tab-active shadow-md' : 'hover:bg-white/5',
+              )}
+            >
+              <span
+                className={cn(
+                  'text-sm font-black tracking-wide uppercase',
+                  mode === 'practice' ? 'text-white' : 'text-cp-tab-muted',
+                )}
+              >
+                {t('practiceMode')}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Start Button */}
-      <div className="relative z-10 flex w-full justify-center">
-        <button
-          onClick={() => onStart(mode)}
-          className="relative cursor-pointer transition-transform hover:scale-105 active:scale-95"
-        >
-          <div className="from-cp-start-from to-cp-start-to border-cp-start-border relative flex items-center gap-2 rounded-2xl border-b-4 bg-gradient-to-b px-8 py-3 shadow-lg">
-            <Image
-              src={rocketSrc}
-              alt=""
-              width={36}
-              height={36}
-              unoptimized
-              className="-ml-1 h-8 w-8 object-contain"
-            />
-            <span
-              className="text-sm font-black tracking-wider text-white uppercase"
-              style={{ textShadow: 'rgba(0,0,0,0.45) 0.5px 2.5px 0px' }}
-            >
-              Bắt đầu
-            </span>
+        {/* Detail Card */}
+        <div className="border-cp-card-border bg-cp-card-bg/60 relative z-10 mb-6 flex w-full max-w-[580px] flex-col rounded-3xl border p-5 shadow-inner backdrop-blur-sm md:p-6">
+          <p className="mb-2 border-b border-white/10 pb-2 text-xs font-black tracking-wider text-[#FFE03B] uppercase">
+            {t('detailsTitle')}
+          </p>
+          <div className="bg-cp-tab-track/70 flex flex-col gap-4 rounded-2xl border border-white/5 p-4">
+            <p className="m-0 text-xs leading-normal font-bold text-white">
+              {t('overviewPrefix')}{' '}
+              <span className="font-black text-[#FFE03B]">
+                {t('partsUnit', { count: totalParts })}
+              </span>{' '}
+              - {t('totalTime')}{' '}
+              <span className="font-black text-[#FFE03B]">
+                {t('minutesUnit', { minutes: data.totalMinutes })}
+              </span>
+            </p>
+
+            <div className="flex flex-col gap-3">
+              {data.parts.map((part) => (
+                <div
+                  key={part.name}
+                  className="flex flex-col gap-1 border-t border-white/5 pt-2.5 first:border-0 first:pt-0"
+                >
+                  <span className="text-xs font-black tracking-wide text-white uppercase">
+                    {part.name}
+                  </span>
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-white/80">
+                    <span className="text-base leading-none text-[#FFE03B]">·</span>
+                    <span>{t('maxScore')}</span>
+                    <span className="font-black text-[#FFE03B]">
+                      {t('pointsUnit', { score: part.maxScore })}
+                    </span>
+                    <span className="text-white/40">/</span>
+                    <span className="font-black text-[#FFE03B]">
+                      {t('minutesUnit', { minutes: part.minutes })}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Start Button */}
+        <div className="relative z-10 flex w-full justify-center">
+          <button
+            onClick={() => onStart(mode)}
+            className="relative cursor-pointer transition-transform hover:scale-105 active:scale-95"
+          >
+            <div className="from-cp-start-from to-cp-start-to border-cp-start-border relative flex items-center gap-2 rounded-2xl border-b-4 bg-gradient-to-b px-8 py-3 shadow-lg">
+              <Image
+                src={rocketSrc}
+                alt=""
+                width={36}
+                height={36}
+                unoptimized
+                className="-ml-1 h-8 w-8 object-contain"
+              />
+              <span
+                className="text-sm font-black tracking-wider text-white uppercase"
+                style={{ textShadow: 'rgba(0,0,0,0.45) 0.5px 2.5px 0px' }}
+              >
+                {t('start')}
+              </span>
           </div>
         </button>
       </div>

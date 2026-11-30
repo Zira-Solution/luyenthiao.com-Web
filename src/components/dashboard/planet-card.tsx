@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ interface PlanetCardProps {
 }
 
 export function PlanetCard({ title, description, image, category, className }: PlanetCardProps) {
+  const t = useTranslations("Dashboard");
   const [isHovered, setIsHovered] = useState(false);
 
   return (
@@ -64,7 +66,7 @@ export function PlanetCard({ title, description, image, category, className }: P
       {/* Action Button (Appears on hover) */}
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 group-hover:-translate-y-4 transition-all duration-300 delay-200">
         <button className="px-6 py-2 bg-gradient-to-r from-primary to-orange-500 text-white font-bold rounded-full shadow-lg shadow-primary/30 hover:shadow-primary/50 hover:scale-105 active:scale-95 transition-all">
-          THAM GIA
+          {t("join")}
         </button>
       </div>
     </div>

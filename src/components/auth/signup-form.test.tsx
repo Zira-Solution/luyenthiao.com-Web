@@ -1,7 +1,10 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { SignupForm } from '@/components/auth/signup-form'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
 import { useAuthStore } from '@/store/auth-store'
 
 const replace = vi.fn()
@@ -99,5 +102,20 @@ describe('SignupForm social buttons', () => {
     await waitFor(() => {
       expect(hardNavigate).toHaveBeenCalledWith('/challenges')
     })
+  })
+
+  it('renders English labels when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <SignupForm schools={[{ id: 7, name: 'THCS Chu Văn An', city: 'Hà Nội' }]} />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+    expect(screen.getByPlaceholderText('Username (min 3 characters)')).toBeInTheDocument()
+    expect(screen.getByLabelText('School (optional)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Sign up now/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Google/ }).textContent).toContain('Coming soon')
   })
 })

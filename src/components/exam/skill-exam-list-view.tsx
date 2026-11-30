@@ -2,6 +2,7 @@
 
 import { ArrowRight, ChevronLeft, Mic, PenLine, Sparkles } from 'lucide-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useMemo, useState, type ReactElement } from 'react'
 
 import { DEMO_SPEAKING_TEST_PATH, DEMO_WRITE_TEST_PATH, ROUTES } from '@/constants'
@@ -21,13 +22,12 @@ export function SkillExamListView({
   exams,
   planets,
 }: SkillExamListViewProps): ReactElement {
+  const t = useTranslations('SkillList')
   const isWriting = skill === 'writing'
   const basePath = isWriting ? '/write' : '/speaking'
   const demoHref = isWriting ? DEMO_WRITE_TEST_PATH : DEMO_SPEAKING_TEST_PATH
-  const title = isWriting ? 'Danh Sách Đề Thi Writing' : 'Danh Sách Đề Thi Speaking'
-  const subtitle = isWriting
-    ? 'Luyện kỹ năng Viết theo từng cấp độ và gửi bài để giáo viên chấm chi tiết.'
-    : 'Luyện kỹ năng Nói với phòng thu trực tiếp trên trình duyệt và nhận phản hồi từ giáo viên.'
+  const title = isWriting ? t('headingWriting') : t('headingSpeaking')
+  const subtitle = isWriting ? t('subtitleWriting') : t('subtitleSpeaking')
 
   const [selectedLevel, setSelectedLevel] = useState<string>('all')
 
@@ -67,7 +67,7 @@ export function SkillExamListView({
           className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-blue-500/30 bg-topbar-blue-bg/80 px-4 py-2 text-xs font-black tracking-wider text-white uppercase transition hover:bg-topbar-blue-hover md:text-sm"
         >
           <ChevronLeft className="h-4 w-4 text-yellow-450" />
-          <span>Quay lại</span>
+          <span>{t('back')}</span>
         </Link>
 
         <Link
@@ -75,14 +75,14 @@ export function SkillExamListView({
           className="inline-flex items-center gap-2 rounded-2xl border-b-3 border-amber-600 bg-gradient-to-b from-amber-300 to-amber-500 px-4 py-2 text-xs font-black tracking-wider text-slate-950 uppercase shadow-lg transition hover:brightness-105 md:text-sm"
         >
           <Sparkles className="h-4 w-4" />
-          <span>{isWriting ? 'Làm bài Viết thử ngay' : 'Làm bài Nói thử ngay'}</span>
+          <span>{isWriting ? t('practiceWriting') : t('practiceSpeaking')}</span>
         </Link>
       </div>
 
       <section className="rounded-[2rem] border-2 border-white/25 bg-gradient-to-br from-indigo-900/90 via-purple-900/85 to-slate-900/90 p-6 text-white shadow-2xl backdrop-blur md:p-8">
         <div className="inline-flex items-center gap-2 rounded-full border border-sky-300/40 bg-sky-400/20 px-3.5 py-1 text-xs font-black tracking-wider text-sky-100 uppercase">
           {isWriting ? <PenLine className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-          <span>{isWriting ? 'Kỹ năng Writing' : 'Kỹ năng Speaking'}</span>
+          <span>{isWriting ? t('skillWritingBadge') : t('skillSpeakingBadge')}</span>
         </div>
         <h1 className="font-heading mt-3 text-3xl font-black tracking-wide uppercase drop-shadow md:text-4xl">
           {title}
@@ -103,7 +103,7 @@ export function SkillExamListView({
                 : 'border-white/20 bg-slate-900/75 text-blue-100 hover:bg-slate-800',
             )}
           >
-            Tất cả ({list.length})
+            {t('allFilter', { count: list.length })}
           </button>
           {levelFilters.map((f) => (
             <button
@@ -126,28 +126,25 @@ export function SkillExamListView({
 
       {exams === null ? (
         <div className="rounded-[2rem] border-2 border-white/20 bg-slate-900/80 p-8 text-center text-white shadow-xl backdrop-blur">
-          <p className="text-sm font-bold text-blue-100">
-            Tạm thời chưa tải được danh sách đề từ máy chủ. Bạn vẫn có thể luyện tập ngay với bài
-            thi thử mẫu bên dưới.
-          </p>
+          <p className="text-sm font-bold text-blue-100">{t('loadErrorNotice')}</p>
           <Link
             href={demoHref}
             className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-5 py-2.5 text-xs font-black text-slate-950 uppercase"
           >
-            <span>{isWriting ? 'Mở bài Viết mẫu' : 'Mở bài Nói mẫu'}</span>
+            <span>{isWriting ? t('openSampleWriting') : t('openSampleSpeaking')}</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       ) : visibleExams.length === 0 ? (
         <div className="rounded-[2rem] border-2 border-white/20 bg-slate-900/80 p-8 text-center text-white shadow-xl backdrop-blur">
           <p className="text-sm font-bold text-blue-100">
-            Chưa có đề {isWriting ? 'Writing' : 'Speaking'} chính thức trong mục này.
+            {t('emptyNotice', { skill: isWriting ? 'Writing' : 'Speaking' })}
           </p>
           <Link
             href={demoHref}
             className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-5 py-2.5 text-xs font-black text-slate-950 uppercase"
           >
-            <span>{isWriting ? 'Thử bài Viết mẫu' : 'Thử bài Nói mẫu'}</span>
+            <span>{isWriting ? t('trySampleWriting') : t('trySampleSpeaking')}</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -165,16 +162,18 @@ export function SkillExamListView({
                     {exam.levelName || levelLabel(exam.levelSlug || 'movers')}
                   </span>
                   {exam.order != null && (
-                    <span className="text-[11px] font-bold text-blue-200/75">Đề #{exam.order}</span>
+                    <span className="text-[11px] font-bold text-blue-200/75">
+                      {t('examNumber', { n: exam.order })}
+                    </span>
                   )}
                 </div>
                 <h2 className="font-heading mt-3 text-lg font-black text-white group-hover:text-amber-300">
-                  {exam.name || (isWriting ? 'Bài thi Viết' : 'Bài thi Nói')}
+                  {exam.name || (isWriting ? t('defaultExamWriting') : t('defaultExamSpeaking'))}
                 </h2>
               </div>
 
               <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-3 text-xs font-black text-amber-300 uppercase">
-                <span>Bắt đầu làm bài</span>
+                <span>{t('startPractice')}</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </div>
             </Link>

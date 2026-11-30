@@ -3,7 +3,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Building2, Camera, KeyRound, Mail, ShieldCheck, Trash2, User } from 'lucide-react'
 import Link from 'next/link'
-import { useState, type ChangeEvent } from 'react'
+import { useTranslations } from 'next-intl'
+import { useMemo, useState, type ChangeEvent } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 
 import { GameButton } from '@/components/ui/game-button'
@@ -19,19 +20,23 @@ import type { PublicSchool } from '@/schemas/ranking'
 const ALLOWED_AVATAR_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp'])
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024
 
-const profileFormSchema = z.object({
-  fullName: z.string().trim().min(1, 'Vui lòng nhập họ tên').max(150, 'Họ tên tối đa 150 ký tự'),
-  schoolId: z.string(),
-  avatar: z.string().max(500, 'Đường dẫn ảnh đại diện tối đa 500 ký tự'),
-})
-
-type ProfileFormValues = z.infer<typeof profileFormSchema>
-
 export interface AccountProfileFormProps {
   schools?: PublicSchool[]
 }
 
 export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): React.ReactElement {
+  const t = useTranslations('Account')
+  const profileFormSchema = useMemo(
+    () =>
+      z.object({
+        fullName: z.string().trim().min(1, t('fullNameRequired')).max(150, t('fullNameMax')),
+        schoolId: z.string(),
+        avatar: z.string().max(500, t('avatarMax')),
+      }),
+    [t],
+  )
+  type ProfileFormValues = z.infer<typeof profileFormSchema>
+
   const profileQuery = useMyProfile()
   const updateProfile = useUpdateProfile()
   const uploadAvatar = useUploadAvatar()
@@ -65,20 +70,18 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
     if (!file) return
     setAvatarError(null)
     if (!ALLOWED_AVATAR_TYPES.has(file.type)) {
-      setAvatarError('Chỉ hỗ trợ ảnh định dạng PNG, JPG hoặc WEBP.')
+      setAvatarError(t('invalidFileType'))
       return
     }
     if (file.size > MAX_AVATAR_BYTES) {
-      setAvatarError('Ảnh đại diện tối đa 2 MB.')
+      setAvatarError(t('fileTooLarge'))
       return
     }
     try {
       const { url } = await uploadAvatar.mutateAsync(file)
       setValue('avatar', url, { shouldDirty: true })
     } catch (err) {
-      setAvatarError(
-        err instanceof Error ? err.message : 'Không thể tải ảnh đại diện, vui lòng thử lại.',
-      )
+      setAvatarError(err instanceof Error ? err.message : t('uploadFailed'))
     }
   }
 
@@ -95,7 +98,7 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
     updateProfile.error instanceof ApiError
       ? updateProfile.error.message
       : updateProfile.error
-        ? 'Đã có lỗi xảy ra, vui lòng thử lại.'
+        ? t('genericError')
         : profileQuery.error instanceof ApiError
           ? profileQuery.error.message
           : null
@@ -104,7 +107,7 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
     <div className="flex w-full max-w-[540px] flex-col items-center">
       <div className="bg-ranking-table-bg border-ranking-table-border w-full rounded-[2rem] border-3 p-8 shadow-[0_15px_30px_rgba(0,0,0,0.5)] backdrop-blur-md md:p-10">
         <h1 className="font-heading mb-6 text-center text-3xl font-black tracking-wider text-white uppercase md:text-4xl">
-          HỒ SƠ TÀI KHOẢN
+          {t('title')}
         </h1>
 
         {profile && (
@@ -116,12 +119,12 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
               <span className="font-bold">
-                {profile.role === 'ADMIN' ? 'Quản trị viên' : 'Học viên'}
+                {profile.role === 'ADMIN' ? t('roleAdmin') : t('roleStudent')}
               </span>
             </div>
             <div className="flex items-center gap-2 sm:col-span-2">
               <Mail className="h-4 w-4 shrink-0 text-sky-300" />
-              <span className="truncate">{profile.email || 'Chưa cập nhật email'}</span>
+              <span className="truncate">{profile.email || t('emailMissing')}</span>
             </div>
           </div>
         )}
@@ -134,14 +137,14 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
 
         {updateProfile.isSuccess && (
           <div className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-center text-xs font-bold text-emerald-400">
-            Đã cập nhật thông tin tài khoản.
+            {t('saveSuccess')}
           </div>
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="flex w-full flex-col gap-5">
           <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
             <p className="mb-3 text-xs font-bold tracking-wide text-white/80 uppercase md:text-sm">
-              Ảnh đại diện
+              {t('avatarLabel')}
             </p>
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-300/70 bg-slate-900/80">
@@ -158,11 +161,11 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
               <div className="flex flex-wrap items-center gap-2">
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white transition hover:bg-white/20">
                   <Camera className="h-3.5 w-3.5 text-amber-300" />
-                  <span>{uploadAvatar.isPending ? 'Đang tải...' : 'Tải ảnh từ máy'}</span>
+                  <span>{uploadAvatar.isPending ? t('uploading') : t('uploadFromDevice')}</span>
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
-                    aria-label="Tải ảnh đại diện"
+                    aria-label={t('uploadAvatarAria')}
                     disabled={profileQuery.isLoading || uploadAvatar.isPending}
                     onChange={(e) => void handleAvatarFileChange(e)}
                     className="sr-only"
@@ -178,7 +181,7 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
                     className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-200 transition hover:bg-rose-500/25"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>Xóa ảnh đại diện</span>
+                    <span>{t('removeAvatar')}</span>
                   </button>
                 )}
               </div>
@@ -191,9 +194,7 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
             )}
 
             <div className="mt-3">
-              <p className="mb-2 text-[11px] font-semibold text-white/65">
-                Hoặc chọn nhanh nhân vật có sẵn:
-              </p>
+              <p className="mb-2 text-[11px] font-semibold text-white/65">{t('avatarHint')}</p>
               <div className="flex flex-wrap gap-2">
                 {PRESET_AVATARS.map((preset) => {
                   const selected = avatarValue === preset.src
@@ -201,7 +202,7 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
                     <button
                       key={preset.id}
                       type="button"
-                      aria-label={`Chọn avatar ${preset.label}`}
+                      aria-label={t('selectPresetAria', { label: preset.label })}
                       aria-pressed={selected}
                       onClick={() => {
                         setAvatarError(null)
@@ -226,12 +227,12 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
               htmlFor="account-fullName"
               className="mb-2 ml-1 block text-xs font-bold tracking-wide text-white/80 uppercase md:text-sm"
             >
-              Họ và tên
+              {t('fullNameLabel')}
             </label>
             <GameInput
               id="account-fullName"
               type="text"
-              placeholder="Họ và tên"
+              placeholder={t('fullNamePlaceholder')}
               disabled={profileQuery.isLoading}
               {...register('fullName')}
             />
@@ -248,7 +249,7 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
               className="mb-2 ml-1 flex items-center gap-1.5 text-xs font-bold tracking-wide text-white/80 uppercase md:text-sm"
             >
               <Building2 className="h-3.5 w-3.5" />
-              <span>Trường học</span>
+              <span>{t('schoolLabel')}</span>
             </label>
             <select
               id="account-schoolId"
@@ -256,7 +257,7 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
               {...register('schoolId')}
               className="w-full rounded-2xl border-2 border-white/15 bg-slate-900/75 px-4 py-3 text-sm font-bold text-white transition outline-none focus:border-amber-400 disabled:opacity-60"
             >
-              <option value="">-- Chưa chọn trường --</option>
+              <option value="">{t('noSchool')}</option>
               {schools.map((school) => (
                 <option key={school.id} value={String(school.id)}>
                   {school.name}
@@ -272,7 +273,7 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
               disabled={profileQuery.isLoading || updateProfile.isPending}
               className="w-full py-3.5 text-base md:text-lg"
             >
-              {updateProfile.isPending ? 'Đang lưu...' : 'Lưu thay đổi'}
+              {updateProfile.isPending ? t('saving') : t('saveChanges')}
             </GameButton>
           </div>
         </form>
@@ -283,10 +284,10 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
             className="inline-flex items-center gap-1.5 text-amber-300 transition hover:text-amber-200"
           >
             <KeyRound className="h-3.5 w-3.5" />
-            <span>Đổi mật khẩu</span>
+            <span>{t('changePassword')}</span>
           </Link>
           <Link href={ROUTES.HOME} className="text-white/70 transition hover:text-white">
-            Về trang chủ
+            {t('backHome')}
           </Link>
         </div>
       </div>

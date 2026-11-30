@@ -1,8 +1,16 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { SkillExamListView } from '@/components/exam/skill-exam-list-view'
 import { DEMO_SPEAKING_TEST_PATH, DEMO_WRITE_TEST_PATH } from '@/constants'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/write',
+}))
 
 describe('SkillExamListView', () => {
   afterEach(() => {
@@ -39,5 +47,27 @@ describe('SkillExamListView', () => {
       'href',
       DEMO_SPEAKING_TEST_PATH,
     )
+  })
+
+  it('renders English copy when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <SkillExamListView
+            skill="writing"
+            planets={[]}
+            exams={[
+              { id: 'w-1', name: 'Movers Writing #1', levelSlug: 'movers', levelName: 'MOVERS', skills: ['writing'], order: 1 },
+            ]}
+          />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByText('Writing Exam List')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Practice Writing Now/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'All (1)' })).toBeInTheDocument()
+    expect(screen.getByText('Start practice')).toBeInTheDocument()
   })
 })

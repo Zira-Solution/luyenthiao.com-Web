@@ -1,6 +1,7 @@
 'use client'
 
 import { Sparkles } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { cn } from '@/lib/utils'
@@ -15,6 +16,7 @@ interface PlanetDioramaProps {
 
 export function getPlanetLevelBadges(
   planet: Planet,
+  t?: (key: string) => string,
 ): { label: string; bg: string; border: string }[] {
   const slug = planet.slug.toLowerCase()
   if (slug === 'starters' || slug === 'candy') {
@@ -45,13 +47,31 @@ export function getPlanetLevelBadges(
     return [{ label: 'B1', bg: 'from-[#4ade80] to-[#16a34a]', border: 'border-[#15803d]' }]
   }
   if (slug === 'ioe') {
-    return [{ label: 'Cấp 1 - 2', bg: 'from-[#60a5fa] to-[#2563eb]', border: 'border-[#1d4ed8]' }]
+    return [
+      {
+        label: t ? t('badgePrimarySecondary') : 'Cấp 1 - 2',
+        bg: 'from-[#60a5fa] to-[#2563eb]',
+        border: 'border-[#1d4ed8]',
+      },
+    ]
   }
   if (slug === 'arabian' || slug === 'set_primary') {
-    return [{ label: 'Lớp 3 - 5', bg: 'from-[#fbbf24] to-[#f59e0b]', border: 'border-[#d97706]' }]
+    return [
+      {
+        label: t ? t('badgeGrades3to5') : 'Lớp 3 - 5',
+        bg: 'from-[#fbbf24] to-[#f59e0b]',
+        border: 'border-[#d97706]',
+      },
+    ]
   }
   if (slug === 'melody' || slug === 'set_junior') {
-    return [{ label: 'Lớp 6 - 9', bg: 'from-[#f472b6] to-[#ec4899]', border: 'border-[#db2777]' }]
+    return [
+      {
+        label: t ? t('badgeGrades6to9') : 'Lớp 6 - 9',
+        bg: 'from-[#f472b6] to-[#ec4899]',
+        border: 'border-[#db2777]',
+      },
+    ]
   }
   return [{ label: 'A1', bg: 'from-[#fb923c] to-[#ea580c]', border: 'border-[#c2410c]' }]
 }
@@ -66,6 +86,7 @@ export function getPlanetLevelBadges(
  * - Layer E: "KHÁM PHÁ NGAY" emerald capsule CTA button with tactile 3D affordance
  */
 export function PlanetDiorama({ planet, isActive, isVisible, onSelect }: PlanetDioramaProps) {
+  const t = useTranslations('Dashboard')
   const [isHovered, setIsHovered] = useState(false)
   const isInteracting = isActive || isHovered
   const isTimeOasis =
@@ -313,7 +334,7 @@ export function PlanetDiorama({ planet, isActive, isVisible, onSelect }: PlanetD
 
         {/* 4C. Collectible Gold Charm Token Level Badge(s) */}
         <div className="mt-2 flex items-center justify-center gap-2 sm:mt-2.5">
-          {getPlanetLevelBadges(planet).map((badge) => (
+          {getPlanetLevelBadges(planet, t).map((badge) => (
             <span
               key={badge.label}
               className="inline-flex items-center gap-1.5 rounded-full border-t border-b-[2.5px] border-[#b45309] border-amber-200/90 bg-gradient-to-b from-[#fef08a] via-[#facc15] to-[#f59e0b] px-3.5 py-1 text-[10px] font-black tracking-wider text-[#78350f] uppercase shadow-[0_4px_12px_rgba(245,158,11,0.35)] transition-transform hover:scale-105 sm:text-xs"

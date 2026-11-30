@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import type { ReactElement } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
@@ -16,6 +17,7 @@ interface LevelHeaderProps {
 }
 
 export function LevelHeader({ levelName, examIds, speakingExamId }: LevelHeaderProps): ReactElement {
+  const t = useTranslations('Level')
   const speakingHref = speakingExamId
     ? `/speaking/${encodeURIComponent(speakingExamId)}`
     : ROUTES.SPEAKING
@@ -109,7 +111,7 @@ export function LevelHeader({ levelName, examIds, speakingExamId }: LevelHeaderP
         <div className="relative aspect-[632/140] w-full">
           <Image
             src={titleRibbonSrc}
-            alt="Tiêu đề"
+            alt={t('titleRibbonAlt')}
             fill
             priority
             unoptimized
@@ -170,7 +172,7 @@ export function LevelHeader({ levelName, examIds, speakingExamId }: LevelHeaderP
         <button
           type="button"
           onClick={handleRandom}
-          aria-label="Chọn đề ngẫu nhiên"
+          aria-label={t('randomAria')}
           className="relative aspect-[186/112] w-[55%] max-w-[169px] cursor-pointer transition-transform hover:scale-105 active:scale-95 sm:hidden"
         >
           <Image

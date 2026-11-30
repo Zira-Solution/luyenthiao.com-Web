@@ -1,8 +1,11 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { LoginForm } from '@/components/auth/login-form'
 import { hardNavigate } from '@/lib/navigation'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
 import { useAuthStore } from '@/store/auth-store'
 
 const replace = vi.fn()
@@ -87,5 +90,20 @@ describe('LoginForm social button', () => {
     expect(hardNavigate).not.toHaveBeenCalled()
     expect(push).not.toHaveBeenCalled()
     expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('renders English labels when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <LoginForm />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+    expect(screen.getByRole('heading', { name: 'Sign In' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument()
+    expect(screen.getByText('Forgot password?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Google/ }).textContent).toContain('Coming soon')
   })
 })

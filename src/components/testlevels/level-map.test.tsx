@@ -1,7 +1,15 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { LevelMap } from '@/components/testlevels/level-map'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/testlevels/movers',
+}))
 
 const mocks = vi.hoisted(() => ({
   historyCalls: [] as unknown[],
@@ -84,5 +92,38 @@ describe('LevelMap student history progress', () => {
     expect(examLink2).toHaveAttribute('href', '/check-point/exam-movers-2')
     expect(screen.getAllByTitle(/Xem kết quả:/)).toHaveLength(1)
     expect(screen.getAllByAltText('Bị khoá')).toHaveLength(7)
+  })
+
+  it('renders English locked and result labels when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <LevelMap
+            levelSlug="movers"
+            level={{
+              name: 'MOVERS',
+              total: 9,
+              unlocked: 2,
+              mapBackground: '/clone-assets/exam/bg-map.73c46437.jpg',
+              mobileBackground: '/clone-assets/exam/bg-back-m.1d28391b.png',
+            }}
+            exams={[
+              {
+                id: 'exam-movers-1',
+                name: 'Movers Checkpoint 1',
+                levelSlug: 'movers',
+                levelName: 'MOVERS',
+                order: 1,
+                skills: ['listening', 'reading'],
+              },
+            ]}
+          />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByTitle('View result: 8/10')).toBeInTheDocument()
+    expect(screen.getAllByAltText('Locked')).toHaveLength(8)
   })
 })
