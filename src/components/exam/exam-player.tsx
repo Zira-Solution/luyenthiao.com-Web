@@ -1,17 +1,18 @@
 'use client'
 
-import { ArrowLeft, ArrowRight, Clock, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, RotateCcw, X } from 'lucide-react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { PART_RENDERERS, type ReviewContext, type SpeakingRecordedBlobEntry } from './parts'
 
-import { useSubmitExamAttempt } from '@/hooks/use-student-exams'
+import { useCheckExamPart, useSubmitExamAttempt } from '@/hooks/use-student-exams'
 import { uploadRecordingAudio } from '@/lib/api/student-exams'
 import { gradeExam, saveAttempt, type ExamAttempt } from '@/lib/exam'
 import { levelLabel } from '@/lib/level-label'
 import { buildSubjectivePayloads, computeManualMaxScore } from '@/lib/student-exam'
+import type { CheckExamPartResponse } from '@/schemas/student-exam'
 import { useAuthStore } from '@/store/auth-store'
 import type { AnswerMap, Exam } from '@/types/exam'
 
@@ -34,6 +35,7 @@ interface ExamPlayerProps {
   mode: 'exam' | 'review'
   practiceMode?: boolean
   isDemo?: boolean
+  useLocalGrade?: boolean
   onExit: () => void
 }
 
@@ -50,11 +52,13 @@ export function ExamPlayer({
   mode,
   practiceMode = false,
   isDemo = false,
+  useLocalGrade = false,
   onExit,
 }: ExamPlayerProps): React.ReactElement {
   const router = useRouter()
   const authStatus = useAuthStore((s) => s.status)
   const submitAttemptMutation = useSubmitExamAttempt()
+  const checkPartMutation = useCheckExamPart()
   const isReview = mode === 'review'
   const startedAtRef = useRef<number>(0)
   const clientAttemptIdRef = useRef<string>(generateAttemptId())
@@ -86,6 +90,8 @@ export function ExamPlayer({
   const [isSubmitWarningOpen, setIsSubmitWarningOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [practiceGrades, setPracticeGrades] = useState<Record<string, CheckExamPartResponse>>({})
+  const [practiceError, setPracticeError] = useState<string | null>(null)
   const [speakingBlobs, setSpeakingBlobs] = useState<Record<string, SpeakingRecordedBlobEntry>>({})
 
   // Audio player
@@ -96,20 +102,31 @@ export function ExamPlayer({
 
   const currentTimer = activeStructIdx === 0 ? listeningTimer : rwTimer
 
-  // Grading (only needed in review mode)
+  // Grading (review mode) or per-part practice check
   const grade = useMemo(
     () => (isReview && attempt ? gradeExam(exam, attempt.answers) : null),
     [isReview, attempt, exam],
   )
+  const currentPracticeGrade =
+    !isReview && practiceMode && currentPart ? practiceGrades[currentPart.id] : undefined
 
   // Build review context for the current part
   const reviewContext: ReviewContext | undefined = useMemo(() => {
-    if (!isReview || !grade || !currentPart) return undefined
-    return {
-      getGrade: (key) => grade.byKey[key],
-      partScore: grade.byPart[currentPart.id],
+    if (!currentPart) return undefined
+    if (isReview && grade) {
+      return {
+        getGrade: (key) => grade.byKey[key],
+        partScore: grade.byPart[currentPart.id],
+      }
     }
-  }, [isReview, grade, currentPart])
+    if (currentPracticeGrade) {
+      return {
+        getGrade: (key) => currentPracticeGrade.byKey[key],
+        partScore: currentPracticeGrade.partScore,
+      }
+    }
+    return undefined
+  }, [isReview, grade, currentPart, currentPracticeGrade])
 
   const handleSpeakingRecorded = useCallback(
     (partId: string, questionId: string, entry: SpeakingRecordedBlobEntry | null) => {
@@ -284,7 +301,7 @@ export function ExamPlayer({
 
   const updateAnswer = useCallback(
     (partId: string, key: string, val: string | null) => {
-      if (isReview) return
+      if (isReview || practiceGrades[partId]) return
       setAnswers((prev) => {
         const next = { ...prev }
         const existing = { ...(next[partId] ?? {}) }
@@ -294,8 +311,68 @@ export function ExamPlayer({
         return next
       })
     },
-    [isReview],
+    [isReview, practiceGrades],
   )
+
+  const handleCheckCurrentPart = useCallback(async () => {
+    if (!currentPart || isReview || !practiceMode) return
+    if (currentPart.kind === 'write' || currentPart.kind === 'speak') return
+    setPracticeError(null)
+    const partId = currentPart.id
+    const partAnswers = answers[partId] ?? {}
+
+    if (useLocalGrade) {
+      const local = gradeExam(exam, answers)
+      const partKeyIds = new Set(
+        currentPart.questions.flatMap((q) => [q.id, ...q.details.map((d) => d.id)]),
+      )
+      const byKey = Object.fromEntries(
+        Object.entries(local.byKey).filter(([key]) => partKeyIds.has(key)),
+      )
+      setPracticeGrades((prev) => ({
+        ...prev,
+        [partId]: {
+          byKey,
+          partScore: local.byPart[partId] ?? { correct: 0, total: 0 },
+        },
+      }))
+      return
+    }
+
+    try {
+      const graded = await checkPartMutation.mutateAsync({
+        examId: exam.id,
+        partId,
+        answers: partAnswers,
+        isDemo,
+      })
+      setPracticeGrades((prev) => ({ ...prev, [partId]: graded }))
+    } catch (err) {
+      setPracticeError(
+        err instanceof Error ? err.message : 'Không thể kiểm tra đáp án. Vui lòng thử lại.',
+      )
+    }
+  }, [
+    currentPart,
+    isReview,
+    practiceMode,
+    answers,
+    useLocalGrade,
+    exam,
+    checkPartMutation,
+    isDemo,
+  ])
+
+  const handleRetryCurrentPart = useCallback(() => {
+    if (!currentPart) return
+    const partId = currentPart.id
+    setPracticeError(null)
+    setPracticeGrades((prev) => {
+      const next = { ...prev }
+      delete next[partId]
+      return next
+    })
+  }, [currentPart])
 
   const toggleAudio = () => {
     if (!audioRef.current) return
@@ -317,6 +394,7 @@ export function ExamPlayer({
   }
 
   const handleNext = () => {
+    setPracticeError(null)
     const lastStructIdx = structures.length - 1
     if (activePartIdx < structPartCount - 1) {
       setActivePartIdx((p) => p + 1)
@@ -335,6 +413,7 @@ export function ExamPlayer({
   }
 
   const handlePrev = () => {
+    setPracticeError(null)
     if (activePartIdx > 0) {
       setActivePartIdx((p) => p - 1)
     } else if (activeStructIdx > 0) {
@@ -347,6 +426,7 @@ export function ExamPlayer({
   }
 
   const handleStartReadingWriting = () => {
+    setPracticeError(null)
     setIsTransitionOpen(false)
     setActiveStructIdx(1)
     setActivePartIdx(0)
@@ -367,7 +447,9 @@ export function ExamPlayer({
   const progressPercent = Math.min(100, Math.round((currentStepIndex / totalSteps) * 100))
 
   const Renderer = PART_RENDERERS[currentPart.kind]
-  const partScore = grade?.byPart[currentPart.id]
+  const partScore = isReview ? grade?.byPart[currentPart.id] : currentPracticeGrade?.partScore
+  const canCheckPracticePart =
+    !isReview && practiceMode && currentPart.kind !== 'write' && currentPart.kind !== 'speak'
 
   return (
     <main className="relative flex h-[100dvh] w-full flex-col justify-between overflow-hidden bg-[#16143c] font-sans select-none">
@@ -454,7 +536,7 @@ export function ExamPlayer({
           <div className="flex h-full flex-col justify-between overflow-hidden">
             {/* Main Part Content */}
             <div className="flex-1 overflow-y-auto pr-1">
-              {isReview && partScore && (
+              {partScore && (isReview || Boolean(currentPracticeGrade)) && (
                 <div className="mb-4 flex items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-900/70 px-3 py-1.5 text-xs font-black tracking-wide text-white uppercase backdrop-blur-md">
                     <span className="h-2 w-2 rounded-full bg-emerald-400" />
@@ -475,6 +557,15 @@ export function ExamPlayer({
               />
             </div>
 
+            {practiceError && (
+              <p
+                role="alert"
+                className="mt-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-center text-xs font-bold text-rose-700"
+              >
+                {practiceError}
+              </p>
+            )}
+
             {/* Footer actions */}
             <div className="mt-4 flex w-full shrink-0 items-center justify-between gap-3">
               <button
@@ -487,6 +578,34 @@ export function ExamPlayer({
                   <span>Câu trước</span>
                 </div>
               </button>
+
+              {canCheckPracticePart &&
+                (currentPracticeGrade ? (
+                  <button
+                    type="button"
+                    onClick={handleRetryCurrentPart}
+                    className="cursor-pointer rounded-[12px] bg-gradient-to-b from-amber-300 to-amber-600 p-[2.5px] shadow-lg transition-transform hover:scale-105 active:scale-95"
+                  >
+                    <div className="flex items-center gap-2 rounded-[10px] bg-gradient-to-b from-amber-400 to-amber-500 px-5 py-2.5 text-sm font-extrabold tracking-wide text-slate-900">
+                      <RotateCcw className="h-4 w-4" />
+                      <span>Làm lại phần này</span>
+                    </div>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={checkPartMutation.isPending}
+                    onClick={() => void handleCheckCurrentPart()}
+                    className="cursor-pointer rounded-[12px] bg-gradient-to-b from-amber-300 to-amber-600 p-[2.5px] shadow-lg transition-transform hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-60"
+                  >
+                    <div className="flex items-center gap-2 rounded-[10px] bg-gradient-to-b from-amber-400 to-amber-500 px-5 py-2.5 text-sm font-extrabold tracking-wide text-slate-900">
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>
+                        {checkPartMutation.isPending ? 'Đang kiểm tra...' : 'Kiểm tra đáp án'}
+                      </span>
+                    </div>
+                  </button>
+                ))}
 
               {isReview ? (
                 <button

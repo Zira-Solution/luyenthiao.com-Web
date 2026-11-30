@@ -3,6 +3,7 @@ import { apiFetch, authFetch } from '@/lib/api-client'
 import type { AdminSpeakingSubmission, AdminWritingSubmission } from '@/schemas/admin-grading'
 import { examSchema } from '@/schemas/exam'
 import {
+  checkExamPartResponseSchema,
   publicExamListSchema,
   serverExamAttemptSchema,
   speakingHistoryListSchema,
@@ -12,6 +13,7 @@ import {
   writingHistoryListSchema,
   type AttemptSpeakingSummary,
   type AttemptWritingSummary,
+  type CheckExamPartResponse,
   type PublicExamSummary,
   type ServerExamAttempt,
 } from '@/schemas/student-exam'
@@ -58,6 +60,30 @@ export async function submitExamAttempt(input: SubmitExamAttemptInput): Promise<
     body: JSON.stringify(input),
   })
   return parseOrThrow(serverExamAttemptSchema, res, '/exam-attempts')
+}
+
+export interface CheckExamPartInput {
+  examId: string
+  partId: string
+  answers: Record<string, string>
+  isDemo?: boolean
+}
+
+export async function checkExamPart({
+  examId,
+  partId,
+  answers,
+  isDemo = false,
+}: CheckExamPartInput): Promise<CheckExamPartResponse> {
+  const path = isDemo ? '/exams/demo/check-part' : `/exams/${encodeURIComponent(examId)}/check-part`
+  const payload = {
+    method: 'POST',
+    body: JSON.stringify({ partId, answers }),
+  }
+  const res = isDemo
+    ? await apiFetch<unknown>(path, payload)
+    : await authFetch<unknown>(path, payload)
+  return parseOrThrow(checkExamPartResponseSchema, res, path)
 }
 
 export async function fetchExamAttempt(id: string): Promise<ServerExamAttempt> {
