@@ -28,28 +28,6 @@ const INSTRUCTIONS: { icon: LucideIcon; text: string }[] = [
   },
 ]
 
-function getGradingOptions(aiBrandName: string): {
-  id: string
-  label: string
-  hint: string
-  default: boolean
-}[] {
-  return [
-    {
-      id: 'teacher',
-      label: 'Yêu cầu giáo viên chấm điểm bài',
-      hint: 'Liên hệ giáo viên của bạn để xin mã lớp học',
-      default: false,
-    },
-    {
-      id: 'ai',
-      label: `Yêu cầu ${aiBrandName} chấm bài trả điểm nhanh`,
-      hint: 'Miễn phí',
-      default: true,
-    },
-  ]
-}
-
 function IntroItem({ icon: Icon, text }: { icon: LucideIcon; text: string }): React.ReactElement {
   return (
     <li className="flex items-start gap-3 rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3">
@@ -61,43 +39,10 @@ function IntroItem({ icon: Icon, text }: { icon: LucideIcon; text: string }): Re
   )
 }
 
-function GradingOption({
-  option,
-}: {
-  option: ReturnType<typeof getGradingOptions>[number]
-}): React.ReactElement {
-  const { config, resolveAsset } = useSiteConfig()
-  const checkedSrc = resolveAsset(
-    config.writingAssets.radioChecked,
-    DEFAULT_SITE_CONFIG_CLIENT.writingAssets.radioChecked ?? '',
-  )
-  const uncheckedSrc = resolveAsset(
-    config.writingAssets.radioUnchecked,
-    DEFAULT_SITE_CONFIG_CLIENT.writingAssets.radioUnchecked ?? '',
-  )
-  return (
-    <label className="flex cursor-pointer items-start gap-3 text-sm">
-      <Image
-        src={option.default ? checkedSrc : uncheckedSrc}
-        alt=""
-        width={24}
-        height={24}
-        unoptimized
-        className="mt-0.5 object-contain"
-      />
-      <span className="leading-snug text-slate-700">
-        {option.label}
-        {option.hint ? <span className="text-xs text-slate-500"> ({option.hint})</span> : null}
-      </span>
-    </label>
-  )
-}
-
 /** Màn chờ giới thiệu trước khi bắt đầu bài thi Viết (nút "Bước tiếp theo"). */
 export function WritingIntro({ test, onStart, onBack }: WritingIntroProps): React.ReactElement {
   const { config, resolveAsset } = useSiteConfig()
   const aiBrandName = config.siteInfo.aiBrandName.trim() || 'Luyện Thi Ảo AI'
-  const gradingOptions = getGradingOptions(aiBrandName)
   const bgSrc = resolveAsset(
     config.globalAssets.background,
     DEFAULT_SITE_CONFIG_CLIENT.globalAssets.background ?? '',
@@ -147,10 +92,13 @@ export function WritingIntro({ test, onStart, onBack }: WritingIntroProps): Reac
           ))}
         </ul>
 
-        <div className="mt-6 space-y-3 rounded-2xl bg-sky-50 p-4">
-          {gradingOptions.map((opt) => (
-            <GradingOption key={opt.id} option={opt} />
-          ))}
+        <div className="mt-6 rounded-2xl bg-sky-50 px-4 py-3 text-sm leading-relaxed text-slate-700">
+          <p className="font-semibold text-slate-800">
+            Bài viết sẽ được gửi lên hệ thống để giáo viên chấm điểm chi tiết sau khi nộp bài.
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Gợi ý từ {aiBrandName} sẽ hiển thị kèm trên trang chấm bài khi hệ thống bật hỗ trợ AI.
+          </p>
         </div>
 
         <div className="mt-8 flex flex-col items-center">

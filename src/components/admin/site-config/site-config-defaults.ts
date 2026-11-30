@@ -66,7 +66,6 @@ export const DEFAULT_SITE_CONFIG_CLIENT: AdminSiteConfig = {
       placementTest: '/clone-assets/media/map.30295c2a.webp',
       notebook: '/clone-assets/media/icon_target.87047c90.webp',
       activate: '/clone-assets/media/icon_trophy.32089636.webp',
-      teacherParent: '/clone-assets/media/ic_free.7a24c735.webp',
       inviteFriends: '/clone-assets/media/icon_bag.b6e8d7e3.webp',
       call: '/clone-assets/media/icon-call.c4ff351b.webp',
       chat: '/clone-assets/media/icon-chat.fa14d2f7.webp',

@@ -132,7 +132,7 @@ describe('White-label CMS branding across components', () => {
     unmount()
 
     const speakingIntro = render(<SpeakingIntro name="Test 1" onStart={vi.fn()} />)
-    expect(screen.getByText('Yêu cầu Sao Mai AI chấm bài')).toBeInTheDocument()
+    expect(screen.getByText(/Sao Mai AI/)).toBeInTheDocument()
     speakingIntro.unmount()
 
     const speakingPreview = render(
@@ -175,7 +175,7 @@ describe('White-label CMS branding across components', () => {
         onStart={vi.fn()}
       />,
     )
-    expect(screen.getByText(/Yêu cầu Sao Mai AI chấm bài trả điểm nhanh/)).toBeInTheDocument()
+    expect(screen.getByText(/Sao Mai AI/)).toBeInTheDocument()
     writingIntro.unmount()
 
     const writingReview = render(

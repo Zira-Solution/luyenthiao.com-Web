@@ -148,7 +148,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     ribbonFrom: '#f59e0b',
     ribbonTo: '#d97706',
     href: '/challenges/toefl_junior',
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     slug: 'ket',
@@ -159,7 +159,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     ribbonFrom: '#7dd3fc',
     ribbonTo: '#0284c7',
     href: '/challenges/ket',
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     slug: 'pet',
@@ -170,7 +170,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     ribbonFrom: '#22d3ee',
     ribbonTo: '#0ea5e9',
     href: '/challenges/pet',
-    comingSoon: true,
+    comingSoon: false,
   },
   {
     slug: 'ioe',

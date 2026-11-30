@@ -53,7 +53,6 @@ export function SpeakingIntro({ name, onStart, onBack }: SpeakingIntroProps): Re
   const soundSrc = resolveAsset(sa.soundIcon, da.soundIcon ?? '')
   const mixSrc = resolveAsset(sa.mixIcon, da.mixIcon ?? '')
   const bookSrc = resolveAsset(sa.bookIcon, da.bookIcon ?? '')
-  const uncheckedSrc = resolveAsset(sa.uncheckedIcon, da.uncheckedIcon ?? '')
   const nextStepSrc = resolveAsset(sa.nextStepButton, da.nextStepButton ?? '')
   const diamondSrc = resolveAsset(
     config.globalAssets.diamondIcon,
@@ -130,12 +129,14 @@ export function SpeakingIntro({ name, onStart, onBack }: SpeakingIntroProps): Re
           />
         </ul>
 
-        {/* Yêu cầu chấm bài */}
-        <div className="mt-5 flex items-center justify-center gap-3 rounded-2xl border-2 border-amber-300 bg-white px-5 py-3 shadow-sm">
-          <Image src={uncheckedSrc} alt="" width={24} height={24} unoptimized className="h-6 w-6" />
-          <span className="text-base font-semibold text-slate-700">
-            Yêu cầu {aiBrandName} chấm bài
-          </span>
+        {/* Ghi chú chấm bài */}
+        <div className="mt-5 rounded-2xl border-2 border-amber-300 bg-white px-5 py-3 text-center shadow-sm">
+          <p className="text-sm font-semibold text-slate-700">
+            Bài nói sẽ được gửi lên hệ thống để giáo viên chấm điểm sau khi nộp bài.
+          </p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Gợi ý từ {aiBrandName} sẽ hỗ trợ kèm trên trang chấm bài khi hệ thống bật AI.
+          </p>
         </div>
 
         <div className="mt-8 flex flex-col items-center">

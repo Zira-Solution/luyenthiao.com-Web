@@ -174,4 +174,23 @@ describe('Writing flows integration & status clarity', () => {
       '/login?redirect=%2Fwrite%2Freal-write-id',
     )
   })
+
+  it('WritingResultOverview opens SupportInfoDialog when clicking Hỗ trợ trực tuyến and WritingIntro avoids misleading free/AI toggle copy', () => {
+    render(
+      <WritingResultOverview
+        attempt={sampleAttempt}
+        gradingStatus="PENDING"
+        onRetake={vi.fn()}
+        onReview={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Hỗ trợ trực tuyến/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    cleanup()
+    render(<WritingIntro test={sampleTest} onStart={vi.fn()} onBack={vi.fn()} />)
+    expect(screen.queryByText(/Miễn phí/i)).toBeNull()
+    expect(screen.queryByText(/xin mã lớp học/i)).toBeNull()
+  })
 })

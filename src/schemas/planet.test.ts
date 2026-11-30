@@ -95,4 +95,18 @@ describe('planets', () => {
     expect(custom?.description).toBe('Thế giới mới từ Admin')
     expect(custom?.image).toBe('https://cdn.example.com/custom-planet.png')
   })
+
+  it('mở toàn bộ 10 thế giới mặc định (không còn khóa comingSoon cứng ở ADVENTURE_WORLDS)', () => {
+    const full = toPlanets(planetsSchema.parse(planets))
+    const starters = planetsSchema.parse(planets).find((row) => row.slug === 'starters')!
+    const fallbackMerged = toPlanets([starters])
+
+    expect(full.length).toBeGreaterThanOrEqual(10)
+    expect(fallbackMerged.some((w) => w.slug === 'toefl_junior')).toBe(true)
+    expect(fallbackMerged.some((w) => w.slug === 'ket')).toBe(true)
+    expect(fallbackMerged.some((w) => w.slug === 'pet')).toBe(true)
+    for (const world of [...full, ...fallbackMerged]) {
+      expect(world.comingSoon).toBe(false)
+    }
+  })
 })

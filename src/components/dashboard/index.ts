@@ -1,4 +1,3 @@
-export * from './bingo-onboarding'
 export * from './planet-card'
 export * from './planet-diorama'
 export * from './dreamy-sky-background'

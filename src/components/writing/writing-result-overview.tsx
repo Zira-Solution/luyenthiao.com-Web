@@ -2,8 +2,10 @@
 
 import { CheckCircle2, Clock, Play, RotateCw } from 'lucide-react'
 import Image from 'next/image'
+import { useState } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
+import { SupportInfoDialog } from '@/components/common/support-info-dialog'
 import { useSiteConfig } from '@/providers/site-config-provider'
 import type { WritingAttempt } from '@/types/writing'
 
@@ -25,6 +27,7 @@ export function WritingResultOverview({
   onReview,
   onNext,
 }: WritingResultOverviewProps): React.ReactElement {
+  const [supportOpen, setSupportOpen] = useState(false)
   const { score, maxScore, headerTitle, badge, feedback } = attempt
   const resolvedStatus =
     gradingStatus ?? (badge === 'Chờ chấm' ? 'PENDING' : badge === 'Đã chấm' ? 'GRADED' : undefined)
@@ -140,12 +143,17 @@ export function WritingResultOverview({
         </div>
       </div>
 
-      {/* Linh vật trang trí */}
-      <div className="pointer-events-none fixed right-4 bottom-4 z-0 flex flex-col items-end">
-        <span className="mb-2 origin-bottom-right rotate-90 rounded-t-lg bg-amber-400 px-2 py-1 text-[10px] font-black tracking-widest text-amber-900 uppercase">
+      {/* Nút hỗ trợ trực tuyến */}
+      <div className="fixed right-4 bottom-4 z-10 flex flex-col items-end">
+        <button
+          type="button"
+          onClick={() => setSupportOpen(true)}
+          className="mb-2 origin-bottom-right rotate-90 cursor-pointer rounded-t-lg bg-amber-400 px-2.5 py-1 text-[10px] font-black tracking-widest text-amber-900 uppercase shadow transition-colors hover:bg-amber-300"
+        >
           Hỗ trợ trực tuyến
-        </span>
+        </button>
       </div>
+      <SupportInfoDialog open={supportOpen} onOpenChange={setSupportOpen} />
     </div>
   )
 }
