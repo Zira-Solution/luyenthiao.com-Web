@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
 import { WritingResultRoute } from '@/components/writing'
+import { fetchPageSiteMetadata } from '@/lib/site-metadata'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -9,11 +10,13 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params
-  return {
-    title: 'Kết quả bài thi Viết - Luyện thi',
-    description: 'Điểm và nhận xét chi tiết cho bài thi Viết.',
-    alternates: { canonical: `/write/result/${id}` },
-  }
+  return fetchPageSiteMetadata({
+    title: 'Kết quả bài thi Viết',
+    description: 'Điểm và nhận xét chi tiết cho bài thi Viết trên {siteName}.',
+    keywords: ['kết quả bài viết', 'chấm bài writing'],
+    canonical: `/write/result/${id}`,
+    robots: { index: false, follow: false },
+  })
 }
 
 export default async function WritingResultPage({

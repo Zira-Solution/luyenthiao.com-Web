@@ -1,11 +1,14 @@
 "use client"
 
 import { Loader2 } from "lucide-react"
+import Link from "next/link"
 
 interface SpeakingSubmitDialogProps {
   open: boolean
   unanswered: number
   submitting: boolean
+  error?: string | null
+  loginHref?: string
   onCancel: () => void
   onConfirm: () => void
 }
@@ -15,6 +18,8 @@ export function SpeakingSubmitDialog({
   open,
   unanswered,
   submitting,
+  error,
+  loginHref,
   onCancel,
   onConfirm,
 }: SpeakingSubmitDialogProps): React.ReactElement | null {
@@ -33,6 +38,23 @@ export function SpeakingSubmitDialog({
           <p className="mt-2 text-center text-sm font-semibold text-amber-600">
             Còn {unanswered} câu chưa trả lời.
           </p>
+        ) : null}
+
+        {error ? (
+          <div
+            role="alert"
+            className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm font-semibold text-rose-700"
+          >
+            <p>{error}</p>
+            {loginHref ? (
+              <Link
+                href={loginHref}
+                className="mt-2 inline-block rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-black text-white hover:bg-rose-700"
+              >
+                Đăng nhập để nộp bài
+              </Link>
+            ) : null}
+          </div>
         ) : null}
 
         <div className="mt-6 flex justify-center gap-3">

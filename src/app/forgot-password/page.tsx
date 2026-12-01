@@ -1,26 +1,24 @@
-import type { Metadata } from "next";
-import Image from "next/image";
+import type { Metadata } from 'next'
+import Image from 'next/image'
 
-import { ForgotPasswordForm } from "@/components/auth";
-import { APP_NAME } from "@/constants";
+import { ForgotPasswordForm } from '@/components/auth'
+import { fetchPageSiteMetadata } from '@/lib/site-metadata'
 
-export const metadata: Metadata = {
-  title: "Quên mật khẩu",
-  description: `Đặt lại mật khẩu tài khoản ${APP_NAME} qua email.`,
-  keywords: ["quên mật khẩu", "đặt lại mật khẩu", APP_NAME],
-  alternates: { canonical: "/forgot-password" },
-  openGraph: {
-    title: "Quên mật khẩu",
-    description: `Đặt lại mật khẩu tài khoản ${APP_NAME} qua email.`,
-  },
-};
+export function generateMetadata(): Promise<Metadata> {
+  return fetchPageSiteMetadata({
+    title: 'Quên mật khẩu',
+    description: 'Đặt lại mật khẩu tài khoản {siteName} qua email.',
+    keywords: ['quên mật khẩu', 'đặt lại mật khẩu', '{siteName}'],
+    canonical: '/forgot-password',
+  })
+}
 
 export default function ForgotPasswordPage(): React.ReactElement {
   return (
-    <main className="min-h-screen relative flex items-center justify-center overflow-hidden bg-page-bg px-4 py-12">
+    <main className="bg-page-bg relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-12">
       <div className="absolute inset-0 z-0">
         <Image
-          src="/clone-assets/bg.1e17df80.png"
+          src="/clone-assets/bg.1e17df80.webp"
           alt="Space Background"
           fill
           className="object-cover"
@@ -31,5 +29,5 @@ export default function ForgotPasswordPage(): React.ReactElement {
         <ForgotPasswordForm />
       </div>
     </main>
-  );
+  )
 }

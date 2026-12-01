@@ -1,7 +1,10 @@
 import type { NextConfig } from 'next'
+import createNextIntlPlugin from 'next-intl/plugin'
 
 import { env } from './lib/env'
 import { buildSecurityHeaders } from './lib/security-headers'
+
+const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
 
 type RemotePattern = NonNullable<NonNullable<NextConfig['images']>['remotePatterns']>[number]
 
@@ -46,4 +49,4 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default nextConfig
+export default withNextIntl(nextConfig)

@@ -4,13 +4,13 @@ import type { ReactElement } from 'react'
 import { WritingGradingView } from '@/components/admin'
 
 export const metadata: Metadata = {
-  title: 'Chấm bài Writing | Luyenthiao CMS',
+  title: 'Chấm bài Writing',
   description: 'Xem đề bài, bài viết và chấm điểm rubric chi tiết cho bài thi Writing.',
-  keywords: ['admin', 'writing grading', 'Luyenthiao CMS'],
+  keywords: ['admin', 'writing grading'],
   alternates: { canonical: '/admin/grading' },
   robots: { index: false, follow: false },
   openGraph: {
-    title: 'Chấm bài Writing | Luyenthiao CMS',
+    title: 'Chấm bài Writing',
     description: 'Màn hình chấm điểm bài thi Writing.',
   },
 }

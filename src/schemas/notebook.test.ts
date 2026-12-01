@@ -18,6 +18,8 @@ describe('notebook schema', () => {
       exampleVi: raw.vocab.exampleVi,
       audioUrl: null,
       level: 'starters',
+      topic: raw.vocab.topic,
+      notes: raw.notes || null,
       isFavorite: false,
       memorized: true,
     })

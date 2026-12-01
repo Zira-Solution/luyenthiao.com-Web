@@ -11,7 +11,9 @@ import { isAdminNavActive } from './admin-nav-match'
 
 import { useLogout } from '@/hooks'
 import { useAdminGradingCounts } from '@/hooks/admin'
+import { safeExternalUrl } from '@/lib/site-config'
 import { cn } from '@/lib/utils'
+import { useSiteConfig } from '@/providers/site-config-provider'
 import { useAuthStore } from '@/store/auth-store'
 
 export interface AdminSidebarProps {
@@ -83,6 +85,10 @@ export function AdminSidebar({
   const user = useAuthStore((state) => state.user) as SidebarUser | null
   const logout = useLogout()
   const displayName = user?.fullName || user?.username || 'Admin'
+  const { config } = useSiteConfig()
+  const cmsLabel = config.siteInfo.cmsLabel.trim() || 'Luyenthiao CMS'
+  const baseBrandLabel = cmsLabel.replace(/\s+CMS$/i, '').trim() || 'Luyenthiao'
+  const logoSrc = safeExternalUrl(config.globalAssets.logo)
 
   return (
     <div className="from-admin-sidebar to-admin-sidebar-deep border-admin-sidebar-border flex h-full flex-col border-r bg-gradient-to-b text-white">
@@ -95,14 +101,24 @@ export function AdminSidebar({
         <Link
           href="/admin"
           onClick={onNavigate}
-          aria-label="Luyenthiao CMS"
+          aria-label={cmsLabel}
           className={cn('flex items-center gap-2.5 rounded-lg', FOCUS_RING)}
         >
-          <span className="bg-admin-primary flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white shadow-sm">
-            L
-          </span>
+          {logoSrc ? (
+            <img
+              src={logoSrc}
+              alt={cmsLabel}
+              className="size-7 shrink-0 rounded-lg bg-white object-contain p-0.5 shadow-sm"
+            />
+          ) : (
+            <span className="bg-admin-primary flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white shadow-sm">
+              {baseBrandLabel.charAt(0).toUpperCase()}
+            </span>
+          )}
           {!collapsed && (
-            <span className="text-sm font-semibold tracking-tight text-white">Luyenthiao</span>
+            <span className="truncate text-sm font-semibold tracking-tight text-white">
+              {baseBrandLabel}
+            </span>
           )}
         </Link>
         {!collapsed && (

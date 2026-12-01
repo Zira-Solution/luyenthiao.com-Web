@@ -17,7 +17,8 @@ import type { ReactElement } from 'react'
 
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
-import { useAdminExams, useAdminQuestions, useAdminStats } from '@/hooks/admin'
+import { useAdminExams, useAdminQuestions, useAdminStats, useRedisHealth } from '@/hooks/admin'
+import { useSiteConfig } from '@/providers/site-config-provider'
 
 interface CmsModuleStatus {
   name: string
@@ -77,9 +78,12 @@ const CMS_MODULES: readonly CmsModuleStatus[] = [
 ]
 
 export function AdminOverview(): ReactElement {
+  const { config } = useSiteConfig()
+  const siteName = config.siteInfo.siteName.trim() || 'Luyenthiao'
   const { data: exams = [] } = useAdminExams()
   const { data: questionsData } = useAdminQuestions({ page: 1, limit: 1 })
   const { data: stats } = useAdminStats()
+  const { data: redisHealth, error: redisError } = useRedisHealth()
 
   const totalParts = exams.reduce(
     (sum, exam) => sum + exam.structures.reduce((partSum, st) => partSum + st.parts.length, 0),
@@ -96,7 +100,7 @@ export function AdminOverview(): ReactElement {
     <>
       <AdminPageHeader
         title="Tổng quan quản trị"
-        description="Trung tâm quản lý nội dung, đề thi, chấm bài, người dùng và giám sát toàn hệ thống Luyenthiao."
+        description={`Trung tâm quản lý nội dung, đề thi, chấm bài, người dùng và giám sát toàn hệ thống ${siteName}.`}
         breadcrumbs={[{ label: 'Trang chủ', href: ROUTES.HOME }, { label: 'Tổng quan' }]}
         actions={
           <Link
@@ -247,6 +251,42 @@ export function AdminOverview(): ReactElement {
           </p>
           <p className="mt-1 text-xs text-slate-500">Nhiệm vụ: {stats?.tasksTotal ?? 0}</p>
         </div>
+      </div>
+
+      {/* System Infrastructure Health (/api/health/redis) */}
+      <div
+        data-testid="card-redis-health"
+        className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs"
+      >
+        <div className="flex items-center gap-3">
+          <span
+            className={`size-2.5 rounded-full ${
+              redisError || redisHealth?.status === 'down'
+                ? 'bg-rose-500'
+                : redisHealth?.status === 'ok'
+                  ? 'bg-emerald-500'
+                  : 'bg-amber-500'
+            }`}
+            aria-hidden="true"
+          />
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Redis Cache & Realtime Pub/Sub</p>
+            <p className="text-xs text-slate-500">
+              {redisError
+                ? 'Không kiểm tra được trạng thái Redis (/api/health/redis).'
+                : !redisHealth
+                  ? 'Đang kiểm tra kết nối Redis...'
+                  : redisHealth.status === 'ok'
+                    ? `Hoạt động · ${redisHealth.latencyMs} ms${redisHealth.redis?.usedMemoryHuman ? ` · RAM: ${redisHealth.redis.usedMemoryHuman}` : ''}${typeof redisHealth.redis?.totalKeysEstimated === 'number' ? ` · Keys: ${redisHealth.redis.totalKeysEstimated}` : ''}`
+                    : redisHealth.status === 'degraded'
+                      ? `Suy giảm (${redisHealth.redis?.status ?? 'chậm'}) · ${redisHealth.latencyMs} ms`
+                      : `Ngừng kết nối${redisHealth.error ? `: ${redisHealth.error}` : ''}`}
+            </p>
+          </div>
+        </div>
+        <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-xs font-medium text-slate-700">
+          /api/health/redis
+        </span>
       </div>
 
       {/* Row 2: Recent exams + Quick workspace panels */}

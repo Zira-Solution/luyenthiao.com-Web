@@ -194,7 +194,8 @@ function ExamCheckpointInner({ id, initialData }: ExamCheckpointProps) {
         exam={resolvedExam}
         mode="exam"
         practiceMode={practiceMode}
-        isDemo={isDemoRoute || (isLegacyMock && !examQuery.data)}
+        isDemo={isDemoRoute}
+        useLocalGrade={Boolean(isLegacyMock && !examQuery.data && !isDemoRoute)}
         onExit={() => setStarted(false)}
       />
     )

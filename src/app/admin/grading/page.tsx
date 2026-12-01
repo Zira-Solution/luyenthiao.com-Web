@@ -4,14 +4,14 @@ import type { ReactElement } from 'react'
 import { GradingQueueView } from '@/components/admin'
 
 export const metadata: Metadata = {
-  title: 'Chấm bài Speaking & Writing | Luyenthiao CMS',
+  title: 'Chấm bài Speaking & Writing',
   description:
     'Hàng đợi chấm điểm bài thi Speaking và Writing dành cho giáo viên và quản trị viên.',
-  keywords: ['admin', 'grading', 'speaking', 'writing', 'Luyenthiao CMS'],
+  keywords: ['admin', 'grading', 'speaking', 'writing'],
   alternates: { canonical: '/admin/grading' },
   robots: { index: false, follow: false },
   openGraph: {
-    title: 'Chấm bài Speaking & Writing | Luyenthiao CMS',
+    title: 'Chấm bài Speaking & Writing',
     description: 'Quản lý hàng đợi chấm điểm bài thi tự luận.',
   },
 }

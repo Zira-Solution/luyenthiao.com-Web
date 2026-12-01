@@ -1,7 +1,10 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { DashboardView } from '@/components/dashboard/dashboard-view'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
 import planets from '@/schemas/__fixtures__/planets.json'
 import { planetsSchema, toPlanets } from '@/schemas/planet'
 
@@ -61,5 +64,33 @@ describe('DashboardView', () => {
     if (!first) throw new Error('fixture empty')
     render(<DashboardView planets={[{ ...first, image: 'https://cdn.example/p.png' }]} />)
     expect(screen.getByAltText(first.name).getAttribute('src')).toBe('https://cdn.example/p.png')
+  })
+
+  it('renders English strings when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <DashboardView planets={null} />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+    expect(
+      screen.getByText('Unable to load data right now, please try again later.'),
+    ).toBeInTheDocument()
+
+    cleanup()
+    const first = data[0]
+    if (!first) throw new Error('fixture empty')
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <DashboardView planets={[{ ...first, slug: 'ioe' }]} />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Previous world' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next world' })).toBeInTheDocument()
+    expect(screen.getByText('Grades 1 - 9')).toBeInTheDocument()
   })
 })

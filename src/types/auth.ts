@@ -1,6 +1,11 @@
 export interface User {
   id: number
   role: string
+  username?: string
+  fullName?: string
+  email?: string
+  avatar?: string
+  schoolId?: number | null
 }
 
 export interface AuthResponse {
@@ -13,6 +18,7 @@ export interface RegisterInput {
   password: string
   fullName: string
   email: string
+  schoolId?: number
 }
 
 export interface LoginInput {

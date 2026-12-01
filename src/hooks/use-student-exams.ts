@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
+  checkExamPart,
   fetchDemoExamClient,
   fetchExamAttempt,
   fetchExamById,
@@ -12,6 +13,7 @@ import {
   fetchWritingHistory,
   fetchWritingSubmission,
   submitExamAttempt,
+  type CheckExamPartInput,
   type SubmitExamAttemptInput,
 } from '@/lib/api/student-exams'
 import { useIsAuthenticated } from '@/lib/private-query'
@@ -61,6 +63,12 @@ export function useSubmitExamAttempt() {
       qc.setQueryData(queryKeys.myExamAttempt(attempt.id), attempt)
       void qc.invalidateQueries({ queryKey: queryKeys.me() })
     },
+  })
+}
+
+export function useCheckExamPart() {
+  return useMutation({
+    mutationFn: (input: CheckExamPartInput) => checkExamPart(input),
   })
 }
 

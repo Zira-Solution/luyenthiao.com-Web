@@ -8,13 +8,13 @@ interface PageProps {
 }
 
 export const metadata: Metadata = {
-  title: 'Sửa đề thi | Luyenthiao CMS',
+  title: 'Sửa đề thi',
   description: 'Chỉnh sửa nội dung đề thi tiếng Anh.',
-  keywords: ['admin', 'sửa đề thi', 'exam', 'Luyenthiao CMS'],
+  keywords: ['admin', 'sửa đề thi', 'exam'],
   alternates: { canonical: '/admin/exam' },
   robots: { index: false, follow: false },
   openGraph: {
-    title: 'Sửa đề thi | Luyenthiao CMS',
+    title: 'Sửa đề thi',
     description: 'Chỉnh sửa nội dung đề thi tiếng Anh.',
   },
 }

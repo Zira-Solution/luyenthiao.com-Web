@@ -28,6 +28,8 @@ const PUBLIC = [
   '/challenges',
   '/challenges/ioe',
   '/challenges/result/res-123',
+  '/write',
+  '/speaking',
 ]
 const PROTECTED = [
   '/admin/exam',
@@ -112,7 +114,7 @@ describe('decideRoute — pages', () => {
   )
 
   it.each([
-    '/clone-assets/media/bg-home.72e8fdd5.jpg',
+    '/clone-assets/media/bg-home.72e8fdd5.webp',
     '/image/logo.png',
     '/audio/a.mp3',
     '/clone-assets/a/B.PNG',

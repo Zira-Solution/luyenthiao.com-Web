@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import {
   getAdminStats,
+  getRedisHealth,
   listAdminAttempts,
   listAdminChallengeResults,
   listAdminChallengeRooms,
@@ -23,6 +24,17 @@ export function useAdminStats() {
     queryKey: queryKeys.adminStats(),
     queryFn: getAdminStats,
     enabled,
+    retry: retryTransient,
+  })
+}
+
+export function useRedisHealth() {
+  const enabled = useIsAuthenticated()
+  return useQuery({
+    queryKey: queryKeys.adminRedisHealth(),
+    queryFn: getRedisHealth,
+    enabled,
+    refetchInterval: 60_000,
     retry: retryTransient,
   })
 }

@@ -37,6 +37,22 @@ export function WritingWorkbench({
   const { prompt, headerBadge, headerTitle, badge, minutes } = attempt
   const [remaining, setRemaining] = useState(minutes * 60)
   const [answer, setAnswer] = useState("")
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [isExpanded, setIsExpanded] = useState(false)
+
+  const toggleFullscreen = () => {
+    setIsExpanded((prev) => !prev)
+    if (typeof document === "undefined") return
+    try {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen()
+      } else if (document.documentElement.requestFullscreen) {
+        void document.documentElement.requestFullscreen()
+      }
+    } catch {
+      // Trình duyệt chặn fullscreen: giữ nguyên mở rộng bố cục nội bộ
+    }
+  }
 
 
   // Đếm ngược thời gian làm bài.
@@ -123,6 +139,8 @@ export function WritingWorkbench({
           <button
             type="button"
             aria-label="Trợ giúp"
+            aria-expanded={helpOpen}
+            onClick={() => setHelpOpen((prev) => !prev)}
             className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white/10 text-white/80 ring-1 ring-white/15 transition hover:bg-white/20"
           >
             <HelpCircle className="h-5 w-5" />
@@ -130,6 +148,8 @@ export function WritingWorkbench({
           <button
             type="button"
             aria-label="Phóng to"
+            aria-pressed={isExpanded}
+            onClick={toggleFullscreen}
             className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white/10 text-white/80 ring-1 ring-white/15 transition hover:bg-white/20"
           >
             <Maximize2 className="h-5 w-5" />
@@ -145,8 +165,31 @@ export function WritingWorkbench({
         </div>
       </header>
 
+      {/* ===== Hướng dẫn nhanh ===== */}
+      {helpOpen && (
+        <div className="relative z-20 mx-4 mt-3 rounded-2xl border border-amber-300/40 bg-slate-900/90 px-4 py-3 text-sm text-white shadow-lg backdrop-blur md:mx-6">
+          <div className="flex items-start justify-between gap-3">
+            <p className="leading-relaxed text-amber-100">
+              Quan sát lần lượt các bức tranh (hoặc đề bài bên trái), viết đoạn văn tiếng Anh tối thiểu 20 từ rồi nhấn{' '}
+              <strong className="text-white">Nộp bài</strong> để giáo viên chấm điểm.
+            </p>
+            <button
+              type="button"
+              onClick={() => setHelpOpen(false)}
+              className="shrink-0 cursor-pointer rounded-lg bg-white/15 px-2.5 py-1 text-xs font-bold text-white hover:bg-white/25"
+            >
+              Đóng
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ===== Body ===== */}
-      <main className="relative z-10 grid flex-1 gap-6 overflow-y-auto p-4 md:p-6 lg:grid-cols-[1.15fr_1fr]">
+      <main
+        className={`relative z-10 grid flex-1 gap-6 overflow-y-auto p-4 md:p-6 ${
+          isExpanded ? 'lg:grid-cols-1' : 'lg:grid-cols-[1.15fr_1fr]'
+        }`}
+      >
         {/* Bên trái: đề & ảnh */}
         <section className="flex flex-col gap-4">
           <div className="rounded-2xl bg-white/95 p-5 text-slate-800 shadow">

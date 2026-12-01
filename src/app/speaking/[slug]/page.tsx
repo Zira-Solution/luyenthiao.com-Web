@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { SpeakingFlowRoute } from '@/components/speaking'
+import { fetchPageSiteMetadata } from '@/lib/site-metadata'
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -8,11 +9,12 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  return {
-    title: 'Bài thi Nói - Luyện thi',
-    description: 'Bài thi Nói tiếng Anh trực tuyến — nghe và trả lời bằng giọng nói.',
-    alternates: { canonical: `/speaking/${slug}` },
-  }
+  return fetchPageSiteMetadata({
+    title: 'Bài thi Nói',
+    description: 'Bài thi Nói tiếng Anh trực tuyến — nghe và trả lời bằng giọng nói trên {siteName}.',
+    keywords: ['luyện nói tiếng anh', 'speaking'],
+    canonical: `/speaking/${slug}`,
+  })
 }
 
 export default async function SpeakingTestPage({ params }: PageProps): Promise<React.ReactElement> {

@@ -19,6 +19,9 @@ export const PUBLIC_PATHS = [
   '/challenges',
 ] as const
 
+/** Exact routes a guest may open without making their sub-paths public. */
+export const EXACT_PUBLIC_PATHS = ['/write', '/speaking'] as const
+
 /** Sub-paths inside otherwise public roots that require an authenticated student session. */
 export const PROTECTED_SUBPATHS = ['/challenges/room'] as const
 
@@ -78,9 +81,14 @@ export function decideRoute(request: RouteRequest): RouteDecision {
   const isGuestDemoResult =
     matchesPath(pathname, '/testresult') && new URLSearchParams(search).get('demo') === '1'
 
+  const isPublicExact = EXACT_PUBLIC_PATHS.includes(
+    pathname as (typeof EXACT_PUBLIC_PATHS)[number],
+  )
+
   if (
     !hasAuthHint &&
     !isGuestDemoResult &&
+    !isPublicExact &&
     (isIn(pathname, PROTECTED_SUBPATHS) || !isIn(pathname, PUBLIC_PATHS))
   ) {
     const params = new URLSearchParams({ redirect: `${pathname}${search}` })

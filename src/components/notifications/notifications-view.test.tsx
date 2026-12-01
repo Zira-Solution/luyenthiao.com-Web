@@ -69,4 +69,14 @@ describe('NotificationsView', () => {
     render(<NotificationsView />)
     expect(screen.getByText('Không có thông báo nào.')).toBeTruthy()
   })
+
+  it('filters out read notifications client-side when unread filter is selected', () => {
+    const unreadItem = data.find((n) => !n.read)
+    const readItem = data.find((n) => n.read)
+    if (!unreadItem || !readItem) throw new Error('fixture needs both read and unread')
+    render(<NotificationsView />)
+    fireEvent.click(screen.getByRole('button', { name: /Chưa đọc/ }))
+    expect(screen.getByText(unreadItem.title)).toBeInTheDocument()
+    expect(screen.queryByText(readItem.title)).toBeNull()
+  })
 })

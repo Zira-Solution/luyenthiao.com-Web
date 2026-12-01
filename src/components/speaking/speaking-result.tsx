@@ -93,7 +93,7 @@ export function SpeakingResult({
             Xem lại bài nói của bạn
           </button>
           <p className="max-w-sm text-sm text-purple-200">
-            Liên hệ với giáo viên để vào lớp và được chấm điểm hoặc...
+            Bài nói đã được ghi nhận. Bạn có thể xem lại bản thu âm ngay bây giờ hoặc chờ giáo viên chấm điểm và phản hồi.
           </p>
         </div>
       </div>

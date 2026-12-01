@@ -1,11 +1,15 @@
 'use client'
 
+import { CheckCircle2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import type { ReactElement } from 'react'
+import { useTranslations } from 'next-intl'
+import { useMemo, type ReactElement } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
+import { useMyHistory } from '@/hooks'
 import { useSiteConfig } from '@/providers/site-config-provider'
+import type { HistoryItem } from '@/schemas/history'
 import type { PublicExamSummary } from '@/schemas/student-exam'
 
 interface LevelMapData {
@@ -19,6 +23,12 @@ interface LevelMapData {
 interface LevelMapProps {
   level: LevelMapData
   exams?: PublicExamSummary[]
+  levelSlug?: string
+}
+
+function extractExamId(detailUrl: string): string | null {
+  const qs = detailUrl.split('?')[1] ?? ''
+  return new URLSearchParams(qs).get('examId')
 }
 
 const SEGMENT_COORDINATES = [
@@ -33,8 +43,20 @@ const SEGMENT_COORDINATES = [
   { top: 84.43616, left: 61.746362, isRounded: false },
 ]
 
-export function LevelMap({ level, exams }: LevelMapProps): ReactElement {
+export function LevelMap({ level, exams, levelSlug }: LevelMapProps): ReactElement {
+  const t = useTranslations('Level')
   const { config, resolveAsset, mapText } = useSiteConfig()
+  const { data: history } = useMyHistory(levelSlug ? { levelSlug } : {})
+  const latestAttemptByExam = useMemo(() => {
+    const byExam = new Map<string, HistoryItem>()
+    for (const item of history ?? []) {
+      const examId = extractExamId(item.detailUrl)
+      if (examId && !byExam.has(examId)) {
+        byExam.set(examId, item)
+      }
+    }
+    return byExam
+  }, [history])
   const checkpointBadgeSrc = resolveAsset(
     config.mapAssets.checkpointBadge,
     DEFAULT_SITE_CONFIG_CLIENT.mapAssets.checkpointBadge ?? '',
@@ -80,7 +102,7 @@ export function LevelMap({ level, exams }: LevelMapProps): ReactElement {
             {/* Background Image for Segment */}
             <Image
               src={mapBg}
-              alt={`Bản đồ phân đoạn ${segmentIndex + 1}`}
+              alt={t('segmentAlt', { n: segmentIndex + 1 })}
               width={1920}
               height={1847}
               priority={segmentIndex < 2}
@@ -100,7 +122,11 @@ export function LevelMap({ level, exams }: LevelMapProps): ReactElement {
                 const checkpointHref = matchedExam
                   ? `/check-point/${matchedExam.id}`
                   : '/check-point/7778495e-531b-4039-a3ea-321874ba1a7a'
-                const checkpointLabel = matchedExam?.name || `Thử thách ${levelNum}`
+                const checkpointLabel =
+                  matchedExam?.name || mapText('challengeLabel', { n: levelNum })
+                const completedAttempt = matchedExam
+                  ? latestAttemptByExam.get(matchedExam.id)
+                  : undefined
 
                 return (
                   <div
@@ -115,47 +141,64 @@ export function LevelMap({ level, exams }: LevelMapProps): ReactElement {
                     }}
                   >
                     {isUnlocked ? (
-                      <Link
-                        href={checkpointHref}
-                        title={checkpointLabel}
-                        className="relative block h-full w-full transition-transform duration-200 hover:scale-110 active:scale-95"
-                      >
-                        {/* Checkpoint circular badge */}
-                        <Image
-                          src={checkpointBadgeSrc}
-                          alt={checkpointLabel}
-                          fill
-                          unoptimized
-                          className="object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.4)]"
-                        />
-                        {/* Checkpoint Number */}
-                        <div className="absolute inset-0 top-[28%] flex justify-center">
-                          <span className="font-heading text-sm font-black text-[#000e41] drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)] select-none sm:text-xl md:text-2xl">
-                            {levelNum}
-                          </span>
-                        </div>
-                        {/* Checkpoint Title ribbon */}
-                        <div className="absolute top-[64.159292%] -left-[16.371681%] aspect-[319/113] w-[132.743362%]">
+                      <div className="relative h-full w-full">
+                        {completedAttempt && (
+                          <Link
+                            href={completedAttempt.detailUrl}
+                            title={t('viewResultTitle', {
+                              score: completedAttempt.score,
+                              max: completedAttempt.maxScore,
+                            })}
+                            className="absolute -top-2 -left-2 z-20 inline-flex items-center gap-0.5 rounded-full border border-emerald-200 bg-emerald-600 px-1.5 py-0.5 text-[9px] font-black text-white shadow-md transition hover:bg-emerald-500 sm:text-[10px]"
+                          >
+                            <CheckCircle2 className="h-3 w-3 shrink-0" />
+                            <span>
+                              {completedAttempt.score}/{completedAttempt.maxScore}
+                            </span>
+                          </Link>
+                        )}
+                        <Link
+                          href={checkpointHref}
+                          title={checkpointLabel}
+                          className="relative block h-full w-full transition-transform duration-200 hover:scale-110 active:scale-95"
+                        >
+                          {/* Checkpoint circular badge */}
                           <Image
-                            src={checkpointTitleSrc}
-                            alt=""
+                            src={checkpointBadgeSrc}
+                            alt={checkpointLabel}
                             fill
                             unoptimized
-                            className="object-contain"
+                            className="object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.4)]"
                           />
-                          <div className="absolute inset-0 flex items-center justify-center px-[15%] pt-[8%] pb-[6%]">
-                            <span className="font-heading truncate text-[8px] font-black tracking-wider text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] select-none sm:text-[10px] md:text-xs">
-                              {checkpointLabel}
+                          {/* Checkpoint Number */}
+                          <div className="absolute inset-0 top-[28%] flex justify-center">
+                            <span className="font-heading text-sm font-black text-[#000e41] drop-shadow-[0_1px_1px_rgba(255,255,255,0.6)] select-none sm:text-xl md:text-2xl">
+                              {levelNum}
                             </span>
                           </div>
-                        </div>
-                      </Link>
+                          {/* Checkpoint Title ribbon */}
+                          <div className="absolute top-[64.159292%] -left-[16.371681%] aspect-[319/113] w-[132.743362%]">
+                            <Image
+                              src={checkpointTitleSrc}
+                              alt=""
+                              fill
+                              unoptimized
+                              className="object-contain"
+                            />
+                            <div className="absolute inset-0 flex items-center justify-center px-[15%] pt-[8%] pb-[6%]">
+                              <span className="font-heading truncate text-[8px] font-black tracking-wider text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] select-none sm:text-[10px] md:text-xs">
+                                {checkpointLabel}
+                              </span>
+                            </div>
+                          </div>
+                        </Link>
+                      </div>
                     ) : (
                       <div className="relative h-full w-full opacity-90">
                         {/* Checkpoint circular badge disabled */}
                         <Image
                           src={checkpointDisabledSrc}
-                          alt={`${mapText('challengeLabel', { n: levelNum })} (khoá)`}
+                          alt={`${mapText('challengeLabel', { n: levelNum })}${t('lockedSuffix')}`}
                           fill
                           unoptimized
                           className="object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.2)]"
@@ -170,7 +213,7 @@ export function LevelMap({ level, exams }: LevelMapProps): ReactElement {
                         <div className="absolute top-0 right-[1%] z-10 aspect-[183/231] w-[28.105263%]">
                           <Image
                             src={lockedBadgeSrc}
-                            alt="Bị khoá"
+                            alt={t('lockedAlt')}
                             fill
                             unoptimized
                             className="object-contain"

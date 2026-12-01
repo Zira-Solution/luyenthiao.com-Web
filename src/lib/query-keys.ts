@@ -86,6 +86,7 @@ export interface AdminPointQueryParams {
  */
 export const queryKeys = {
   me: () => ['me'] as const,
+  profile: () => ['me', 'profile'] as const,
   notificationsAll: () => ['me', 'notifications'] as const,
   notifications: (filter: 'all' | 'unread') => ['me', 'notifications', 'list', filter] as const,
   unreadCount: () => ['me', 'notifications', 'unread-count'] as const,
@@ -112,6 +113,7 @@ export const queryKeys = {
 
   admin: () => ['admin'] as const,
   adminStats: () => ['admin', 'stats'] as const,
+  adminRedisHealth: () => ['admin', 'health', 'redis'] as const,
   adminExams: (params?: AdminExamQueryParams) => ['admin', 'exams', 'list', params ?? {}] as const,
   adminExam: (id: string) => ['admin', 'exams', 'detail', id] as const,
   adminQuestions: (params?: AdminQuestionQueryParams) =>

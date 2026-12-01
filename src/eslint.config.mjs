@@ -4,6 +4,8 @@ import * as importX from 'eslint-plugin-import-x'
 
 const eslintConfig = [
   ...nextConfig,
+  // prebuilt planet bundles (minified, generated outside this app)
+  { ignores: ['public/planets/**'] },
   {
     plugins: { 'import-x': importX, '@typescript-eslint': tsPlugin },
     rules: {

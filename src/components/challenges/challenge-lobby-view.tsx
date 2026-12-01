@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useRef, useState } from 'react'
 
+import { ChallengeCustomBackdrop } from './challenge-backdrop'
+
 import { useChallengeHistory, usePublicExams } from '@/hooks'
 import { getSharedChallengeSocket } from '@/lib/challenge-socket'
 import { levelLabel } from '@/lib/level-label'
@@ -27,6 +29,13 @@ const DEFAULT_LEVEL_OPTIONS = [
   'toefl_junior',
   'ioe',
 ]
+
+function isObjectiveChallengeExam(skills: string[]): boolean {
+  return (
+    skills.length === 0 ||
+    skills.some((s) => !['writing', 'speaking'].includes(s.toLowerCase()))
+  )
+}
 
 export function ChallengeLobbyView({
   planets,
@@ -61,14 +70,20 @@ export function ChallengeLobbyView({
   const { data: allExams = [], isPending: examsLoading } = usePublicExams()
   const { data: history = [], isPending: historyLoading } = useChallengeHistory()
 
-  const filteredExams = useMemo(() => {
-    const byLevel = allExams.filter((e) => e.levelSlug === levelSlug)
-    const pool = byLevel.length > 0 ? byLevel : allExams
-    return pool.filter(
-      (e) =>
-        e.skills.length === 0 ||
-        e.skills.some((s) => !['writing', 'speaking'].includes(s.toLowerCase())),
-    )
+  const filteredExams = useMemo(
+    () =>
+      allExams.filter((e) => e.levelSlug === levelSlug && isObjectiveChallengeExam(e.skills)),
+    [allExams, levelSlug],
+  )
+
+  const alternativeLevels = useMemo(() => {
+    const slugs = new Set<string>()
+    for (const e of allExams) {
+      if (e.levelSlug && e.levelSlug !== levelSlug && isObjectiveChallengeExam(e.skills)) {
+        slugs.add(e.levelSlug)
+      }
+    }
+    return Array.from(slugs)
   }, [allExams, levelSlug])
 
   const effectiveExamId =
@@ -163,7 +178,8 @@ export function ChallengeLobbyView({
   }
 
   return (
-    <div className="min-h-screen px-4 pt-28 pb-32 md:px-8">
+    <div className="relative isolate min-h-screen px-4 pt-28 pb-32 md:px-8">
+      <ChallengeCustomBackdrop assetKey="background" />
       <div className="mx-auto max-w-6xl space-y-8">
         {/* Hero Header */}
         <section className="rounded-[2.2rem] border-2 border-white/25 bg-gradient-to-br from-indigo-900/90 via-purple-900/85 to-slate-900/90 p-6 text-white shadow-2xl backdrop-blur md:p-8">
@@ -245,8 +261,8 @@ export function ChallengeLobbyView({
                   className="rounded-xl border-2 border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm font-bold text-white outline-none focus:border-amber-300"
                 >
                   <option value={2}>2 người</option>
+                  <option value={3}>3 người</option>
                   <option value={4}>4 người</option>
-                  <option value={6}>6 người</option>
                 </select>
               </label>
             </div>
@@ -275,6 +291,31 @@ export function ChallengeLobbyView({
                 )}
               </select>
             </label>
+            {!examsLoading && filteredExams.length === 0 && (
+              <div className="rounded-xl border border-amber-300/35 bg-amber-400/10 px-3.5 py-2.5 text-xs text-amber-100">
+                <p className="font-bold">
+                  Chưa có đề trắc nghiệm ở cấp độ {levelLabel(levelSlug)}.
+                </p>
+                {alternativeLevels.length > 0 && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="text-amber-200/90">Chuyển nhanh:</span>
+                    {alternativeLevels.map((slug) => (
+                      <button
+                        key={slug}
+                        type="button"
+                        onClick={() => {
+                          setLevelSlug(slug)
+                          setSelectedExamId('')
+                        }}
+                        className="cursor-pointer rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-black text-slate-950 uppercase hover:brightness-105"
+                      >
+                        {levelLabel(slug)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-extrabold tracking-wide text-blue-200 uppercase">

@@ -1,29 +1,38 @@
 'use client'
 
-import { RotateCw, Play } from 'lucide-react'
+import { CheckCircle2, Clock, Play, RotateCw } from 'lucide-react'
 import Image from 'next/image'
+import { useState } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
+import { SupportInfoDialog } from '@/components/common/support-info-dialog'
 import { useSiteConfig } from '@/providers/site-config-provider'
 import type { WritingAttempt } from '@/types/writing'
 
 interface WritingResultOverviewProps {
   attempt: WritingAttempt
   studentName?: string
+  gradingStatus?: 'PENDING' | 'GRADED'
   onRetake: () => void
   onReview: () => void
   onNext: () => void
 }
 
-/** Trang kết quả sau khi nộp bài Viết (overview cập nhật điểm + hành động). */
+/** Trang kết quả sau khi nộp bài Viết (overview cập nhật điểm + trạng thái chấm). */
 export function WritingResultOverview({
   attempt,
   studentName = 'HỌC VIÊN',
+  gradingStatus,
   onRetake,
   onReview,
   onNext,
 }: WritingResultOverviewProps): React.ReactElement {
-  const { score, maxScore, headerTitle, badge } = attempt
+  const [supportOpen, setSupportOpen] = useState(false)
+  const { score, maxScore, headerTitle, badge, feedback } = attempt
+  const resolvedStatus =
+    gradingStatus ?? (badge === 'Chờ chấm' ? 'PENDING' : badge === 'Đã chấm' ? 'GRADED' : undefined)
+  const isPending = resolvedStatus === 'PENDING'
+  const isGraded = resolvedStatus === 'GRADED'
   const initial = (studentName.trim()[0] || 'H').toUpperCase()
   const { config, resolveAsset } = useSiteConfig()
   const bgSrc = resolveAsset(
@@ -65,14 +74,47 @@ export function WritingResultOverview({
             unoptimized
             className="object-contain drop-shadow-lg"
           />
-          <p className="mt-4 text-sm font-semibold text-white/85">Bạn vừa đạt số điểm</p>
+          {isPending ? (
+            <>
+              <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-amber-400/20 px-4 py-1.5 text-xs font-black tracking-wider text-amber-200 uppercase">
+                <Clock className="h-4 w-4" aria-hidden />
+                Đang chờ giáo viên chấm điểm
+              </div>
+              <div className="mt-3 flex items-baseline gap-1">
+                <span className="text-7xl leading-none font-black text-white/80 drop-shadow-[0_3px_0_rgba(0,0,0,0.6)]">
+                  —
+                </span>
+                <span className="text-4xl font-black text-white/70">/{maxScore}</span>
+              </div>
+              <p className="mt-2 max-w-md text-xs font-medium text-white/85">
+                Bài viết của bạn đã được lưu an toàn. Bạn có thể xem lại bài viết và bài mẫu trong khi chờ phản hồi từ giáo viên.
+              </p>
+            </>
+          ) : (
+            <>
+              {isGraded ? (
+                <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-400/20 px-4 py-1.5 text-xs font-black tracking-wider text-emerald-200 uppercase">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden />
+                  Giáo viên đã chấm điểm
+                </div>
+              ) : (
+                <p className="mt-4 text-sm font-semibold text-white/85">Bạn vừa đạt số điểm</p>
+              )}
 
-          <div className="mt-2 flex items-baseline gap-1">
-            <span className="text-8xl leading-none font-black text-white drop-shadow-[0_3px_0_rgba(0,0,0,0.6)]">
-              {score}
-            </span>
-            <span className="text-4xl font-black text-white/70">/{maxScore}</span>
-          </div>
+              <div className="mt-2 flex items-baseline gap-1">
+                <span className="text-8xl leading-none font-black text-white drop-shadow-[0_3px_0_rgba(0,0,0,0.6)]">
+                  {score}
+                </span>
+                <span className="text-4xl font-black text-white/70">/{maxScore}</span>
+              </div>
+
+              {isGraded && feedback.comment && (
+                <p className="mt-3 max-w-md rounded-2xl border border-white/15 bg-black/25 px-4 py-2.5 text-xs leading-relaxed text-white/95">
+                  Nhận xét: {feedback.comment}
+                </p>
+              )}
+            </>
+          )}
 
           <div className="mt-4 rounded-full bg-black/20 px-5 py-2 text-xs font-bold tracking-widest text-white/90 uppercase">
             {badge} - Writing - {headerTitle}
@@ -101,12 +143,17 @@ export function WritingResultOverview({
         </div>
       </div>
 
-      {/* Linh vật trang trí */}
-      <div className="pointer-events-none fixed right-4 bottom-4 z-0 flex flex-col items-end">
-        <span className="mb-2 origin-bottom-right rotate-90 rounded-t-lg bg-amber-400 px-2 py-1 text-[10px] font-black tracking-widest text-amber-900 uppercase">
+      {/* Nút hỗ trợ trực tuyến */}
+      <div className="fixed right-4 bottom-4 z-10 flex flex-col items-end">
+        <button
+          type="button"
+          onClick={() => setSupportOpen(true)}
+          className="mb-2 origin-bottom-right rotate-90 cursor-pointer rounded-t-lg bg-amber-400 px-2.5 py-1 text-[10px] font-black tracking-widest text-amber-900 uppercase shadow transition-colors hover:bg-amber-300"
+        >
           Hỗ trợ trực tuyến
-        </span>
+        </button>
       </div>
+      <SupportInfoDialog open={supportOpen} onOpenChange={setSupportOpen} />
     </div>
   )
 }

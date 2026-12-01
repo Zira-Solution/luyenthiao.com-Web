@@ -3,27 +3,48 @@
 import { ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useEffect, useRef, useState } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
+import { SupportInfoDialog } from '@/components/common/support-info-dialog'
+import { ROUTES } from '@/constants'
+import { safeExternalUrl, toTelHref } from '@/lib/site-config'
 import { cn } from '@/lib/utils'
 import { useSiteConfig } from '@/providers/site-config-provider'
+import type { Planet } from '@/schemas/planet'
 
 const BOTTOM_NAV_KEY_BY_ICON: Record<string, string> = {
   'level-filter.337790ac.png': 'allLevels',
   'map.30295c2a.png': 'placementTest',
   'icon_target.87047c90.png': 'notebook',
   'icon_trophy.32089636.png': 'activate',
-  'ic_free.7a24c735.png': 'teacherParent',
+  'ic-challenge.9b2229cb.png': 'challenge',
   'icon_bag.b6e8d7e3.png': 'inviteFriends',
 }
 
+type BottomNavTextKey =
+  | 'allLevelsLine1'
+  | 'allLevelsLine2'
+  | 'placementLine1'
+  | 'placementLine2'
+  | 'notebookLine1'
+  | 'badgeNew'
+  | 'vocabLine1'
+  | 'vocabLine2'
+  | 'challengeLine1'
+  | 'challengeLine2'
+  | 'rankingLine1'
+  | 'rankingLine2'
+
 interface NavItemData {
+  id: string
   href: string
-  labelLine1: string
-  labelLine2?: string
+  line1Key: BottomNavTextKey
+  line2Key?: BottomNavTextKey
   icon: string
   dropdown?: boolean
-  badge?: string
+  badgeKey?: BottomNavTextKey
   notification?: boolean
   palette: {
     bg: string
@@ -38,10 +59,11 @@ interface NavItemData {
 
 const NAV_ITEMS_LEFT: NavItemData[] = [
   {
+    id: 'allLevels',
     href: '/',
-    labelLine1: 'TẤT CẢ',
-    labelLine2: 'CẤP ĐỘ',
-    icon: 'level-filter.337790ac.png',
+    line1Key: 'allLevelsLine1',
+    line2Key: 'allLevelsLine2',
+    icon: 'level-filter.337790ac.webp',
     dropdown: true,
     palette: {
       bg: 'bg-gradient-to-b from-[#fffef7] via-[#fffbeb] to-[#fef3c7]',
@@ -52,10 +74,11 @@ const NAV_ITEMS_LEFT: NavItemData[] = [
     },
   },
   {
+    id: 'placement',
     href: '/placement-test',
-    labelLine1: 'KIỂM TRA',
-    labelLine2: 'TRÌNH ĐỘ',
-    icon: 'map.30295c2a.png',
+    line1Key: 'placementLine1',
+    line2Key: 'placementLine2',
+    icon: 'map.30295c2a.webp',
     hideOnTablet: true,
     palette: {
       bg: 'bg-gradient-to-b from-[#fff1f2] via-[#ffe4e6] to-[#fecdd3]',
@@ -66,10 +89,11 @@ const NAV_ITEMS_LEFT: NavItemData[] = [
     },
   },
   {
+    id: 'notebook',
     href: '/notebook',
-    labelLine1: 'SỔ TAY',
-    icon: 'icon_target.87047c90.png',
-    badge: 'MỚI',
+    line1Key: 'notebookLine1',
+    icon: 'icon_target.87047c90.webp',
+    badgeKey: 'badgeNew',
     hideOnMobile: true,
     palette: {
       bg: 'bg-gradient-to-b from-[#f0fdf4] via-[#dcfce7] to-[#bbf7d0]',
@@ -83,24 +107,26 @@ const NAV_ITEMS_LEFT: NavItemData[] = [
 
 const NAV_ITEMS_RIGHT: NavItemData[] = [
   {
-    href: '#',
-    labelLine1: 'KÍCH HOẠT',
-    labelLine2: 'TÀI KHOẢN',
-    icon: 'icon_trophy.32089636.png',
-    notification: true,
+    id: 'vocab',
+    href: ROUTES.VOCAB,
+    line1Key: 'vocabLine1',
+    line2Key: 'vocabLine2',
+    icon: 'icon_bag.b6e8d7e3.webp',
+    hideOnMobile: true,
     palette: {
-      bg: 'bg-gradient-to-b from-[#f0f9ff] via-[#e0f2fe] to-[#bae6fd]',
-      border: 'border-t-white border-x-[#bae6fd]/80 border-b-[#0284c7]',
-      text: 'text-[#0369a1]',
-      shadow: 'shadow-[0_2px_6px_rgba(2,132,199,0.16)]',
-      activeBorder: 'ring-2 ring-sky-400',
+      bg: 'bg-gradient-to-b from-[#fffbf5] via-[#fef7ee] to-[#ffedd5]',
+      border: 'border-t-white border-x-[#fed7aa]/80 border-b-[#ea580c]',
+      text: 'text-[#9a3412]',
+      shadow: 'shadow-[0_2px_6px_rgba(234,88,12,0.16)]',
+      activeBorder: 'ring-2 ring-orange-400',
     },
   },
   {
-    href: '#',
-    labelLine1: 'THẦY CÔ',
-    labelLine2: 'PHỤ HUYNH',
-    icon: 'ic_free.7a24c735.png',
+    id: 'challenge',
+    href: ROUTES.CHALLENGES,
+    line1Key: 'challengeLine1',
+    line2Key: 'challengeLine2',
+    icon: 'ic-challenge.9b2229cb.png',
     hideOnTablet: true,
     palette: {
       bg: 'bg-gradient-to-b from-[#f5f3ff] via-[#ede9fe] to-[#ddd6fe]',
@@ -111,25 +137,45 @@ const NAV_ITEMS_RIGHT: NavItemData[] = [
     },
   },
   {
-    href: '#',
-    labelLine1: 'MỜI',
-    labelLine2: 'BẠN BÈ',
-    icon: 'icon_bag.b6e8d7e3.png',
-    hideOnMobile: true,
+    id: 'ranking',
+    href: ROUTES.RANKING,
+    line1Key: 'rankingLine1',
+    line2Key: 'rankingLine2',
+    icon: 'icon_trophy.32089636.png',
     palette: {
-      bg: 'bg-gradient-to-b from-[#fffbf5] via-[#fef7ee] to-[#ffedd5]',
-      border: 'border-t-white border-x-[#fed7aa]/80 border-b-[#ea580c]',
-      text: 'text-[#9a3412]',
-      shadow: 'shadow-[0_2px_6px_rgba(234,88,12,0.16)]',
-      activeBorder: 'ring-2 ring-orange-400',
+      bg: 'bg-gradient-to-b from-[#f0f9ff] via-[#e0f2fe] to-[#bae6fd]',
+      border: 'border-t-white border-x-[#bae6fd]/80 border-b-[#0284c7]',
+      text: 'text-[#0369a1]',
+      shadow: 'shadow-[0_2px_6px_rgba(2,132,199,0.16)]',
+      activeBorder: 'ring-2 ring-sky-400',
     },
   },
 ]
 
-const NavButton = ({ item, pathname }: { item: NavItemData; pathname: string }) => {
+const navButtonClasses = (item: NavItemData, isActive: boolean) =>
+  cn(
+    'group relative inline-flex shrink-0 cursor-pointer items-center justify-center select-none',
+    'h-8 sm:h-9 md:h-10 lg:h-10.5 xl:h-11',
+    'gap-1 sm:gap-1.5 md:gap-2',
+    'rounded-xl sm:rounded-full',
+    'px-2 sm:px-2.5 md:px-3 lg:px-3.5 xl:px-4',
+    'border-x border-t border-b-[2.5px] transition-all duration-200',
+    'hover:-translate-y-0.5 hover:shadow-md hover:brightness-[1.03] active:translate-y-[1px] active:border-b active:brightness-95',
+    item.palette.bg,
+    item.palette.border,
+    item.palette.shadow,
+    item.palette.text,
+    item.hideOnMobile && 'hidden sm:inline-flex',
+    item.hideOnTablet && 'hidden xl:inline-flex',
+    isActive && item.palette.activeBorder,
+  )
+
+const NavButtonInner = ({ item }: { item: NavItemData }) => {
   const { config, resolveAsset } = useSiteConfig()
-  const isActive = pathname === item.href
-  const isLinkable = item.href !== '#'
+  const t = useTranslations('BottomNav')
+  const line1 = t(item.line1Key)
+  const line2 = item.line2Key ? t(item.line2Key) : undefined
+  const badgeText = item.badgeKey ? t(item.badgeKey) : undefined
   const iconKey = BOTTOM_NAV_KEY_BY_ICON[item.icon]
   const fallbackIcon = `/clone-assets/media/${item.icon}`
   const iconSrc = iconKey
@@ -141,73 +187,35 @@ const NavButton = ({ item, pathname }: { item: NavItemData; pathname: string }) 
     : fallbackIcon
 
   return (
-    <Link
-      href={item.href}
-      onClick={(e) => {
-        if (!isLinkable) {
-          e.preventDefault()
-        }
-      }}
-      className={cn(
-        // Base structure & standardization
-        'group relative inline-flex shrink-0 cursor-pointer items-center justify-center select-none',
-        'h-8 sm:h-9 md:h-10 lg:h-10.5 xl:h-11',
-        'gap-1 sm:gap-1.5 md:gap-2',
-        'rounded-xl sm:rounded-full',
-        'px-2 sm:px-2.5 md:px-3 lg:px-3.5 xl:px-4',
-        'border-x border-t border-b-[2.5px] transition-all duration-200',
-        'hover:-translate-y-0.5 hover:shadow-md hover:brightness-[1.03] active:translate-y-[1px] active:border-b active:brightness-95',
-        item.palette.bg,
-        item.palette.border,
-        item.palette.shadow,
-        item.palette.text,
-        item.hideOnMobile && 'hidden sm:inline-flex',
-        item.hideOnTablet && 'hidden xl:inline-flex',
-        isActive && item.palette.activeBorder,
-        !isLinkable && 'opacity-95 hover:opacity-100',
-      )}
-    >
-      {/* Glossy top reflection highlight */}
+    <>
       <div className="pointer-events-none absolute inset-x-2 top-0.5 h-[35%] rounded-full bg-gradient-to-b from-white/60 to-transparent" />
 
-      {/* Standardized Icon Container */}
       <div className="relative flex h-4.5 w-4.5 shrink-0 items-center justify-center sm:h-5.5 sm:w-5.5 md:h-6 md:w-6 lg:h-7 lg:w-7">
         <img
           src={iconSrc}
-          alt={item.labelLine1}
+          alt=""
           className="relative z-10 h-full w-full object-contain drop-shadow-[0_1.5px_3px_rgba(0,0,0,0.12)] transition-transform duration-200 group-hover:scale-105"
           onError={(e) => {
             ;(e.target as HTMLImageElement).src =
-              'https://api.dicebear.com/7.x/shapes/svg?seed=' + item.labelLine1
+              'https://api.dicebear.com/7.x/shapes/svg?seed=' + item.id
           }}
         />
 
-        {/* Red Alert Notification Badge */}
-        {item.notification && (
-          <span className="absolute -top-1 -right-1 z-20 flex h-3 w-3 items-center justify-center rounded-full border border-white bg-rose-500 shadow-xs sm:h-3.5 sm:w-3.5">
-            <span className="text-[6.5px] leading-none font-black text-white sm:text-[7.5px]">
-              !
-            </span>
-          </span>
-        )}
-
-        {/* 'MỚI' Emerald Badge */}
-        {item.badge && (
+        {badgeText && (
           <span className="py-0.2 absolute -top-1 -right-2 z-20 rounded-full border border-white/80 bg-emerald-500 px-1 text-[6px] font-black tracking-wider text-white uppercase shadow-xs sm:-top-1.5 sm:-right-2.5 sm:text-[7px]">
-            {item.badge}
+            {badgeText}
           </span>
         )}
       </div>
 
-      {/* Strictly 1 or 2 Line Standardized Label with whitespace-nowrap */}
       <div className="flex items-center gap-0.5">
         <div className="flex flex-col justify-center text-left leading-[1.05] whitespace-nowrap">
           <span className="text-[7.5px] font-black tracking-wide whitespace-nowrap uppercase sm:text-[9px] md:text-[10px] lg:text-[10.5px]">
-            {item.labelLine1}
+            {line1}
           </span>
-          {item.labelLine2 && (
+          {line2 && (
             <span className="text-[7.5px] font-black tracking-wide whitespace-nowrap uppercase opacity-95 sm:text-[9px] md:text-[10px] lg:text-[10.5px]">
-              {item.labelLine2}
+              {line2}
             </span>
           )}
         </div>
@@ -215,24 +223,139 @@ const NavButton = ({ item, pathname }: { item: NavItemData; pathname: string }) 
           <ChevronDown className="h-2.5 w-2.5 shrink-0 opacity-70 transition-opacity group-hover:opacity-100 sm:h-3 sm:w-3" />
         )}
       </div>
+    </>
+  )
+}
+
+const NavButton = ({
+  item,
+  pathname,
+  planets,
+}: {
+  item: NavItemData
+  pathname: string
+  planets: Planet[]
+}) => {
+  const t = useTranslations('BottomNav')
+  const [open, setOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const isActive = pathname === item.href
+
+  useEffect(() => {
+    if (!open) return
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open])
+
+  if (item.dropdown) {
+    return (
+      <div ref={containerRef} className="relative shrink-0">
+        <button
+          type="button"
+          onClick={() => setOpen((prev) => !prev)}
+          aria-expanded={open}
+          aria-haspopup="menu"
+          aria-label={t('allLevelsAria')}
+          className={navButtonClasses(item, isActive || open)}
+        >
+          <NavButtonInner item={item} />
+        </button>
+
+        {open && (
+          <div
+            role="menu"
+            className="absolute bottom-full left-0 z-50 mb-3 w-60 rounded-2xl border-2 border-amber-200 bg-white/95 p-2 shadow-2xl backdrop-blur-md"
+          >
+            <p className="px-2.5 py-1 text-[10px] font-black tracking-wider text-amber-800 uppercase">
+              {t('choosePlanetTitle')}
+            </p>
+            <div className="mt-1 max-h-64 space-y-1 overflow-y-auto">
+              {planets.length > 0 ? (
+                planets.map((planet) => (
+                  <Link
+                    key={planet.slug}
+                    href={planet.href}
+                    role="menuitem"
+                    onClick={() => setOpen(false)}
+                    className="flex flex-col rounded-xl px-2.5 py-1.5 transition-colors hover:bg-amber-50"
+                  >
+                    <span className="font-heading text-xs font-black text-slate-900 uppercase">
+                      {planet.name}
+                    </span>
+                    {planet.description && (
+                      <span className="text-[11px] font-medium text-slate-500">
+                        {planet.description}
+                      </span>
+                    )}
+                  </Link>
+                ))
+              ) : (
+                <Link
+                  href={ROUTES.HOME}
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="block rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-amber-50"
+                >
+                  {t('exploreWorlds')}
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const accessibleLabel = item.line2Key ? `${t(item.line1Key)} ${t(item.line2Key)}` : t(item.line1Key)
+
+  return (
+    <Link
+      href={item.href}
+      aria-label={accessibleLabel}
+      className={navButtonClasses(item, isActive)}
+    >
+      <NavButtonInner item={item} />
     </Link>
   )
 }
 
-export function BottomNav() {
+export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
   const pathname = usePathname()
   const router = useRouter()
+  const t = useTranslations('BottomNav')
   const { config, resolveAsset } = useSiteConfig()
+  const [supportOpen, setSupportOpen] = useState(false)
   const chatIconSrc = resolveAsset(
     config.homeAssets.bottomNavIcons.chat,
     DEFAULT_SITE_CONFIG_CLIENT.homeAssets.bottomNavIcons.chat ?? '',
-    '/clone-assets/media/icon-chat.fa14d2f7.png',
+    '/clone-assets/media/icon-chat.fa14d2f7.webp',
   )
   const callIconSrc = resolveAsset(
     config.homeAssets.bottomNavIcons.call,
     DEFAULT_SITE_CONFIG_CLIENT.homeAssets.bottomNavIcons.call ?? '',
-    '/clone-assets/media/icon-call.c4ff351b.png',
+    '/clone-assets/media/icon-call.c4ff351b.webp',
   )
+  const mascotSrc = resolveAsset(
+    config.globalAssets.mascot,
+    DEFAULT_SITE_CONFIG_CLIENT.globalAssets.mascot ?? '',
+    '/clone-assets/mascot/mascot_standing_front.webp',
+  )
+  const brandBadge = config.siteInfo.brandBadge.trim() || 'LUYỆN THI ẢO'
+  const mascotAlt = brandBadge === 'LUYỆN THI ẢO' ? 'Luyện Thi Ảo Mascot' : `${brandBadge} Mascot`
+  const telHref = toTelHref(config.contact.hotline)
+  const zaloHref = safeExternalUrl(config.contact.zaloUrl)
 
   return (
     <div className="relative z-50 flex w-full justify-center px-2 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+8px))] select-none sm:px-4 sm:pb-3 md:pb-4">
@@ -258,13 +381,20 @@ export function BottomNav() {
           {/* Left Wing: 3 Action Buttons + Chat FAB (Aligned to Center Mascot) */}
           <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 md:gap-3 lg:gap-3.5 xl:gap-5 2xl:gap-6">
             {NAV_ITEMS_LEFT.map((item) => (
-              <NavButton key={item.labelLine1} item={item} pathname={pathname} />
+              <NavButton key={item.id} item={item} pathname={pathname} planets={planets} />
             ))}
 
             {/* Left Companion: Chat FAB */}
             <button
-              onClick={() => window.open('https://zalo.me', '_blank')}
-              aria-label="Chat hỗ trợ"
+              type="button"
+              onClick={() => {
+                if (zaloHref) {
+                  window.open(zaloHref, '_blank', 'noopener,noreferrer')
+                } else {
+                  setSupportOpen(true)
+                }
+              }}
+              aria-label={t('chatSupportAria')}
               className={cn(
                 'group/chat relative flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full sm:h-7.5 sm:w-7.5 md:h-8.5 md:w-8.5 lg:h-9 lg:w-9',
                 'border-x border-t border-b-[2px] border-[#d97706] border-amber-200/80 border-white/90',
@@ -298,16 +428,16 @@ export function BottomNav() {
 
                 {/* Baby Lion Mascot */}
                 <img
-                  src="/clone-assets/mascot/mascot_standing_front.png"
-                  alt="Luyện Thi Ảo Mascot"
+                  src={mascotSrc}
+                  alt={mascotAlt}
                   className="relative z-10 h-full w-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.2)]"
                   onError={(e) => {
                     ;(e.target as HTMLImageElement).src =
-                      '/clone-assets/media/ic-challenge.9b2229cb.png'
+                      '/clone-assets/media/ic-challenge.9b2229cb.webp'
                   }}
                 />
 
-                {/* 'LUYỆN THI ẢO' 3D Level Badge */}
+                {/* 3D Level Brand Badge */}
                 <div
                   className={cn(
                     'absolute -bottom-1.5 left-1/2 z-20 -translate-x-1/2 sm:-bottom-2 md:-bottom-2.5 lg:-bottom-3',
@@ -318,7 +448,7 @@ export function BottomNav() {
                     'shadow-[0_3px_10px_rgba(109,40,217,0.35)]',
                   )}
                 >
-                  LUYỆN THI ẢO
+                  {brandBadge}
                 </div>
               </div>
             </div>
@@ -327,31 +457,55 @@ export function BottomNav() {
           {/* Right Wing: Call FAB + 3 Action Buttons (Aligned to Center Mascot) */}
           <div className="flex items-center justify-start gap-1.5 sm:gap-2.5 md:gap-3 lg:gap-3.5 xl:gap-5 2xl:gap-6">
             {/* Right Companion: Call FAB */}
-            <a
-              href="tel:19001234"
-              aria-label="Hotline tư vấn"
-              className={cn(
-                'group/call relative flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full sm:h-7.5 sm:w-7.5 md:h-8.5 md:w-8.5 lg:h-9 lg:w-9',
-                'border-t border-b-[2px] border-[#0284c7] border-white/90 border-x-sky-200/80',
-                'bg-gradient-to-b from-[#f0f9ff] via-[#e0f2fe] to-[#bae6fd]',
-                'shadow-[0_3px_10px_rgba(2,132,199,0.22)]',
-                'transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:brightness-105 active:translate-y-[1px]',
-              )}
-            >
-              <div className="pointer-events-none absolute inset-x-1 top-0.5 h-[35%] rounded-full bg-gradient-to-b from-white/70 to-transparent" />
-              <img
-                src={callIconSrc}
-                alt="Call Hotline"
-                className="h-4 w-4 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.15)] transition-transform group-hover/call:scale-110 sm:h-4.5 sm:w-4.5 md:h-5 md:w-5 lg:h-5.5 lg:w-5.5"
-              />
-            </a>
+            {telHref ? (
+              <a
+                href={telHref}
+                aria-label={t('hotlineAria')}
+                title={`Hotline: ${config.contact.hotline}`}
+                className={cn(
+                  'group/call relative flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full sm:h-7.5 sm:w-7.5 md:h-8.5 md:w-8.5 lg:h-9 lg:w-9',
+                  'border-t border-b-[2px] border-[#0284c7] border-white/90 border-x-sky-200/80',
+                  'bg-gradient-to-b from-[#f0f9ff] via-[#e0f2fe] to-[#bae6fd]',
+                  'shadow-[0_3px_10px_rgba(2,132,199,0.22)]',
+                  'transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:brightness-105 active:translate-y-[1px]',
+                )}
+              >
+                <div className="pointer-events-none absolute inset-x-1 top-0.5 h-[35%] rounded-full bg-gradient-to-b from-white/70 to-transparent" />
+                <img
+                  src={callIconSrc}
+                  alt="Call Hotline"
+                  className="h-4 w-4 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.15)] transition-transform group-hover/call:scale-110 sm:h-4.5 sm:w-4.5 md:h-5 md:w-5 lg:h-5.5 lg:w-5.5"
+                />
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSupportOpen(true)}
+                aria-label={t('hotlineAria')}
+                className={cn(
+                  'group/call relative flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full sm:h-7.5 sm:w-7.5 md:h-8.5 md:w-8.5 lg:h-9 lg:w-9',
+                  'border-t border-b-[2px] border-[#0284c7] border-white/90 border-x-sky-200/80',
+                  'bg-gradient-to-b from-[#f0f9ff] via-[#e0f2fe] to-[#bae6fd]',
+                  'shadow-[0_3px_10px_rgba(2,132,199,0.22)]',
+                  'transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:brightness-105 active:translate-y-[1px]',
+                )}
+              >
+                <div className="pointer-events-none absolute inset-x-1 top-0.5 h-[35%] rounded-full bg-gradient-to-b from-white/70 to-transparent" />
+                <img
+                  src={callIconSrc}
+                  alt="Call Hotline"
+                  className="h-4 w-4 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.15)] transition-transform group-hover/call:scale-110 sm:h-4.5 sm:w-4.5 md:h-5 md:w-5 lg:h-5.5 lg:w-5.5"
+                />
+              </button>
+            )}
 
             {NAV_ITEMS_RIGHT.map((item) => (
-              <NavButton key={item.labelLine1} item={item} pathname={pathname} />
+              <NavButton key={item.id} item={item} pathname={pathname} planets={planets} />
             ))}
           </div>
         </div>
       </div>
+      <SupportInfoDialog open={supportOpen} onOpenChange={setSupportOpen} />
     </div>
   )
 }

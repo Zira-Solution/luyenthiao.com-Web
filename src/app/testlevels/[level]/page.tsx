@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation'
 
 import { LevelHeader, LevelMap } from '@/components/testlevels'
 import { getPlanets, getPublicExams } from '@/lib/api/public'
+import { fetchPublicSiteConfigSsr } from '@/lib/api/public-site-config'
+import { buildPageMetadata } from '@/lib/site-metadata'
 import levelData from '@/mocks/testlevels.json'
 
 type LevelKey = keyof typeof levelData
@@ -15,7 +17,7 @@ interface PageProps {
 }
 
 const DEFAULT_MAP_BG = '/clone-assets/exam/bg-map.73c46437.jpg'
-const DEFAULT_MOBILE_BG = '/clone-assets/exam/bg-back-m.1d28391b.png'
+const DEFAULT_MOBILE_BG = '/clone-assets/exam/bg-back-m.1d28391b.webp'
 
 async function resolveLevelData(level: string) {
   const [planetsRes, examsRes] = await Promise.all([getPlanets(), getPublicExams(level)])
@@ -46,30 +48,31 @@ async function resolveLevelData(level: string) {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { level } = await params
-  const resolved = await resolveLevelData(level)
+  const [resolved, siteConfig] = await Promise.all([
+    resolveLevelData(level),
+    fetchPublicSiteConfigSsr(),
+  ])
 
   if (!resolved) {
-    return {
+    return buildPageMetadata(siteConfig, {
       title: 'Không tìm thấy cấp độ',
       description: 'Cấp độ học không tồn tại.',
-      keywords: ['tieng anh', 'luyen thi', 'luyenthiao', 'movers'],
-      alternates: { canonical: `/testlevels/${level}` },
-      openGraph: {
-        title: 'Không tìm thấy cấp độ',
-        description: 'Cấp độ học không tồn tại.',
-      },
-    }
+      keywords: ['tieng anh', 'luyen thi', '{siteName}'],
+      canonical: `/testlevels/${level}`,
+    })
   }
 
   const { mapData } = resolved
-  return {
+  const pageMeta = buildPageMetadata(siteConfig, {
     title: `${mapData.name} - Luyện thi`,
-    description: `Chọn thử thách cho bộ đề ${mapData.name}`,
-    keywords: ['tieng anh', 'luyen thi', 'luyenthiao', level, mapData.name.toLowerCase()],
-    alternates: { canonical: `/testlevels/${level}` },
+    description: `Chọn thử thách cho bộ đề ${mapData.name} tại {siteName}`,
+    keywords: ['tieng anh', 'luyen thi', level, mapData.name.toLowerCase(), '{siteName}'],
+    canonical: `/testlevels/${level}`,
+  })
+  return {
+    ...pageMeta,
     openGraph: {
-      title: `${mapData.name} - Luyện thi`,
-      description: `Chọn thử thách cho bộ đề ${mapData.name}`,
+      ...pageMeta.openGraph,
       images: [
         {
           url: mapData.mapBackground,
@@ -89,10 +92,15 @@ export default async function TestLevelsPage({ params }: PageProps): Promise<Rea
   if (!resolved) notFound()
 
   const { mapData, exams } = resolved
+  const speakingExamId = exams?.find((e) => e.skills.includes('speaking'))?.id
 
   return (
     <main className="bg-page-bg relative min-h-screen w-full overflow-x-hidden">
-      <LevelHeader levelName={mapData.name} examIds={exams?.map((e) => e.id)} />
+      <LevelHeader
+        levelName={mapData.name}
+        examIds={exams?.map((e) => e.id)}
+        speakingExamId={speakingExamId}
+      />
       {exams && exams.length === 0 && (
         <div className="fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-amber-300/60 bg-slate-900/85 px-4 py-2.5 text-xs font-bold text-white shadow-xl backdrop-blur">
           <span>Hành tinh này chưa có đề chính thức —</span>
@@ -104,7 +112,7 @@ export default async function TestLevelsPage({ params }: PageProps): Promise<Rea
           </Link>
         </div>
       )}
-      <LevelMap level={mapData} exams={exams} />
+      <LevelMap level={mapData} exams={exams} levelSlug={level} />
     </main>
   )
 }

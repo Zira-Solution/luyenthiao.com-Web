@@ -8,6 +8,7 @@ import { useSiteConfig } from '@/providers/site-config-provider'
 interface SpeakingIntroProps {
   name: string
   onStart: () => void
+  onBack?: () => void
 }
 
 /** Một dòng hướng dẫn chung với icon (asset) thật. */
@@ -42,7 +43,7 @@ function GuidelineRow({
 }
 
 /** Màn hướng dẫn chung trước khi bắt đầu ghi âm (copy + asset thật của Luyện Thi Ảo). */
-export function SpeakingIntro({ name, onStart }: SpeakingIntroProps): React.ReactElement {
+export function SpeakingIntro({ name, onStart, onBack }: SpeakingIntroProps): React.ReactElement {
   const { config, resolveAsset } = useSiteConfig()
   const sa = config.speakingAssets
   const da = DEFAULT_SITE_CONFIG_CLIENT.speakingAssets
@@ -52,12 +53,12 @@ export function SpeakingIntro({ name, onStart }: SpeakingIntroProps): React.Reac
   const soundSrc = resolveAsset(sa.soundIcon, da.soundIcon ?? '')
   const mixSrc = resolveAsset(sa.mixIcon, da.mixIcon ?? '')
   const bookSrc = resolveAsset(sa.bookIcon, da.bookIcon ?? '')
-  const uncheckedSrc = resolveAsset(sa.uncheckedIcon, da.uncheckedIcon ?? '')
   const nextStepSrc = resolveAsset(sa.nextStepButton, da.nextStepButton ?? '')
   const diamondSrc = resolveAsset(
     config.globalAssets.diamondIcon,
     DEFAULT_SITE_CONFIG_CLIENT.globalAssets.diamondIcon ?? '',
   )
+  const aiBrandName = config.siteInfo.aiBrandName.trim() || 'Luyện Thi Ảo AI'
 
   return (
     <div className="bg-page-bg relative flex min-h-[100dvh] w-full flex-col items-center overflow-y-auto px-4 py-6">
@@ -72,7 +73,12 @@ export function SpeakingIntro({ name, onStart }: SpeakingIntroProps): React.Reac
 
       {/* Header: TRỞ VỀ + timer + kim cương */}
       <header className="relative z-10 flex w-full max-w-4xl items-center justify-between">
-        <button type="button" className="flex cursor-pointer items-center gap-1">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Thoát"
+          className="flex cursor-pointer items-center gap-1"
+        >
           <Image
             src={exitSrc}
             alt=""
@@ -114,12 +120,7 @@ export function SpeakingIntro({ name, onStart }: SpeakingIntroProps): React.Reac
             strong="BẬT ÂM THANH"
             text="khi làm bài"
           />
-          <GuidelineRow
-            src={mixSrc}
-            alt="Tai nghe"
-            strong="Kiểm tra TAI NGHE"
-            text="THU ÂM"
-          />
+          <GuidelineRow src={mixSrc} alt="Tai nghe" strong="Kiểm tra TAI NGHE" text="THU ÂM" />
           <GuidelineRow
             src={bookSrc}
             alt="Hoàn thành tất cả"
@@ -128,19 +129,14 @@ export function SpeakingIntro({ name, onStart }: SpeakingIntroProps): React.Reac
           />
         </ul>
 
-        {/* Yêu cầu chấm bài */}
-        <div className="mt-5 flex items-center justify-center gap-3 rounded-2xl border-2 border-amber-300 bg-white px-5 py-3 shadow-sm">
-          <Image
-            src={uncheckedSrc}
-            alt=""
-            width={24}
-            height={24}
-            unoptimized
-            className="h-6 w-6"
-          />
-          <span className="text-base font-semibold text-slate-700">
-            Yêu cầu Luyện Thi Ảo AI chấm bài
-          </span>
+        {/* Ghi chú chấm bài */}
+        <div className="mt-5 rounded-2xl border-2 border-amber-300 bg-white px-5 py-3 text-center shadow-sm">
+          <p className="text-sm font-semibold text-slate-700">
+            Bài nói sẽ được gửi lên hệ thống để giáo viên chấm điểm sau khi nộp bài.
+          </p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Gợi ý từ {aiBrandName} sẽ hỗ trợ kèm trên trang chấm bài khi hệ thống bật AI.
+          </p>
         </div>
 
         <div className="mt-8 flex flex-col items-center">

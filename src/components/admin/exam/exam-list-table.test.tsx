@@ -192,4 +192,25 @@ describe('ExamListTable', () => {
       expect(empty.container.innerHTML).not.toContain(marker)
     }
   })
+
+  it('shows inline import notice instead of calling window.alert when importing exams', async () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    const valid = makeExam('imp-1', 'Đề nhập từ file')
+    mocks.createMutateAsync.mockResolvedValueOnce({ ...valid, id: 'imp-server' })
+
+    const { container } = render(<ExamListTable />)
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    const file = {
+      name: 'exams.json',
+      text: async () => JSON.stringify([valid]),
+    } as unknown as File
+
+    fireEvent.change(input, { target: { files: [file] } })
+
+    await waitFor(() => {
+      expect(screen.getByText(/Nhập xong: 1 đề đã lưu lên máy chủ, 0 đề sai định dạng bỏ qua\./)).toBeInTheDocument()
+    })
+    expect(alertSpy).not.toHaveBeenCalled()
+    alertSpy.mockRestore()
+  })
 })

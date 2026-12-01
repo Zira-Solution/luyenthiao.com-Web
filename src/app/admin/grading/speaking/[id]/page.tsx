@@ -4,13 +4,13 @@ import type { ReactElement } from 'react'
 import { SpeakingGradingView } from '@/components/admin'
 
 export const metadata: Metadata = {
-  title: 'Chấm bài Speaking | Luyenthiao CMS',
+  title: 'Chấm bài Speaking',
   description: 'Nghe audio ghi âm và chấm điểm từng phần thi Speaking của học viên.',
-  keywords: ['admin', 'speaking grading', 'Luyenthiao CMS'],
+  keywords: ['admin', 'speaking grading'],
   alternates: { canonical: '/admin/grading' },
   robots: { index: false, follow: false },
   openGraph: {
-    title: 'Chấm bài Speaking | Luyenthiao CMS',
+    title: 'Chấm bài Speaking',
     description: 'Màn hình chấm điểm bài thi Speaking.',
   },
 }

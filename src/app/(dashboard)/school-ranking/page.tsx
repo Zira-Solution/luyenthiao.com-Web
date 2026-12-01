@@ -4,18 +4,15 @@ import { SchoolRankingView } from '@/components/ranking'
 import { ROUTES } from '@/constants'
 import { getSchoolRanking } from '@/lib/api/public'
 import { parseRankingQuery } from '@/lib/ranking-params'
+import { fetchPageSiteMetadata } from '@/lib/site-metadata'
 
-export const metadata: Metadata = {
-  title: 'Xếp hạng trường',
-  description: 'So sánh thành tích luyện thi tiếng Anh giữa các trường.',
-  keywords: ['xếp hạng trường', 'thi đua', 'luyện thi tiếng Anh'],
-  alternates: { canonical: ROUTES.SCHOOL_RANKING },
-  openGraph: {
-    title: 'Xếp hạng trường | luyenthiao.com',
+export function generateMetadata(): Promise<Metadata> {
+  return fetchPageSiteMetadata({
+    title: 'Xếp hạng trường',
     description: 'So sánh thành tích luyện thi tiếng Anh giữa các trường.',
-    url: ROUTES.SCHOOL_RANKING,
-    type: 'website',
-  },
+    keywords: ['xếp hạng trường', 'thi đua', 'luyện thi tiếng Anh'],
+    canonical: ROUTES.SCHOOL_RANKING,
+  })
 }
 
 interface PageProps {

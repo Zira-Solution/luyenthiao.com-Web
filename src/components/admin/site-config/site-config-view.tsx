@@ -1,18 +1,22 @@
 'use client'
 
-import { Loader2, RotateCcw, Save } from 'lucide-react'
+import { Download, Loader2, RotateCcw, Save } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
+import { BrandSeoPanel, ContactPanel } from './brand-contact-panels'
 import { DEFAULT_SITE_CONFIG_CLIENT } from './site-config-defaults'
 
 import { MediaPickerField } from '@/components/admin/media'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import { useAdminSiteConfig, useSaveAdminSiteConfig } from '@/hooks/admin'
+import { mergeSiteConfig } from '@/lib/site-config'
 import { cn } from '@/lib/utils'
 import type { AdminSiteConfig } from '@/schemas/admin-site-config'
 
 type SectionTab =
+  | 'brandSeo'
+  | 'contact'
   | 'homeAssets'
   | 'globalAssets'
   | 'authAssets'
@@ -26,6 +30,8 @@ type SectionTab =
   | 'json'
 
 const TABS: { id: SectionTab; label: string }[] = [
+  { id: 'brandSeo', label: 'Thương hiệu & SEO' },
+  { id: 'contact', label: 'Liên hệ & Hỗ trợ' },
   { id: 'homeAssets', label: 'Trang chủ' },
   { id: 'globalAssets', label: 'Toàn hệ thống' },
   { id: 'authAssets', label: 'Đăng nhập' },
@@ -39,36 +45,14 @@ const TABS: { id: SectionTab; label: string }[] = [
   { id: 'json', label: 'JSON tổng hợp' },
 ]
 
-function mergeWithDefaults(remote?: AdminSiteConfig): AdminSiteConfig {
-  const def = DEFAULT_SITE_CONFIG_CLIENT
-  if (!remote) return def
-  return {
-    mapAssets: { ...def.mapAssets, ...remote.mapAssets },
-    mapTexts: { ...def.mapTexts, ...remote.mapTexts },
-    languages: remote.languages.length > 0 ? remote.languages : def.languages,
-    defaultLanguage: remote.defaultLanguage ?? def.defaultLanguage,
-    globalAssets: { ...def.globalAssets, ...remote.globalAssets },
-    authAssets: { ...def.authAssets, ...remote.authAssets },
-    homeAssets: {
-      background: remote.homeAssets?.background || def.homeAssets.background,
-      topbarIcons: { ...def.homeAssets.topbarIcons, ...remote.homeAssets?.topbarIcons },
-      bottomNavIcons: { ...def.homeAssets.bottomNavIcons, ...remote.homeAssets?.bottomNavIcons },
-    },
-    speakingAssets: { ...def.speakingAssets, ...remote.speakingAssets },
-    writingAssets: { ...def.writingAssets, ...remote.writingAssets },
-    challengeAssets: { ...def.challengeAssets, ...remote.challengeAssets },
-    checkpointAssets: { ...def.checkpointAssets, ...remote.checkpointAssets },
-  }
-}
-
 export function SiteConfigView(): ReactElement {
   const { data, isLoading, error } = useAdminSiteConfig()
-  const [tab, setTab] = useState<SectionTab>('homeAssets')
+  const [tab, setTab] = useState<SectionTab>('brandSeo')
 
   return (
     <SiteConfigEditor
       key={data ? 'loaded' : 'empty'}
-      initialConfig={mergeWithDefaults(data)}
+      initialConfig={mergeSiteConfig(data)}
       isLoading={isLoading}
       error={error}
       tab={tab}
@@ -97,6 +81,14 @@ function SiteConfigEditor({
   const [notice, setNotice] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
+  const updateDraft = (updater: (prev: AdminSiteConfig) => AdminSiteConfig) => {
+    setDraft((prev) => {
+      const next = updater(prev)
+      setJsonText(JSON.stringify(next, null, 2))
+      return next
+    })
+  }
+
   const updateFlatMap = (
     key:
       | 'mapAssets'
@@ -109,28 +101,52 @@ function SiteConfigEditor({
     field: string,
     val: string,
   ) => {
-    setDraft((prev) => {
-      const next = { ...prev, [key]: { ...prev[key], [field]: val } }
-      setJsonText(JSON.stringify(next, null, 2))
-      return next
-    })
+    updateDraft((prev) => ({ ...prev, [key]: { ...prev[key], [field]: val } }))
   }
 
   const handleResetSection = () => {
     if (tab === 'json') {
       setDraft(DEFAULT_SITE_CONFIG_CLIENT)
       setJsonText(JSON.stringify(DEFAULT_SITE_CONFIG_CLIENT, null, 2))
+      setNotice('Đã đặt lại toàn bộ cấu hình về mặc định (chưa lưu máy chủ).')
       return
     }
-    setDraft((prev) => {
+    if (tab === 'brandSeo') {
+      updateDraft((prev) => ({
+        ...prev,
+        siteInfo: DEFAULT_SITE_CONFIG_CLIENT.siteInfo,
+        seo: {
+          ...DEFAULT_SITE_CONFIG_CLIENT.seo,
+          keywords: [...DEFAULT_SITE_CONFIG_CLIENT.seo.keywords],
+        },
+        globalAssets: {
+          ...prev.globalAssets,
+          logo: DEFAULT_SITE_CONFIG_CLIENT.globalAssets.logo ?? '',
+          favicon: DEFAULT_SITE_CONFIG_CLIENT.globalAssets.favicon ?? '',
+          mascot: DEFAULT_SITE_CONFIG_CLIENT.globalAssets.mascot ?? '',
+        },
+      }))
+      setNotice('Đã đặt lại mục Thương hiệu & SEO về mặc định (chưa lưu máy chủ).')
+      return
+    }
+    updateDraft((prev) => {
       const next = { ...prev, [tab]: DEFAULT_SITE_CONFIG_CLIENT[tab] }
       if (tab === 'languages') {
         next.defaultLanguage = DEFAULT_SITE_CONFIG_CLIENT.defaultLanguage
       }
-      setJsonText(JSON.stringify(next, null, 2))
       return next
     })
     setNotice('Đã đặt lại phần đang chọn về mặc định (chưa lưu máy chủ).')
+  }
+
+  const handleDownloadJson = () => {
+    const blob = new Blob([jsonText], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'site-config.json'
+    link.click()
+    URL.revokeObjectURL(url)
   }
 
   const handleSave = async () => {
@@ -139,7 +155,7 @@ function SiteConfigEditor({
     let payload = draft
     if (tab === 'json') {
       try {
-        payload = JSON.parse(jsonText) as AdminSiteConfig
+        payload = mergeSiteConfig(JSON.parse(jsonText) as Partial<AdminSiteConfig>)
         setDraft(payload)
       } catch {
         setErrorMsg('JSON tổng hợp chưa hợp lệ — vui lòng kiểm tra cú pháp trước khi lưu.')
@@ -148,7 +164,7 @@ function SiteConfigEditor({
     }
     try {
       await saveMutation.mutateAsync(payload)
-      setNotice('Đã lưu cấu hình trang chủ lên máy chủ.')
+      setNotice('Đã lưu cấu hình hệ thống lên máy chủ.')
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Không lưu được cấu hình.')
     }
@@ -168,8 +184,8 @@ function SiteConfigEditor({
   return (
     <>
       <AdminPageHeader
-        title="Cấu hình Trang chủ & Tài nguyên"
-        description="Điều chỉnh 11 nhóm hình ảnh, icon, ngôn ngữ và nhãn giao diện đồng bộ qua /api/site-config."
+        title="Cấu hình Hệ thống, SEO & Tài nguyên"
+        description="Quản lý thương hiệu, logo, favicon, SEO, thông tin liên hệ và các nhóm tài nguyên đồng bộ qua /api/site-config."
         breadcrumbs={[{ label: 'Trang chủ', href: ROUTES.HOME }, { label: 'Cấu hình trang chủ' }]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -241,6 +257,10 @@ function SiteConfigEditor({
           </div>
         ) : (
           <div className="p-5">
+            {tab === 'brandSeo' && <BrandSeoPanel draft={draft} onUpdate={updateDraft} />}
+
+            {tab === 'contact' && <ContactPanel draft={draft} onUpdate={updateDraft} />}
+
             {flatAssetSection && (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {Object.entries(draft[flatAssetSection]).map(([field, val]) => (
@@ -264,7 +284,7 @@ function SiteConfigEditor({
                     kind="image"
                     value={draft.homeAssets.background}
                     onChange={(v) =>
-                      setDraft((prev) => ({
+                      updateDraft((prev) => ({
                         ...prev,
                         homeAssets: { ...prev.homeAssets, background: v ?? '' },
                       }))
@@ -287,7 +307,7 @@ function SiteConfigEditor({
                           kind="image"
                           value={val}
                           onChange={(v) =>
-                            setDraft((prev) => ({
+                            updateDraft((prev) => ({
                               ...prev,
                               homeAssets: {
                                 ...prev.homeAssets,
@@ -316,7 +336,7 @@ function SiteConfigEditor({
                           kind="image"
                           value={val}
                           onChange={(v) =>
-                            setDraft((prev) => ({
+                            updateDraft((prev) => ({
                               ...prev,
                               homeAssets: {
                                 ...prev.homeAssets,
@@ -348,7 +368,7 @@ function SiteConfigEditor({
                       value={pair.vi}
                       aria-label={`${key} tiếng Việt`}
                       onChange={(e) =>
-                        setDraft((prev) => ({
+                        updateDraft((prev) => ({
                           ...prev,
                           mapTexts: {
                             ...prev.mapTexts,
@@ -364,7 +384,7 @@ function SiteConfigEditor({
                       value={pair.en}
                       aria-label={`${key} tiếng Anh`}
                       onChange={(e) =>
-                        setDraft((prev) => ({
+                        updateDraft((prev) => ({
                           ...prev,
                           mapTexts: {
                             ...prev.mapTexts,
@@ -393,7 +413,7 @@ function SiteConfigEditor({
                     id="default-lang-select"
                     value={draft.defaultLanguage}
                     onChange={(e) =>
-                      setDraft((prev) => ({
+                      updateDraft((prev) => ({
                         ...prev,
                         defaultLanguage: e.target.value === 'en' ? 'en' : 'vi',
                       }))
@@ -419,7 +439,7 @@ function SiteConfigEditor({
                           type="text"
                           value={lang.label}
                           onChange={(e) =>
-                            setDraft((prev) => ({
+                            updateDraft((prev) => ({
                               ...prev,
                               languages: prev.languages.map((l, i) =>
                                 i === idx ? { ...l, label: e.target.value } : l,
@@ -435,7 +455,7 @@ function SiteConfigEditor({
                           kind="image"
                           value={lang.flagImage ?? ''}
                           onChange={(v) =>
-                            setDraft((prev) => ({
+                            updateDraft((prev) => ({
                               ...prev,
                               languages: prev.languages.map((l, i) =>
                                 i === idx ? { ...l, flagImage: v ?? '' } : l,
@@ -452,9 +472,19 @@ function SiteConfigEditor({
 
             {tab === 'json' && (
               <div>
-                <p className="mb-2 text-xs text-slate-500">
-                  Chỉnh sửa trực tiếp JSON cấu hình đầy đủ 11 section.
-                </p>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="text-xs text-slate-500">
+                    Chỉnh sửa trực tiếp JSON cấu hình đầy đủ hoặc tải về để sao lưu.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleDownloadJson}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <Download className="size-3.5" aria-hidden="true" />
+                    Tải JSON
+                  </button>
+                </div>
                 <textarea
                   rows={18}
                   value={jsonText}

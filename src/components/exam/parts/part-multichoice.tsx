@@ -74,8 +74,10 @@ function ImageChoiceLayout({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {q.details.map((d) => {
+                const resolvedCorrectLabel =
+                  review?.getGrade(q.id)?.correctAnswers[0] ?? q.correctLabel
                 const isSelected = userVal === d.label
-                const isCorrect = d.label === q.correctLabel
+                const isCorrect = d.label === resolvedCorrectLabel
                 const chosenWrong = isSelected && !isCorrect
                 return (
                   <button
@@ -119,7 +121,13 @@ function ImageChoiceLayout({
                       >
                         {d.label}
                       </span>
-                      {review && <ChoiceBadge detail={d} correctLabel={q.correctLabel} userVal={userVal} />}
+                      {review && (
+                        <ChoiceBadge
+                          detail={d}
+                          correctLabel={resolvedCorrectLabel}
+                          userVal={userVal}
+                        />
+                      )}
                     </span>
                   </button>
                 )
@@ -197,8 +205,10 @@ function TextConversationLayout({
               <div className="flex flex-col gap-2 pl-8 border-l-2 border-slate-200/50">
                 <span className="text-slate-500 text-[10px] font-black uppercase tracking-wider mb-1">Paul:</span>
                 {q.details.map((d) => {
+                  const resolvedCorrectLabel =
+                    review?.getGrade(q.id)?.correctAnswers[0] ?? q.correctLabel
                   const isSelected = userVal === d.label
-                  const isCorrect = d.label === q.correctLabel
+                  const isCorrect = d.label === resolvedCorrectLabel
                   const chosenWrong = isSelected && !isCorrect
                   return (
                     <button
@@ -223,7 +233,11 @@ function TextConversationLayout({
                       <span className="font-extrabold text-xs">{d.label}.</span>
                       <span className="text-xs">{d.text}</span>
                       {review && (
-                        <ChoiceBadge detail={d} correctLabel={q.correctLabel} userVal={userVal} />
+                        <ChoiceBadge
+                          detail={d}
+                          correctLabel={resolvedCorrectLabel}
+                          userVal={userVal}
+                        />
                       )}
                     </button>
                   )

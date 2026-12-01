@@ -20,6 +20,11 @@ export function useClaimTask() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: claimTask,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.tasks() }),
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.tasks() }),
+        queryClient.invalidateQueries({ queryKey: ['me', 'rank'] }),
+      ])
+    },
   })
 }

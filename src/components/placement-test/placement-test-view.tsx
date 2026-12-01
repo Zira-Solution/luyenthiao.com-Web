@@ -10,58 +10,151 @@ import {
   HelpCircle,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useState, useEffect, useRef } from 'react'
+import { useCallback, useState, useEffect, useRef } from 'react'
 
-import { LEVEL_TESTS, MOCK_QUESTIONS, type Question } from './placement-test-data'
+import { LEVEL_TESTS, MOCK_QUESTIONS } from './placement-test-data'
 import { playBeep } from './placement-test-sound'
 
-import { useDemoExam } from '@/hooks/use-student-exams'
+import { useDemoExam, usePublicExams } from '@/hooks/use-student-exams'
+import {
+  checkPlacementAnswer,
+  fetchPlacementQuestions,
+  submitExamAttempt,
+} from '@/lib/api/student-exams'
 import { cn } from '@/lib/utils'
+import type { PlacementCheckResult } from '@/schemas/student-exam'
+import { useAuthStore } from '@/store/auth-store'
+
+interface QuizQuestionItem {
+  id: string
+  text: string
+  options: string[]
+  source: 'api' | 'mock'
+  mockCorrect?: number
+  mockExplanation?: string
+}
+
+function generatePlacementAttemptId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `placement_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+}
 
 export function PlacementTestView(): React.ReactElement {
   const router = useRouter()
+  const authStatus = useAuthStore((s) => s.status)
+  const user = useAuthStore((s) => s.user)
   const { data: demoExam } = useDemoExam(true)
+  const { data: publicExams = [] } = usePublicExams()
 
   const [gameState, setGameState] = useState<'lobby' | 'quiz' | 'result'>('lobby')
   const [selectedLevel, setSelectedLevel] = useState<(typeof LEVEL_TESTS)[0] | null>(null)
+  const [loadingLevelId, setLoadingLevelId] = useState<string | null>(null)
 
   // Quiz states
-  const [questions, setQuestions] = useState<Question[]>([])
+  const [questions, setQuestions] = useState<QuizQuestionItem[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null)
-  const [isAnswerSubmitted, setIsAnswerSubmitted] = useState(false)
+  const [checkedResult, setCheckedResult] = useState<PlacementCheckResult | null>(null)
+  const [isChecking, setIsChecking] = useState(false)
+  const [checkError, setCheckError] = useState<string | null>(null)
   const [score, setScore] = useState(0)
 
-  // Timer states
+  // Timer & idempotency states
   const [timeLeft, setTimeLeft] = useState(0)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
+  const attemptClientIdRef = useRef<string>(generatePlacementAttemptId())
+  const hasSavedAttemptRef = useRef(false)
 
-  const currentQuestion = questions[currentIndex] || {
-    id: 0,
+  const currentQuestion: QuizQuestionItem = questions[currentIndex] || {
+    id: '0',
     text: '',
     options: [],
-    correct: 0,
-    explanation: '',
+    source: 'mock',
+    mockCorrect: 0,
+    mockExplanation: '',
   }
+  const isAnswerSubmitted = checkedResult !== null
 
-  // Handle level select
-  const startTest = (level: (typeof LEVEL_TESTS)[0]) => {
+  // Handle level select: load from DB first, fallback to MOCK_QUESTIONS when empty/offline
+  const startTest = async (level: (typeof LEVEL_TESTS)[0]) => {
+    if (loadingLevelId) return
     playBeep('click')
+    setLoadingLevelId(level.id)
+
+    let nextQuestions: QuizQuestionItem[] = []
+    try {
+      const apiQuestions = await fetchPlacementQuestions(level.id)
+      if (apiQuestions.length > 0) {
+        nextQuestions = apiQuestions.map((q) => ({
+          id: q.id,
+          text: q.text,
+          options: q.options,
+          source: 'api',
+        }))
+      }
+    } catch {
+      // Fall back to curated local questions if placement API is unavailable
+    } finally {
+      setLoadingLevelId(null)
+    }
+
+    if (nextQuestions.length === 0) {
+      nextQuestions = (MOCK_QUESTIONS[level.id] || []).map((q) => ({
+        id: String(q.id),
+        text: q.text,
+        options: q.options,
+        source: 'mock',
+        mockCorrect: q.correct,
+        mockExplanation: q.explanation,
+      }))
+    }
+
+    attemptClientIdRef.current = generatePlacementAttemptId()
+    hasSavedAttemptRef.current = false
     setSelectedLevel(level)
-    setQuestions(MOCK_QUESTIONS[level.id] || [])
+    setQuestions(nextQuestions)
     setCurrentIndex(0)
     setSelectedAnswer(null)
-    setIsAnswerSubmitted(false)
+    setCheckedResult(null)
+    setCheckError(null)
     setScore(0)
     setTimeLeft(level.timeLimit)
     setGameState('quiz')
   }
 
-  const submitTest = () => {
+  const submitTest = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current)
     playBeep('victory')
     setGameState('result')
-  }
+
+    if (
+      authStatus === 'authenticated' &&
+      selectedLevel &&
+      questions.length > 0 &&
+      !hasSavedAttemptRef.current
+    ) {
+      hasSavedAttemptRef.current = true
+      const totalQuestions = questions.length
+      const pctScore = Math.round((score / totalQuestions) * 100)
+      const timeSpentSec = Math.max(1, selectedLevel.timeLimit - timeLeft)
+      const source = questions[0]?.source ?? 'mock'
+      void submitExamAttempt({
+        levelSlug: selectedLevel.id,
+        examTitle: `Kiểm tra trình độ · ${selectedLevel.name}`,
+        clientAttemptId: attemptClientIdRef.current,
+        score: pctScore,
+        total: 100,
+        correctCount: score,
+        totalQuestions,
+        timeSpentSec,
+        data: { kind: 'placement', source, levelSlug: selectedLevel.id },
+      }).catch(() => {
+        /* ignore history sync failures so the student can still view results */
+      })
+    }
+  }, [authStatus, selectedLevel, questions, score, timeLeft])
 
   // Timer Effect
   useEffect(() => {
@@ -70,42 +163,66 @@ export function PlacementTestView(): React.ReactElement {
         setTimeLeft((prev) => prev - 1)
       }, 1000)
     } else if (timeLeft === 0 && gameState === 'quiz') {
-      setTimeout(() => submitTest(), 0)
+      const id = setTimeout(() => submitTest(), 0)
+      return () => clearTimeout(id)
     }
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current)
     }
-  }, [timeLeft, gameState])
+  }, [timeLeft, gameState, submitTest])
 
   // Answer Select
   const handleSelectAnswer = (idx: number) => {
-    if (isAnswerSubmitted) return
+    if (isAnswerSubmitted || isChecking) return
     playBeep('click')
+    setCheckError(null)
     setSelectedAnswer(idx)
   }
 
   // Submit current answer
-  const handleSubmitAnswer = () => {
-    if (selectedAnswer === null || isAnswerSubmitted) return
+  const handleSubmitAnswer = async () => {
+    if (selectedAnswer === null || isAnswerSubmitted || isChecking) return
+    setCheckError(null)
 
-    const isCorrect = selectedAnswer === currentQuestion.correct
-    if (isCorrect) {
+    let result: PlacementCheckResult
+    if (currentQuestion.source === 'api') {
+      setIsChecking(true)
+      try {
+        result = await checkPlacementAnswer(currentQuestion.id, selectedAnswer)
+      } catch (err) {
+        setCheckError(
+          err instanceof Error ? err.message : 'Không thể kiểm tra câu trả lời. Vui lòng thử lại.',
+        )
+        return
+      } finally {
+        setIsChecking(false)
+      }
+    } else {
+      result = {
+        correct: selectedAnswer === currentQuestion.mockCorrect,
+        correctIndex: currentQuestion.mockCorrect ?? -1,
+        explanation: currentQuestion.mockExplanation ?? '',
+      }
+    }
+
+    if (result.correct) {
       playBeep('correct')
       setScore((prev) => prev + 1)
     } else {
       playBeep('incorrect')
     }
 
-    setIsAnswerSubmitted(true)
+    setCheckedResult(result)
   }
 
   // Next question or view result
   const handleNext = () => {
     playBeep('click')
+    setCheckError(null)
     if (currentIndex < questions.length - 1) {
       setCurrentIndex((prev) => prev + 1)
       setSelectedAnswer(null)
-      setIsAnswerSubmitted(false)
+      setCheckedResult(null)
     } else {
       submitTest()
     }
@@ -143,7 +260,9 @@ export function PlacementTestView(): React.ReactElement {
         <div className="bg-topbar-blue-bg/80 text-shadow-game-title flex items-center gap-2 rounded-2xl border-2 border-blue-500/30 px-4 py-1.5">
           <Star className="text-yellow-450 fill-yellow-450 text-shadow-game-title h-5 w-5 animate-pulse" />
           <span className="text-shadow-game-title text-xs font-black text-white md:text-sm">
-            Trial Account
+            {authStatus === 'authenticated' && user
+              ? user.fullName || user.username || 'Học viên'
+              : 'Khách trải nghiệm'}
           </span>
         </div>
       </div>
@@ -177,37 +296,45 @@ export function PlacementTestView(): React.ReactElement {
           </div>
 
           <div className="text-shadow-game-title grid w-full max-w-4xl grid-cols-1 gap-6 md:grid-cols-2">
-            {LEVEL_TESTS.map((test) => (
-              <div
-                key={test.id}
-                onClick={() => startTest(test)}
-                className="bg-ranking-table-bg hover:bg-placement-hover-bg border-ranking-table-border group text-shadow-game-title flex transform cursor-pointer gap-4 rounded-3xl border-3 p-6 shadow-[0_8px_16px_rgba(0,0,0,0.4)] transition-all duration-300 hover:-translate-y-1 hover:border-yellow-400 hover:shadow-[0_12px_24px_rgba(234,179,8,0.2)]"
-              >
-                <div className="text-shadow-game-title flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-blue-500/20 bg-gradient-to-b from-slate-800 to-slate-900 text-3xl transition-transform group-hover:scale-110">
-                  {test.icon}
-                </div>
-                <div className="text-shadow-game-title flex flex-col justify-between">
-                  <div>
-                    <h3 className="group-hover:text-yellow-350 text-shadow-game-title text-base font-black tracking-wide text-white uppercase transition-colors md:text-lg">
-                      {test.name}
-                    </h3>
-                    <p className="text-shadow-game-title mt-1 text-xs leading-relaxed font-semibold text-blue-300">
-                      {test.desc}
-                    </p>
+            {LEVEL_TESTS.map((test) => {
+              const officialCount = publicExams.filter((e) => e.levelSlug === test.id).length
+              return (
+                <div
+                  key={test.id}
+                  onClick={() => void startTest(test)}
+                  className="bg-ranking-table-bg hover:bg-placement-hover-bg border-ranking-table-border group text-shadow-game-title flex transform cursor-pointer gap-4 rounded-3xl border-3 p-6 shadow-[0_8px_16px_rgba(0,0,0,0.4)] transition-all duration-300 hover:-translate-y-1 hover:border-yellow-400 hover:shadow-[0_12px_24px_rgba(234,179,8,0.2)]"
+                >
+                  <div className="text-shadow-game-title flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-blue-500/20 bg-gradient-to-b from-slate-800 to-slate-900 text-3xl transition-transform group-hover:scale-110">
+                    {test.icon}
                   </div>
-                  <div className="text-shadow-game-title mt-3 flex items-center gap-4 text-[10px] font-black tracking-widest text-white/50 uppercase transition-colors group-hover:text-white/80">
-                    <span className="text-shadow-game-title flex items-center gap-1">
-                      <Clock className="text-shadow-game-title h-3.5 w-3.5 text-blue-400" />{' '}
-                      {test.timeLimit}s
-                    </span>
-                    <span className="text-shadow-game-title flex items-center gap-1">
-                      <HelpCircle className="text-shadow-game-title h-3.5 w-3.5 text-orange-400" />{' '}
-                      {test.questionsCount} câu hỏi
-                    </span>
+                  <div className="text-shadow-game-title flex flex-col justify-between">
+                    <div>
+                      <h3 className="group-hover:text-yellow-350 text-shadow-game-title text-base font-black tracking-wide text-white uppercase transition-colors md:text-lg">
+                        {test.name}
+                      </h3>
+                      <p className="text-shadow-game-title mt-1 text-xs leading-relaxed font-semibold text-blue-300">
+                        {loadingLevelId === test.id ? 'Đang tải câu hỏi...' : test.desc}
+                      </p>
+                    </div>
+                    <div className="text-shadow-game-title mt-3 flex flex-wrap items-center gap-4 text-[10px] font-black tracking-widest text-white/50 uppercase transition-colors group-hover:text-white/80">
+                      <span className="text-shadow-game-title flex items-center gap-1">
+                        <Clock className="text-shadow-game-title h-3.5 w-3.5 text-blue-400" />{' '}
+                        {test.timeLimit}s
+                      </span>
+                      <span className="text-shadow-game-title flex items-center gap-1">
+                        <HelpCircle className="text-shadow-game-title h-3.5 w-3.5 text-orange-400" />{' '}
+                        {test.questionsCount} câu hỏi
+                      </span>
+                      {officialCount > 0 && (
+                        <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 text-emerald-300">
+                          {officialCount} đề chính thức
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}
@@ -251,7 +378,7 @@ export function PlacementTestView(): React.ReactElement {
             <div className="text-shadow-game-title flex flex-col gap-4">
               {currentQuestion.options.map((opt, idx) => {
                 const isSelected = selectedAnswer === idx
-                const isCorrectAns = currentQuestion.correct === idx
+                const isCorrectAns = checkedResult?.correctIndex === idx
 
                 let btnStyles =
                   'bg-game-input-focus-shadow hover:bg-game-input-hover-bg border-ranking-table-border text-white'
@@ -305,24 +432,33 @@ export function PlacementTestView(): React.ReactElement {
             </div>
 
             {/* Answer Explanation (Appears after submission) */}
-            {isAnswerSubmitted && (
+            {isAnswerSubmitted && checkedResult?.explanation && (
               <div className="animate-in fade-in slide-in-from-top-2 text-shadow-game-title mt-6 rounded-2xl border border-blue-400/20 bg-blue-500/10 p-4 text-xs leading-relaxed text-blue-200 md:text-sm">
                 <span className="text-yellow-450 text-shadow-game-title mb-1 block font-black uppercase">
                   💡 Hướng dẫn đáp án:
                 </span>
-                {currentQuestion.explanation}
+                {checkedResult.explanation}
               </div>
+            )}
+
+            {checkError && (
+              <p
+                role="alert"
+                className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-xs font-bold text-rose-200"
+              >
+                {checkError}
+              </p>
             )}
 
             {/* Submit / Next Button */}
             <div className="text-shadow-game-title mt-8 flex justify-end">
               {!isAnswerSubmitted ? (
                 <button
-                  onClick={handleSubmitAnswer}
-                  disabled={selectedAnswer === null}
+                  onClick={() => void handleSubmitAnswer()}
+                  disabled={selectedAnswer === null || isChecking}
                   className="text-shadow-game-title flex cursor-pointer items-center gap-2 rounded-2xl border-2 border-green-800 bg-gradient-to-b from-green-400 to-green-600 px-6 py-3 text-xs font-black tracking-widest text-white uppercase shadow-md transition-all hover:scale-105 active:scale-95 disabled:opacity-50 md:text-sm"
                 >
-                  <span>Kiểm tra</span>
+                  <span>{isChecking ? 'Đang kiểm tra...' : 'Kiểm tra'}</span>
                   <CheckCircle className="text-shadow-game-title h-4 w-4" />
                 </button>
               ) : (
@@ -365,8 +501,8 @@ export function PlacementTestView(): React.ReactElement {
               <span className="text-yellow-350 text-shadow-game-title my-0.5 text-5xl font-black drop-shadow-md">
                 {score}/{questions.length}
               </span>
-              <span className="text-shadow-game-title text-xs font-extrabold text-green-400 uppercase">
-                +{score * 20} Coins
+              <span className="text-shadow-game-title text-xs font-extrabold text-emerald-400 uppercase">
+                {questions.length > 0 ? Math.round((score / questions.length) * 100) : 0}% chính xác
               </span>
             </div>
 
@@ -392,11 +528,53 @@ export function PlacementTestView(): React.ReactElement {
 
             {/* Action buttons */}
             <div className="text-shadow-game-title flex w-full flex-col gap-3">
+              {(() => {
+                const firstExam = publicExams.find((e) => e.levelSlug === selectedLevel.id)
+                if (!firstExam) return null
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playBeep('click')
+                      router.push(`/check-point/${firstExam.id}`)
+                    }}
+                    className="w-full cursor-pointer rounded-2xl border-2 border-emerald-700 bg-gradient-to-b from-emerald-400 to-emerald-600 py-3 text-xs font-black tracking-widest text-white uppercase shadow-md transition-all hover:scale-105 active:scale-95 md:text-sm"
+                  >
+                    Làm đề chính thức: {firstExam.name}
+                  </button>
+                )
+              })()}
+
               <button
-                onClick={() => startTest(selectedLevel)}
+                type="button"
+                onClick={() => {
+                  playBeep('click')
+                  router.push(`/testlevels/${selectedLevel.id}`)
+                }}
                 className="from-topbar-orange-bg to-placement-btn-to border-topbar-orange-hover text-shadow-game-title w-full cursor-pointer rounded-2xl border-2 bg-gradient-to-b py-3 text-xs font-black tracking-widest text-white uppercase shadow-md transition-all hover:scale-105 active:scale-95 md:text-sm"
               >
-                Làm lại bài thi
+                Vào bản đồ {selectedLevel.name}
+              </button>
+
+              {demoExam && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playBeep('click')
+                    router.push('/check-point/demo')
+                  }}
+                  className="w-full cursor-pointer rounded-2xl border-2 border-amber-500/60 bg-amber-400/20 py-2.5 text-xs font-black tracking-widest text-amber-200 uppercase transition-all hover:bg-amber-400/30 md:text-sm"
+                >
+                  Thử Đề Demo: {demoExam.name}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void startTest(selectedLevel)}
+                className="text-shadow-game-title w-full cursor-pointer rounded-2xl border-2 border-blue-800 bg-gradient-to-b from-blue-400 to-blue-600 py-3 text-xs font-black tracking-widest text-white uppercase shadow-md transition-all hover:scale-105 active:scale-95 md:text-sm"
+              >
+                Làm lại bài kiểm tra
               </button>
 
               <button

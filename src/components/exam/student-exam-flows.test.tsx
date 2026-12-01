@@ -3,14 +3,18 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { ExamPlayer } from './exam-player'
 import { ExamResultView } from './exam-result-view'
 import { PartWrite } from './parts'
 
 import { LevelMap } from '@/components/testlevels'
+import { computeManualMaxScore } from '@/lib/student-exam'
 import { useAuthStore } from '@/store/auth-store'
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
+  submitMutateAsync: vi.fn(),
+  checkPartMutateAsync: vi.fn(),
   attempt: {
     id: 'att-1',
     examId: 'exam-99',
@@ -54,6 +58,8 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/hooks/use-student-exams', () => ({
   useExamAttempt: () => ({ data: mocks.attempt, isLoading: false, error: null }),
+  useSubmitExamAttempt: () => ({ mutateAsync: mocks.submitMutateAsync, isPending: false }),
+  useCheckExamPart: () => ({ mutateAsync: mocks.checkPartMutateAsync, isPending: false }),
 }))
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -89,6 +95,7 @@ describe('Sub-project A student exam components', () => {
           },
         ]}
       />,
+      { wrapper },
     )
 
     const link = screen.getByRole('link', { name: /Đề Flyers Thật 1/ })
@@ -148,5 +155,217 @@ describe('Sub-project A student exam components', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Xem đáp án/ }))
     expect(mocks.push).toHaveBeenCalledWith('/check-point/exam-99?attemptId=att-1&review=true')
+  })
+
+  it('computeManualMaxScore defaults speak parts to 10 and write parts to 5', () => {
+    const score = computeManualMaxScore({
+      id: 'ex-subj',
+      name: 'Subjective Test',
+      levelSlug: 'flyers',
+      levelName: 'FLYERS',
+      structures: [
+        {
+          id: 's1',
+          name: 'Skills',
+          minutes: 20,
+          parts: [
+            { id: 'w1', kind: 'write', title: 'Write', questions: [] },
+            { id: 'sp1', kind: 'speak', title: 'Speak 1', questions: [] },
+            { id: 'sp2', kind: 'speak', title: 'Speak 2', maxScore: 8, questions: [] },
+          ],
+        },
+      ],
+    })
+    expect(score).toBe(23)
+  })
+
+  it('ExamResultView omits objective fraction on pure subjective attempts (totalQuestions = 0)', () => {
+    const prev = mocks.attempt
+    mocks.attempt = {
+      ...prev,
+      score: 4,
+      total: 15,
+      correctCount: 0,
+      totalQuestions: 0,
+    }
+    useAuthStore.setState({
+      status: 'authenticated',
+      accessToken: 'tok',
+      user: { id: 9, role: 'USER', username: 'minhan', fullName: 'Minh An' } as never,
+    })
+
+    render(<ExamResultView />, { wrapper })
+    expect(screen.queryByText(/câu trắc nghiệm đúng/)).toBeNull()
+    mocks.attempt = prev
+  })
+
+  it('ExamResultView computes per-structure shields via gradeExam when exam.data is present', () => {
+    const prev = mocks.attempt
+    mocks.attempt = {
+      ...prev,
+      score: 3,
+      total: 4,
+      correctCount: 3,
+      totalQuestions: 4,
+      writingSubmissions: [],
+      speakingSubmissions: [],
+      data: {
+        answers: {
+          'p-l': { ql1: 'A', ql2: 'WRONG' },
+          'p-rw': { qr1: 'YES', qr2: 'YES' },
+        },
+      },
+      exam: {
+        id: 'exam-99',
+        name: 'Movers Real',
+        levelSlug: 'movers',
+        data: {
+          structures: [
+            {
+              id: 's-l',
+              name: 'Listening',
+              minutes: 15,
+              parts: [
+                {
+                  id: 'p-l',
+                  kind: 'multichoice',
+                  title: 'Part 1',
+                  questions: [
+                    {
+                      id: 'ql1',
+                      correctLabel: 'A',
+                      options: [{ label: 'A', content: 'A' }],
+                      details: [],
+                    },
+                    {
+                      id: 'ql2',
+                      correctLabel: 'A',
+                      options: [{ label: 'A', content: 'A' }],
+                      details: [],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 's-rw',
+              name: 'Reading & Writing',
+              minutes: 20,
+              parts: [
+                {
+                  id: 'p-rw',
+                  kind: 'multichoice',
+                  title: 'Part 2',
+                  questions: [
+                    {
+                      id: 'qr1',
+                      correctLabel: 'YES',
+                      options: [{ label: 'YES', content: 'YES' }],
+                      details: [],
+                    },
+                    {
+                      id: 'qr2',
+                      correctLabel: 'YES',
+                      options: [{ label: 'YES', content: 'YES' }],
+                      details: [],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    } as never
+    useAuthStore.setState({
+      status: 'authenticated',
+      accessToken: 'tok',
+      user: { id: 9, role: 'USER', username: 'minhan', fullName: 'Minh An' } as never,
+    })
+
+    render(<ExamResultView />, { wrapper })
+    expect(screen.getByTestId('rw-shields')).toHaveAttribute('data-shields', '5')
+    expect(screen.getByTestId('listening-shields')).toHaveAttribute('data-shields', '3')
+    mocks.attempt = prev
+  })
+
+  it('practiceMode trên ExamPlayer kiểm tra đáp án từng phần qua API và cho làm lại mà không nộp bài sớm', async () => {
+    mocks.submitMutateAsync.mockReset()
+    mocks.checkPartMutateAsync.mockReset()
+    mocks.checkPartMutateAsync.mockResolvedValue({
+      byKey: {
+        q1: { status: 'wrong', correctAnswers: ['A'] },
+      },
+      partScore: { correct: 0, total: 1 },
+    })
+
+    const strippedExam = {
+      id: 'exam-live-1',
+      name: 'Flyers Practice',
+      levelSlug: 'flyers',
+      levelName: 'Flyers',
+      structures: [
+        {
+          id: 's1',
+          name: 'Reading & Writing',
+          minutes: 20,
+          parts: [
+            {
+              id: 'p1',
+              kind: 'multichoice' as const,
+              title: 'Choose the best reply',
+              questions: [
+                {
+                  id: 'q1',
+                  title: 'Hello!',
+                  isExample: false,
+                  correctLabel: null,
+                  options: [],
+                  details: [
+                    {
+                      id: 'd1',
+                      label: 'A',
+                      text: 'Hi there!',
+                      answer: null,
+                      correctAnswers: [],
+                      options: [],
+                    },
+                    {
+                      id: 'd2',
+                      label: 'B',
+                      text: 'Yesterday',
+                      answer: null,
+                      correctAnswers: [],
+                      options: [],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+
+    render(<ExamPlayer exam={strippedExam} mode="exam" practiceMode onExit={vi.fn()} />, { wrapper })
+
+    fireEvent.click(screen.getByRole('button', { name: /B\.\s*Yesterday/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Kiểm tra đáp án/i }))
+
+    expect(await screen.findByText('0/1 đúng')).toBeInTheDocument()
+    expect(mocks.checkPartMutateAsync).toHaveBeenCalledWith({
+      examId: 'exam-live-1',
+      partId: 'p1',
+      answers: { q1: 'B' },
+      isDemo: false,
+    })
+    expect(mocks.submitMutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /A\.\s*Hi there!/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /A\.\s*Hi there!/i })).toHaveClass('border-emerald-500')
+    expect(screen.getByRole('button', { name: /B\.\s*Yesterday/i })).toHaveClass('border-rose-500')
+
+    fireEvent.click(screen.getByRole('button', { name: /Làm lại phần này/i }))
+    expect(screen.queryByText('0/1 đúng')).toBeNull()
+    expect(screen.getByRole('button', { name: /A\.\s*Hi there!/i })).not.toBeDisabled()
   })
 })

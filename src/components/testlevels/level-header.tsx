@@ -3,18 +3,24 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import type { ReactElement } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
-import { DEMO_SPEAKING_TEST_PATH } from '@/constants'
+import { ROUTES } from '@/constants'
 import { useSiteConfig } from '@/providers/site-config-provider'
 
 interface LevelHeaderProps {
   levelName: string
   examIds?: string[]
+  speakingExamId?: string
 }
 
-export function LevelHeader({ levelName, examIds }: LevelHeaderProps): ReactElement {
+export function LevelHeader({ levelName, examIds, speakingExamId }: LevelHeaderProps): ReactElement {
+  const t = useTranslations('Level')
+  const speakingHref = speakingExamId
+    ? `/speaking/${encodeURIComponent(speakingExamId)}`
+    : ROUTES.SPEAKING
   const router = useRouter()
   const { config, resolveAsset, mapText } = useSiteConfig()
   const backText = mapText('back')
@@ -105,7 +111,7 @@ export function LevelHeader({ levelName, examIds }: LevelHeaderProps): ReactElem
         <div className="relative aspect-[632/140] w-full">
           <Image
             src={titleRibbonSrc}
-            alt="Tiêu đề"
+            alt={t('titleRibbonAlt')}
             fill
             priority
             unoptimized
@@ -121,7 +127,7 @@ export function LevelHeader({ levelName, examIds }: LevelHeaderProps): ReactElem
         {/* Video Speaking Button (Positioned absolute below ribbon) */}
         <div className="absolute bottom-0 left-1/2 z-10 w-[70%] -translate-x-1/2 translate-y-[65%] sm:translate-y-[70%]">
           <Link
-            href={DEMO_SPEAKING_TEST_PATH}
+            href={speakingHref}
             className="relative block aspect-[456/126] w-full transition-transform hover:scale-105 active:scale-95"
           >
             <Image
@@ -166,7 +172,7 @@ export function LevelHeader({ levelName, examIds }: LevelHeaderProps): ReactElem
         <button
           type="button"
           onClick={handleRandom}
-          aria-label="Chọn đề ngẫu nhiên"
+          aria-label={t('randomAria')}
           className="relative aspect-[186/112] w-[55%] max-w-[169px] cursor-pointer transition-transform hover:scale-105 active:scale-95 sm:hidden"
         >
           <Image

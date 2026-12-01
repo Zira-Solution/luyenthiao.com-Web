@@ -40,7 +40,8 @@ export function computeManualMaxScore(exam: Exam): number {
   for (const s of exam.structures) {
     for (const p of s.parts) {
       if (p.kind !== 'write' && p.kind !== 'speak') continue
-      total += typeof p.maxScore === 'number' && p.maxScore > 0 ? p.maxScore : 5
+      const fallback = p.kind === 'speak' ? 10 : 5
+      total += typeof p.maxScore === 'number' && p.maxScore > 0 ? p.maxScore : fallback
     }
   }
   return total
@@ -48,7 +49,8 @@ export function computeManualMaxScore(exam: Exam): number {
 
 function objectivePartCount(part: ExamPart): number {
   if (part.kind === 'write' || part.kind === 'speak') {
-    return typeof part.maxScore === 'number' && part.maxScore > 0 ? part.maxScore : 5
+    const fallback = part.kind === 'speak' ? 10 : 5
+    return typeof part.maxScore === 'number' && part.maxScore > 0 ? part.maxScore : fallback
   }
   let count = 0
   for (const q of part.questions) {

@@ -99,4 +99,32 @@ describe('NotebookView', () => {
       screen.getByText('Sổ tay trống. Từ bạn tra trong lúc làm bài sẽ xuất hiện ở đây.'),
     ).toBeTruthy()
   })
+
+  it('filters words by memorized status and saves updated notes inline', () => {
+    const first = words[0]
+    const second = words[1]
+    if (!first || !second) throw new Error('expected at least 2 words in fixture')
+    query.data = [
+      { ...first, memorized: true, notes: 'Ghi chu cu' },
+      { ...second, memorized: false, notes: null },
+    ]
+    render(<NotebookView />)
+
+    fireEvent.change(screen.getByLabelText('Lọc trạng thái thuộc từ'), {
+      target: { value: 'memorized' },
+    })
+    expect(screen.getAllByText(first.word).length).toBeGreaterThan(0)
+    expect(screen.queryByText(second.word)).toBeNull()
+
+    expect(screen.getByText('Ghi chu cu')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: `Sửa ghi chú ${first.word}` }))
+    fireEvent.change(screen.getByLabelText(`Ghi chú ${first.word}`), {
+      target: { value: 'Ghi chu moi' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: `Lưu ghi chú ${first.word}` }))
+    expect(update).toHaveBeenCalledWith(
+      { id: first.id, patch: { notes: 'Ghi chu moi' } },
+      expect.anything(),
+    )
+  })
 })

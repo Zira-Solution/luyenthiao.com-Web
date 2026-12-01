@@ -13,7 +13,8 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { GameButton } from '@/components/ui/game-button'
@@ -23,13 +24,6 @@ import { hardNavigate } from '@/lib/navigation'
 import { safeRedirectPath } from '@/lib/safe-redirect'
 import { z } from '@/lib/zod'
 import { useAuthStore } from '@/store/auth-store'
-
-const loginSchema = z.object({
-  username: z.string().min(1, 'Vui lòng nhập số điện thoại hoặc tên đăng nhập'),
-  password: z.string().min(1, 'Vui lòng nhập mật khẩu'),
-})
-
-type LoginFormValues = z.infer<typeof loginSchema>
 
 /**
  * LoginForm
@@ -42,6 +36,17 @@ type LoginFormValues = z.infer<typeof loginSchema>
  * - Preserves 100% of authentication handling, state management, and validation
  */
 export function LoginForm(): React.ReactElement {
+  const t = useTranslations('Auth.Login')
+  const loginSchema = useMemo(
+    () =>
+      z.object({
+        username: z.string().min(1, t('usernameRequired')),
+        password: z.string().min(1, t('passwordRequired')),
+      }),
+    [t],
+  )
+  type LoginFormValues = z.infer<typeof loginSchema>
+
   const login = useLogin()
   const searchParams = useSearchParams()
   const resetSuccess = searchParams.get('resetSuccess') === '1'
@@ -68,7 +73,7 @@ export function LoginForm(): React.ReactElement {
     login.error instanceof ApiError
       ? login.error.message
       : login.error
-        ? 'Đã có lỗi xảy ra, vui lòng thử lại.'
+        ? t('genericError')
         : null
 
   return (
@@ -76,10 +81,10 @@ export function LoginForm(): React.ReactElement {
       {/* 1. Panel Heading */}
       <div className="mb-4 flex flex-col items-center text-center sm:mb-6">
         <h2 className="font-heading text-2xl font-black tracking-tight text-[#6534B5] sm:text-3xl">
-          Đăng nhập
+          {t('heading')}
         </h2>
         <p className="mt-0.5 text-xs font-semibold text-slate-500 sm:mt-1 sm:text-sm">
-          Chào mừng bạn đến với thế giới diệu kỳ!
+          {t('subtitle')}
         </p>
       </div>
 
@@ -87,7 +92,7 @@ export function LoginForm(): React.ReactElement {
       {resetSuccess && !errorMessage && (
         <div className="mb-3.5 flex items-center gap-2 rounded-2xl border border-emerald-300 bg-emerald-50/95 p-2.5 text-xs font-bold text-emerald-800 shadow-xs sm:mb-4 sm:p-3 sm:text-sm">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-          <span>Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại.</span>
+          <span>{t('resetSuccess')}</span>
         </div>
       )}
 
@@ -107,7 +112,7 @@ export function LoginForm(): React.ReactElement {
             <User className="h-4.5 w-4.5 shrink-0 text-sky-600 transition-colors sm:h-5 sm:w-5" />
             <input
               type="text"
-              placeholder="Số điện thoại hoặc tên đăng nhập"
+              placeholder={t('usernamePlaceholder')}
               className="ml-2.5 w-full bg-transparent text-xs font-bold text-slate-800 placeholder:font-medium placeholder:text-slate-400 focus:outline-none sm:ml-3 sm:text-sm"
               {...register('username')}
             />
@@ -126,7 +131,7 @@ export function LoginForm(): React.ReactElement {
             <Lock className="h-4.5 w-4.5 shrink-0 text-sky-600 transition-colors sm:h-5 sm:w-5" />
             <input
               type={showPassword ? 'text' : 'password'}
-              placeholder="Mật khẩu"
+              placeholder={t('passwordPlaceholder')}
               className="ml-2.5 w-full bg-transparent text-xs font-bold text-slate-800 placeholder:font-medium placeholder:text-slate-400 focus:outline-none sm:ml-3 sm:text-sm"
               {...register('password')}
             />
@@ -134,7 +139,7 @@ export function LoginForm(): React.ReactElement {
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               className="ml-2 shrink-0 cursor-pointer p-1 text-slate-400 transition-colors hover:text-sky-600 focus:outline-none"
-              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              aria-label={showPassword ? t('hidePassword') : t('showPassword')}
             >
               {showPassword ? (
                 <EyeOff className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
@@ -157,7 +162,7 @@ export function LoginForm(): React.ReactElement {
             href="/forgot-password"
             className="text-xs font-bold text-sky-700 transition-colors hover:text-sky-900 hover:underline sm:text-sm"
           >
-            Quên mật khẩu?
+            {t('forgotPassword')}
           </Link>
         </div>
 
@@ -167,11 +172,11 @@ export function LoginForm(): React.ReactElement {
             {login.isPending ? (
               <span className="flex items-center justify-center gap-2">
                 <Loader2 className="h-5 w-5 animate-spin" />
-                <span>Đang đăng nhập...</span>
+                <span>{t('signingIn')}</span>
               </span>
             ) : (
               <span className="flex items-center justify-center gap-1.5">
-                <span>Đăng nhập</span>
+                <span>{t('submit')}</span>
                 <ChevronRight className="h-5 w-5 stroke-[3] text-white/95" />
               </span>
             )}
@@ -185,7 +190,7 @@ export function LoginForm(): React.ReactElement {
           <div className="w-full border-t border-slate-200"></div>
         </div>
         <span className="relative bg-white/90 px-3 text-[10px] font-bold tracking-wider text-slate-400 uppercase sm:text-xs">
-          Hoặc đăng nhập bằng
+          {t('orWith')}
         </span>
       </div>
 
@@ -220,21 +225,21 @@ export function LoginForm(): React.ReactElement {
           />
         </svg>
         <span className="text-xs font-bold tracking-wide text-slate-700 sm:text-sm">
-          Đăng nhập với Google
+          {t('googleButton')}
         </span>
         <span className="shrink-0 rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] leading-none font-bold text-slate-700">
-          Sắp có
+          {t('comingSoon')}
         </span>
       </button>
 
       {/* 7. Footer Registration Link */}
       <div className="mt-3.5 flex items-center justify-center text-xs font-medium text-slate-600 sm:mt-5 sm:text-sm">
-        <span>Chưa có tài khoản?</span>
+        <span>{t('noAccount')}</span>
         <Link
           href="/signup"
           className="ml-1.5 font-black text-sky-700 underline transition-colors hover:text-sky-900"
         >
-          Đăng ký ngay
+          {t('registerNow')}
         </Link>
       </div>
     </div>

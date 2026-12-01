@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   AlertCircle,
+  Building2,
   ChevronRight,
   Eye,
   EyeOff,
@@ -14,32 +15,23 @@ import {
   UserCheck,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { GameButton } from '@/components/ui/game-button'
 import { useRegister } from '@/hooks'
 import { ApiError } from '@/lib/api-client'
+import { hardNavigate } from '@/lib/navigation'
+import { safeRedirectPath } from '@/lib/safe-redirect'
 import { z } from '@/lib/zod'
+import type { PublicSchool } from '@/schemas/ranking'
+import { useAuthStore } from '@/store/auth-store'
 
-const signupSchema = z
-  .object({
-    username: z
-      .string()
-      .min(3, 'Tên đăng nhập tối thiểu 3 ký tự')
-      .max(50, 'Tên đăng nhập tối đa 50 ký tự'),
-    fullName: z.string().min(1, 'Vui lòng nhập họ tên').max(150, 'Họ tên tối đa 150 ký tự'),
-    email: z.string().email('Email không hợp lệ'),
-    password: z.string().min(8, 'Mật khẩu tối thiểu 8 ký tự').max(72, 'Mật khẩu tối đa 72 ký tự'),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Mật khẩu nhập lại không khớp',
-    path: ['confirmPassword'],
-  })
-
-type SignupFormValues = z.infer<typeof signupSchema>
+interface SignupFormProps {
+  schools?: PublicSchool[]
+}
 
 /**
  * SignupForm
@@ -51,11 +43,38 @@ type SignupFormValues = z.infer<typeof signupSchema>
  * - Unified Google / Facebook secondary buttons
  * - Seamless responsive behavior across all viewports
  */
-export function SignupForm(): React.ReactElement {
+export function SignupForm({ schools = [] }: SignupFormProps): React.ReactElement {
+  const t = useTranslations('Auth.Signup')
+  const signupSchema = useMemo(
+    () =>
+      z
+        .object({
+          username: z.string().min(3, t('usernameMin')).max(50, t('usernameMax')),
+          fullName: z.string().min(1, t('fullNameRequired')).max(150, t('fullNameMax')),
+          email: z.string().email(t('invalidEmail')),
+          password: z.string().min(8, t('passwordMin')).max(72, t('passwordMax')),
+          confirmPassword: z.string(),
+          schoolId: z.string().optional(),
+        })
+        .refine((data) => data.password === data.confirmPassword, {
+          message: t('passwordMismatch'),
+          path: ['confirmPassword'],
+        }),
+    [t],
+  )
+  type SignupFormValues = z.infer<typeof signupSchema>
+
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectTo = safeRedirectPath(searchParams.get('redirect'))
+  const status = useAuthStore((state) => state.status)
   const registerUser = useRegister()
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+
+  useEffect(() => {
+    if (status === 'authenticated') hardNavigate(redirectTo)
+  }, [status, redirectTo])
 
   const {
     register,
@@ -64,14 +83,16 @@ export function SignupForm(): React.ReactElement {
   } = useForm<SignupFormValues>({ resolver: zodResolver(signupSchema) })
 
   const onSubmit = (values: SignupFormValues): void => {
+    const parsedSchoolId = values.schoolId ? Number.parseInt(values.schoolId, 10) : undefined
     registerUser.mutate(
       {
         username: values.username,
         password: values.password,
         fullName: values.fullName,
         email: values.email,
+        ...(parsedSchoolId && Number.isFinite(parsedSchoolId) ? { schoolId: parsedSchoolId } : {}),
       },
-      { onSuccess: () => router.push('/') },
+      { onSuccess: () => router.push(redirectTo) },
     )
   }
 
@@ -79,7 +100,7 @@ export function SignupForm(): React.ReactElement {
     registerUser.error instanceof ApiError
       ? registerUser.error.message
       : registerUser.error
-        ? 'Đã có lỗi xảy ra, vui lòng thử lại.'
+        ? t('genericError')
         : null
 
   return (
@@ -87,10 +108,10 @@ export function SignupForm(): React.ReactElement {
       {/* 1. Panel Heading */}
       <div className="mb-3.5 flex flex-col items-center text-center sm:mb-4.5">
         <h2 className="font-heading text-2xl font-black tracking-tight text-[#6534B5] sm:text-3xl">
-          Đăng ký tài khoản
+          {t('heading')}
         </h2>
         <p className="mt-0.5 text-xs font-semibold text-slate-500 sm:mt-1 sm:text-sm">
-          Cùng khám phá vương quốc học tập diệu kỳ!
+          {t('subtitle')}
         </p>
       </div>
 
@@ -110,7 +131,7 @@ export function SignupForm(): React.ReactElement {
             <User className="h-4 w-4 shrink-0 text-sky-600 transition-colors sm:h-4.5 sm:w-4.5" />
             <input
               type="text"
-              placeholder="Tên đăng nhập (tối thiểu 3 ký tự)"
+              placeholder={t('usernamePlaceholder')}
               className="ml-2.5 w-full bg-transparent text-xs font-bold text-slate-800 placeholder:font-medium placeholder:text-slate-400 focus:outline-none sm:ml-3 sm:text-sm"
               {...register('username')}
             />
@@ -129,7 +150,7 @@ export function SignupForm(): React.ReactElement {
             <UserCheck className="h-4 w-4 shrink-0 text-sky-600 transition-colors sm:h-4.5 sm:w-4.5" />
             <input
               type="text"
-              placeholder="Họ và tên của bạn"
+              placeholder={t('fullNamePlaceholder')}
               className="ml-2.5 w-full bg-transparent text-xs font-bold text-slate-800 placeholder:font-medium placeholder:text-slate-400 focus:outline-none sm:ml-3 sm:text-sm"
               {...register('fullName')}
             />
@@ -148,7 +169,7 @@ export function SignupForm(): React.ReactElement {
             <Mail className="h-4 w-4 shrink-0 text-sky-600 transition-colors sm:h-4.5 sm:w-4.5" />
             <input
               type="email"
-              placeholder="Địa chỉ email"
+              placeholder={t('emailPlaceholder')}
               className="ml-2.5 w-full bg-transparent text-xs font-bold text-slate-800 placeholder:font-medium placeholder:text-slate-400 focus:outline-none sm:ml-3 sm:text-sm"
               {...register('email')}
             />
@@ -167,7 +188,7 @@ export function SignupForm(): React.ReactElement {
             <Lock className="h-4 w-4 shrink-0 text-sky-600 transition-colors sm:h-4.5 sm:w-4.5" />
             <input
               type={showPassword ? 'text' : 'password'}
-              placeholder="Mật khẩu (tối thiểu 8 ký tự)"
+              placeholder={t('passwordPlaceholder')}
               className="ml-2.5 w-full bg-transparent text-xs font-bold text-slate-800 placeholder:font-medium placeholder:text-slate-400 focus:outline-none sm:ml-3 sm:text-sm"
               {...register('password')}
             />
@@ -175,7 +196,7 @@ export function SignupForm(): React.ReactElement {
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               className="ml-2 shrink-0 cursor-pointer p-1 text-slate-400 transition-colors hover:text-sky-600 focus:outline-none"
-              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              aria-label={showPassword ? t('hidePassword') : t('showPassword')}
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
@@ -198,7 +219,7 @@ export function SignupForm(): React.ReactElement {
             <KeyRound className="h-4 w-4 shrink-0 text-sky-600 transition-colors sm:h-4.5 sm:w-4.5" />
             <input
               type={showConfirmPassword ? 'text' : 'password'}
-              placeholder="Nhập lại mật khẩu xác nhận"
+              placeholder={t('confirmPlaceholder')}
               className="ml-2.5 w-full bg-transparent text-xs font-bold text-slate-800 placeholder:font-medium placeholder:text-slate-400 focus:outline-none sm:ml-3 sm:text-sm"
               {...register('confirmPassword')}
             />
@@ -206,7 +227,7 @@ export function SignupForm(): React.ReactElement {
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
               className="ml-2 shrink-0 cursor-pointer p-1 text-slate-400 transition-colors hover:text-sky-600 focus:outline-none"
-              aria-label={showConfirmPassword ? 'Ẩn mật khẩu xác nhận' : 'Hiện mật khẩu xác nhận'}
+              aria-label={showConfirmPassword ? t('hideConfirm') : t('showConfirm')}
             >
               {showConfirmPassword ? (
                 <EyeOff className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
@@ -223,6 +244,28 @@ export function SignupForm(): React.ReactElement {
           )}
         </div>
 
+        {/* Field 6: School (Optional) */}
+        {schools.length > 0 && (
+          <div className="w-full">
+            <div className="group relative flex h-[44px] w-full items-center rounded-2xl border-2 border-sky-100/90 bg-sky-50/50 px-3.5 transition-all duration-200 focus-within:border-amber-400 focus-within:bg-white focus-within:ring-4 focus-within:ring-amber-300/20 hover:bg-white sm:h-[48px] sm:px-4">
+              <Building2 className="h-4 w-4 shrink-0 text-sky-600 transition-colors sm:h-4.5 sm:w-4.5" />
+              <select
+                aria-label={t('schoolAria')}
+                defaultValue=""
+                className="ml-2.5 w-full cursor-pointer bg-transparent text-xs font-bold text-slate-800 focus:outline-none sm:ml-3 sm:text-sm"
+                {...register('schoolId')}
+              >
+                <option value="">{t('schoolPlaceholder')}</option>
+                {schools.map((school) => (
+                  <option key={school.id} value={String(school.id)}>
+                    {school.city ? `${school.name} (${school.city})` : school.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
+
         {/* 4. Primary CTA Register Button */}
         <div className="mt-1 flex w-full justify-center">
           <GameButton
@@ -234,11 +277,11 @@ export function SignupForm(): React.ReactElement {
             {registerUser.isPending ? (
               <span className="flex items-center justify-center gap-2">
                 <Loader2 className="h-5 w-5 animate-spin" />
-                <span>Đang đăng ký...</span>
+                <span>{t('submitting')}</span>
               </span>
             ) : (
               <span className="flex items-center justify-center gap-1.5">
-                <span>Đăng ký ngay</span>
+                <span>{t('submit')}</span>
                 <ChevronRight className="h-5 w-5 stroke-[3] text-white/95" />
               </span>
             )}
@@ -252,7 +295,7 @@ export function SignupForm(): React.ReactElement {
           <div className="w-full border-t border-slate-200" />
         </div>
         <span className="relative bg-white/95 px-3 text-[11px] font-bold tracking-wide text-slate-400 uppercase sm:text-xs">
-          Hoặc đăng ký với
+          {t('orWith')}
         </span>
       </div>
 
@@ -286,7 +329,7 @@ export function SignupForm(): React.ReactElement {
           <span className="flex flex-col items-start gap-0.5 leading-none">
             <span className="font-heading text-xs font-black tracking-wide sm:text-sm">Google</span>
             <span className="rounded-full bg-slate-200 px-1.5 py-px text-[9px] leading-tight font-bold text-slate-700">
-              Sắp có
+              {t('comingSoon')}
             </span>
           </span>
         </button>
@@ -306,7 +349,7 @@ export function SignupForm(): React.ReactElement {
               Facebook
             </span>
             <span className="rounded-full bg-white px-1.5 py-px text-[9px] leading-tight font-bold text-[#166fe5]">
-              Sắp có
+              {t('comingSoon')}
             </span>
           </span>
         </button>
@@ -314,12 +357,12 @@ export function SignupForm(): React.ReactElement {
 
       {/* 7. Footer Redirect to Login */}
       <div className="mt-3.5 text-center text-xs text-slate-500 sm:mt-4 sm:text-sm">
-        <span>Đã có tài khoản? </span>
+        <span>{t('hasAccount')}</span>
         <Link
           href="/login"
           className="font-extrabold text-[#6534B5] transition-colors hover:text-[#522998] hover:underline"
         >
-          Đăng nhập ngay!
+          {t('loginNow')}
         </Link>
       </div>
     </div>

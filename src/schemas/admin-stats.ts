@@ -131,6 +131,23 @@ export const pagedAdminPointsSchema = z.object({
   limit: z.number(),
 })
 
+export const redisHealthSchema = z.object({
+  status: z.enum(['ok', 'degraded', 'down']),
+  latencyMs: z.number(),
+  redis: z
+    .object({
+      status: z.string(),
+      isReady: z.boolean(),
+      uptimeSeconds: z.number().optional(),
+      usedMemoryHuman: z.string().optional(),
+      connectedClients: z.number().optional(),
+      totalKeysEstimated: z.number().optional(),
+    })
+    .optional(),
+  error: z.string().optional(),
+})
+
+export type RedisHealth = z.output<typeof redisHealthSchema>
 export type AdminStats = z.output<typeof adminStatsSchema>
 export type AdminAttemptRow = z.output<typeof adminAttemptRowSchema>
 export type PagedAdminAttempts = z.output<typeof pagedAdminAttemptsSchema>

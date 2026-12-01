@@ -2,6 +2,10 @@
 
 import { Compass, Sparkles, Star, Trophy } from 'lucide-react'
 import Image from 'next/image'
+import { useTranslations } from 'next-intl'
+
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
+import { useSiteConfig } from '@/providers/site-config-provider'
 
 /**
  * LearningGardenScene
@@ -15,6 +19,16 @@ import Image from 'next/image'
  * All island elements share one coordinate system and float together in synchronized harmony.
  */
 export function LearningGardenScene(): React.ReactElement {
+  const t = useTranslations('Auth.Garden')
+  const { config, resolveAsset } = useSiteConfig()
+  const dioramaSrc = resolveAsset(
+    config.authAssets.mascot,
+    DEFAULT_SITE_CONFIG_CLIENT.authAssets.mascot ?? '',
+    '/assets/learning-garden/island/garden_island_diorama.webp',
+  )
+  const brandBadge = config.siteInfo.brandBadge.trim() || 'LUYỆN THI ẢO'
+  const tagline = config.siteInfo.tagline.trim() || 'Vương Quốc Luyện Thi Tiếng Anh Diệu Kỳ'
+
   return (
     <div className="flex w-full flex-col items-center select-none">
       {/* 1. FLOATING MINIATURE ISLAND & SEATED MASCOT DIORAMA */}
@@ -80,8 +94,8 @@ export function LearningGardenScene(): React.ReactElement {
 
           {/* Layer C: Learning Garden Island Core (Asset with Grounded Lion & Books) */}
           <Image
-            src="/assets/learning-garden/island/garden_island_diorama.png"
-            alt="Đảo Vườn Học Tập Diệu Kỳ Luyện Thi Ảo"
+            src={dioramaSrc}
+            alt={t('islandAlt', { brand: brandBadge })}
             fill
             priority
             unoptimized
@@ -96,10 +110,10 @@ export function LearningGardenScene(): React.ReactElement {
                 className="h-3.5 w-3.5 shrink-0 animate-spin text-amber-500"
                 style={{ animationDuration: '6s' }}
               />
-              <span>Xin chào bạn nhỏ!</span>
+              <span>{t('greeting')}</span>
             </div>
             <p className="mt-1 text-[11px] leading-snug font-bold text-slate-700 sm:text-xs">
-              Cùng tớ khám phá các hành trình luyện thi tiếng Anh kỳ thú nhé!
+              {t('welcome')}
             </p>
             {/* Pointer beak pointing towards the lion's head */}
             <div className="absolute -bottom-1.5 left-7 h-3 w-3 rotate-45 border-r-2 border-b-2 border-white/95 bg-white/95" />
@@ -131,7 +145,7 @@ export function LearningGardenScene(): React.ReactElement {
               `,
             }}
           >
-            LUYỆN THI ẢO
+            {brandBadge}
           </h1>
           {/* Subtle golden star sparkle on top of the wordmark */}
           <span className="pointer-events-none absolute -top-2 -right-2 animate-ping text-[10px] text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.9)] select-none sm:-top-3.5 sm:-right-3 sm:text-sm">
@@ -143,7 +157,7 @@ export function LearningGardenScene(): React.ReactElement {
         <div className="mt-1 inline-flex max-w-[calc(100vw-2.5rem)] items-center gap-1 rounded-full border border-amber-300/80 bg-gradient-to-r from-amber-100/95 via-white/95 to-amber-100/95 px-2.5 py-0.5 shadow-[0_4px_14px_rgba(245,158,11,0.18)] backdrop-blur-md sm:mt-2 sm:max-w-none sm:gap-2 sm:px-4 sm:py-1.5">
           <Star className="h-2 w-2 shrink-0 fill-amber-400 text-amber-500 sm:h-3.5 sm:w-3.5" />
           <span className="font-heading xs:text-[10px] truncate text-[9px] font-black tracking-wide text-amber-950 uppercase sm:text-xs md:text-sm">
-            Vương Quốc Luyện Thi Tiếng Anh Diệu Kỳ
+            {tagline}
           </span>
           <Star className="h-2 w-2 shrink-0 fill-amber-400 text-amber-500 sm:h-3.5 sm:w-3.5" />
         </div>
@@ -152,11 +166,11 @@ export function LearningGardenScene(): React.ReactElement {
         <div className="mt-3 hidden flex-wrap items-center justify-center gap-2 sm:flex lg:mt-3.5">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/85 px-3 py-1.5 text-xs font-bold text-slate-800 shadow-[0_4px_12px_rgba(50,80,180,0.08)] backdrop-blur-sm">
             <Compass className="h-3.5 w-3.5 text-sky-600" />
-            <span>Chuẩn Cambridge & Bộ Giáo Dục</span>
+            <span>{t('badgeCambridge')}</span>
           </div>
           <div className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/85 px-3 py-1.5 text-xs font-bold text-slate-800 shadow-[0_4px_12px_rgba(50,80,180,0.08)] backdrop-blur-sm">
             <Trophy className="h-3.5 w-3.5 text-amber-500" />
-            <span>Bảng vàng & Huy hiệu vinh danh</span>
+            <span>{t('badgeLeaderboard')}</span>
           </div>
         </div>
       </div>

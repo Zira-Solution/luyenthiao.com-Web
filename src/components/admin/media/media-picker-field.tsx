@@ -1,11 +1,12 @@
 'use client'
 
-import { ImageIcon, Link2, Music, Plus, Trash2 } from 'lucide-react'
+import { ImageIcon, Link2, Loader2, Music, Plus, Trash2, Upload } from 'lucide-react'
 import Image from 'next/image'
-import { useState, type ReactElement } from 'react'
+import { useRef, useState, type ChangeEvent, type ReactElement } from 'react'
 
 import { MediaBrowserDialog } from './media-browser-dialog'
 
+import { useUploadR2File } from '@/hooks/admin'
 import type { MediaKind } from '@/lib/admin-media'
 
 export interface MediaPickerFieldProps {
@@ -29,9 +30,28 @@ export function MediaPickerField({ kind, value, onChange }: MediaPickerFieldProp
   const [urlMode, setUrlMode] = useState(false)
   const [urlInput, setUrlInput] = useState('')
   const [urlWarn, setUrlWarn] = useState(false)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const uploadMutation = useUploadR2File()
 
   const choosePath = (path: string) => {
+    setUploadError(null)
     onChange(path)
+  }
+
+  const handleDirectUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setUploadError(null)
+    try {
+      const uploaded = await uploadMutation.mutateAsync(file)
+      onChange(uploaded.url)
+    } catch (err) {
+      setUploadError(
+        err instanceof Error && err.message ? err.message : 'Tải file lên R2 thất bại.',
+      )
+    }
   }
 
   const applyUrl = () => {
@@ -124,6 +144,26 @@ export function MediaPickerField({ kind, value, onChange }: MediaPickerFieldProp
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-1.5">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={kind === 'image' ? '.png,.jpg,.jpeg,.webp,.ico' : '.mp3,.ogg,.wav,.m4a,.webm'}
+              onChange={(e) => void handleDirectUpload(e)}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={uploadMutation.isPending}
+              onClick={() => fileInputRef.current?.click()}
+              className="border-admin-primary/30 bg-admin-primary/10 text-admin-primary hover:bg-admin-primary/15 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60"
+            >
+              {uploadMutation.isPending ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Upload className="size-3.5" aria-hidden="true" />
+              )}
+              Tải R2
+            </button>
             <button
               type="button"
               onClick={() => setOpen(true)}
@@ -151,6 +191,11 @@ export function MediaPickerField({ kind, value, onChange }: MediaPickerFieldProp
               </button>
             )}
           </div>
+        )}
+        {uploadError && (
+          <p role="alert" className="mt-1.5 text-xs font-medium text-rose-700">
+            {uploadError}
+          </p>
         )}
       </div>
 

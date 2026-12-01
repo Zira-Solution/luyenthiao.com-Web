@@ -60,4 +60,5 @@ export {
   useAdminChallengeRooms,
   useAdminPoints,
   useAdminStats,
+  useRedisHealth,
 } from './use-admin-stats'

@@ -1,12 +1,27 @@
 'use client'
 
-import { ChevronDown, ChevronRight, KeyRound, LogOut, Shield, X } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  KeyRound,
+  LogOut,
+  Phone,
+  Shield,
+  User as UserIcon,
+  X,
+} from 'lucide-react'
 import { useRouter, usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 
+import { SupportInfoDialog } from '@/components/common/support-info-dialog'
+import { TasksBadge } from '@/components/common/tasks-badge'
 import { UnreadBadge } from '@/components/common/unread-badge'
-import { DEMO_SPEAKING_TEST_PATH, DEMO_WRITE_TEST_PATH, ROUTES } from '@/constants'
+import { ROUTES } from '@/constants'
+import { safeExternalUrl, toTelHref } from '@/lib/site-config'
+import { resolveSkillStartHref } from '@/lib/skill-nav'
 import { cn } from '@/lib/utils'
+import { useSiteConfig } from '@/providers/site-config-provider'
 import type { User } from '@/types/auth'
 
 interface MobileNavDrawerProps {
@@ -30,9 +45,17 @@ export function MobileNavDrawer({
 }: MobileNavDrawerProps) {
   const router = useRouter()
   const pathname = usePathname()
+  const t = useTranslations('Drawer')
+  const tt = useTranslations('Topbar')
+  const tc = useTranslations('Common')
 
   // Collapsible accordion states
   const [openSection, setOpenSection] = useState<string | null>(null)
+  const [supportOpen, setSupportOpen] = useState(false)
+  const { config, language, setLanguage } = useSiteConfig()
+  const logoSrc = safeExternalUrl(config.globalAssets.logo)
+  const telHref = toTelHref(config.contact.hotline)
+  const siteTitle = config.siteInfo.siteName.trim() || 'Menu Tính Năng'
 
   // Close on route change or Escape
   useEffect(() => {
@@ -82,15 +105,22 @@ export function MobileNavDrawer({
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#e2d8f7] px-4 pb-3">
-          <div className="flex items-center gap-2">
-            <span className="font-heading text-base font-black tracking-wide text-[#381a6c] uppercase">
-              Menu Tính Năng
+          <div className="flex min-w-0 items-center gap-2">
+            {logoSrc ? (
+              <img
+                src={logoSrc}
+                alt={siteTitle}
+                className="h-8 w-8 shrink-0 rounded-lg border border-[#d9ccf5] bg-white object-contain p-0.5"
+              />
+            ) : null}
+            <span className="font-heading truncate text-base font-black tracking-wide text-[#381a6c] uppercase">
+              {siteTitle}
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng menu"
+            aria-label={t('closeMenuAria')}
             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-[#8e6fd8] bg-white text-[#5a379e] shadow-[0_2px_0_#5a379e] transition-transform active:translate-y-[1px]"
           >
             <X className="h-4 w-4" />
@@ -103,13 +133,20 @@ export function MobileNavDrawer({
           <div className="rounded-2xl border-2 border-[#8e6fd8] bg-gradient-to-b from-[#baa2f5] via-[#9e80ee] to-[#805dd6] p-2.5 shadow-[0_4px_0_#543394,0_6px_12px_rgba(84,51,148,0.3)]">
             {status === 'authenticated' && user ? (
               <div className="space-y-2">
-                <div className="flex items-center justify-between rounded-xl bg-white/95 px-3 py-2">
-                  <div className="flex flex-col">
+                <div className="flex items-center gap-2.5 rounded-xl bg-white/95 px-3 py-2">
+                  {safeExternalUrl(user.avatar) && (
+                    <img
+                      src={safeExternalUrl(user.avatar)!}
+                      alt={user.fullName || user.username || tc('studentShort')}
+                      className="h-9 w-9 shrink-0 rounded-full border border-[#c7b5ec] object-cover"
+                    />
+                  )}
+                  <div className="flex min-w-0 flex-col">
                     <span className="font-heading truncate text-xs font-black text-[#381a6c] uppercase">
-                      {user.fullName || user.username || 'Học sinh'}
+                      {user.fullName || user.username || tc('studentShort')}
                     </span>
                     <span className="text-[10px] font-bold text-indigo-500 uppercase">
-                      {user.role || 'Học viên'}
+                      {user.role || tc('student')}
                     </span>
                   </div>
                 </div>
@@ -121,16 +158,24 @@ export function MobileNavDrawer({
                       className="col-span-2 flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-white py-1.5 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50"
                     >
                       <Shield className="h-3.5 w-3.5 text-blue-700" />
-                      <span>Quản trị CMS</span>
+                      <span>{tt('cmsAdmin')}</span>
                     </button>
                   )}
                   <button
                     type="button"
-                    onClick={() => navigateTo('/account/change-password')}
+                    onClick={() => navigateTo(ROUTES.ACCOUNT)}
+                    className="col-span-2 flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-white/90 py-1.5 text-xs font-bold text-slate-800 transition-colors hover:bg-white"
+                  >
+                    <UserIcon className="h-3.5 w-3.5 text-indigo-600" />
+                    <span>{tt('accountProfile')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo(ROUTES.ACCOUNT_CHANGE_PASSWORD)}
                     className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-white/90 py-1.5 text-xs font-bold text-slate-800 transition-colors hover:bg-white"
                   >
                     <KeyRound className="h-3.5 w-3.5 text-indigo-600" />
-                    <span>Đổi MK</span>
+                    <span>{t('changePasswordShort')}</span>
                   </button>
                   <button
                     type="button"
@@ -141,7 +186,7 @@ export function MobileNavDrawer({
                     className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-rose-50 py-1.5 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100"
                   >
                     <LogOut className="h-3.5 w-3.5 text-rose-600" />
-                    <span>Đăng xuất</span>
+                    <span>{tt('logout')}</span>
                   </button>
                 </div>
               </div>
@@ -156,7 +201,7 @@ export function MobileNavDrawer({
                   className="flex h-9 w-full cursor-pointer items-center justify-center rounded-xl border border-b-[2px] border-[#d0bcf6] border-b-[#8f70d8] bg-gradient-to-b from-[#ffffff] via-[#fbf9ff] to-[#ece5fa] shadow-sm transition-transform active:translate-y-[1px]"
                 >
                   <span className="font-heading text-xs font-black tracking-wide text-[#432177] uppercase">
-                    Đăng nhập
+                    {tt('login')}
                   </span>
                 </button>
                 <button
@@ -168,7 +213,7 @@ export function MobileNavDrawer({
                   className="flex h-9 w-full cursor-pointer items-center justify-center rounded-xl border border-b-[2px] border-[#fed7aa] border-b-[#9a3412] bg-gradient-to-b from-[#ffbe3b] via-[#ff8800] to-[#e65c00] shadow-sm transition-transform active:translate-y-[1px]"
                 >
                   <span className="font-heading text-xs font-black tracking-wide text-white uppercase drop-shadow-[0_1px_1px_rgba(154,52,18,0.8)]">
-                    Đăng ký tài khoản
+                    {t('signupFull')}
                   </span>
                 </button>
               </div>
@@ -178,7 +223,7 @@ export function MobileNavDrawer({
           {/* Section 2: Luyện thi & Kỹ năng */}
           <div className="space-y-1.5">
             <span className="px-1 text-[10px] font-black tracking-wider text-[#63459c] uppercase">
-              Luyện thi & Kỹ năng
+              {t('sectionSkills')}
             </span>
 
             {/* Thách đấu */}
@@ -190,11 +235,11 @@ export function MobileNavDrawer({
               <div className="flex items-center gap-2.5">
                 <img
                   src="/assets/topbar/ic_challenge_3d.webp"
-                  alt="Thách đấu"
+                  alt={tt('challenge')}
                   className="h-7 w-7 object-contain"
                 />
                 <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
-                  Thách đấu
+                  {tt('challenge')}
                 </span>
               </div>
               <ChevronRight className="h-4 w-4 text-[#8e6fd8]" />
@@ -209,15 +254,15 @@ export function MobileNavDrawer({
               <div className="flex items-center gap-2.5">
                 <img
                   src="/assets/topbar/ic_potion_3d.webp"
-                  alt="Luyện tập"
+                  alt={tt('practice')}
                   className="h-7 w-7 object-contain"
                 />
                 <div className="flex items-center gap-1.5">
                   <span className="font-heading text-xs font-black text-[#c2410c] uppercase">
-                    Luyện tập
+                    {tt('practice')}
                   </span>
                   <span className="py-0.2 rounded-full bg-emerald-500 px-1.5 text-[8px] font-black text-white">
-                    NEW
+                    {t('newBadge')}
                   </span>
                 </div>
               </div>
@@ -234,11 +279,11 @@ export function MobileNavDrawer({
                 <div className="flex items-center gap-2.5">
                   <img
                     src="/assets/topbar/ic_writing_3d.webp"
-                    alt="Writing"
+                    alt={tt('writing')}
                     className="h-7 w-7 object-contain"
                   />
                   <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
-                    Writing
+                    {tt('writing')}
                   </span>
                 </div>
                 <ChevronDown
@@ -252,17 +297,19 @@ export function MobileNavDrawer({
                 <div className="space-y-1 border-t border-[#f0ebfc] bg-[#faf8ff] p-1.5">
                   <button
                     type="button"
-                    onClick={() => navigateTo(DEMO_WRITE_TEST_PATH)}
+                    onClick={() => {
+                      void resolveSkillStartHref('writing').then(navigateTo)
+                    }}
                     className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
                   >
-                    Luyện Viết Thử
+                    {tt('practiceWriting')}
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigateTo('/placement-test')}
+                    onClick={() => navigateTo(ROUTES.WRITE)}
                     className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
                   >
-                    Đề Thi Writing
+                    {tt('writingExams')}
                   </button>
                 </div>
               )}
@@ -278,11 +325,11 @@ export function MobileNavDrawer({
                 <div className="flex items-center gap-2.5">
                   <img
                     src="/assets/topbar/ic_speaking_3d.webp"
-                    alt="Speaking"
+                    alt={tt('speaking')}
                     className="h-7 w-7 object-contain"
                   />
                   <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
-                    Speaking
+                    {tt('speaking')}
                   </span>
                 </div>
                 <ChevronDown
@@ -296,17 +343,19 @@ export function MobileNavDrawer({
                 <div className="space-y-1 border-t border-[#f0ebfc] bg-[#faf8ff] p-1.5">
                   <button
                     type="button"
-                    onClick={() => navigateTo(DEMO_SPEAKING_TEST_PATH)}
+                    onClick={() => {
+                      void resolveSkillStartHref('speaking').then(navigateTo)
+                    }}
                     className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
                   >
-                    Luyện Nói Thử
+                    {tt('practiceSpeaking')}
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigateTo('/placement-test')}
+                    onClick={() => navigateTo(ROUTES.SPEAKING)}
                     className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
                   >
-                    Đề Thi Speaking
+                    {tt('speakingExams')}
                   </button>
                 </div>
               )}
@@ -322,11 +371,11 @@ export function MobileNavDrawer({
                 <div className="flex items-center gap-2.5">
                   <img
                     src="/assets/topbar/ic_vocab_3d.webp"
-                    alt="Vocabulary"
+                    alt={tt('vocabulary')}
                     className="h-7 w-7 object-contain"
                   />
                   <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
-                    Vocabulary
+                    {tt('vocabulary')}
                   </span>
                 </div>
                 <ChevronDown
@@ -343,14 +392,14 @@ export function MobileNavDrawer({
                     onClick={() => navigateTo('/notebook')}
                     className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
                   >
-                    Sổ Tay Từ Vựng
+                    {tt('notebook')}
                   </button>
                   <button
                     type="button"
                     onClick={() => navigateTo(ROUTES.VOCAB)}
                     className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
                   >
-                    Kho Từ Vựng
+                    {tt('vocabBank')}
                   </button>
                 </div>
               )}
@@ -360,7 +409,7 @@ export function MobileNavDrawer({
           {/* Section 3: Hoạt động & Bảng vàng */}
           <div className="space-y-1.5">
             <span className="px-1 text-[10px] font-black tracking-wider text-[#63459c] uppercase">
-              Hoạt động & Bảng vàng
+              {t('sectionActivities')}
             </span>
 
             {/* Xếp hạng */}
@@ -372,11 +421,11 @@ export function MobileNavDrawer({
               <div className="flex items-center gap-2.5">
                 <img
                   src="/assets/topbar/ic_trophy_3d.webp"
-                  alt="Xếp hạng"
+                  alt={tt('ranking')}
                   className="h-7 w-7 object-contain"
                 />
                 <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
-                  Xếp hạng
+                  {tt('ranking')}
                 </span>
               </div>
               <ChevronRight className="h-4 w-4 text-[#8e6fd8]" />
@@ -391,11 +440,11 @@ export function MobileNavDrawer({
               <div className="flex items-center gap-2.5">
                 <img
                   src="/assets/topbar/ic_book_3d.webp"
-                  alt="Lịch sử"
+                  alt={tt('history')}
                   className="h-7 w-7 object-contain"
                 />
                 <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
-                  Lịch sử
+                  {tt('history')}
                 </span>
               </div>
               <ChevronRight className="h-4 w-4 text-[#8e6fd8]" />
@@ -410,11 +459,11 @@ export function MobileNavDrawer({
               <div className="flex items-center gap-2.5">
                 <img
                   src="/assets/topbar/ic_school_3d.webp"
-                  alt="Trường của tôi"
+                  alt={tt('mySchool')}
                   className="h-7 w-7 object-contain"
                 />
                 <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
-                  Trường của tôi
+                  {tt('mySchool')}
                 </span>
               </div>
               <ChevronRight className="h-4 w-4 text-[#8e6fd8]" />
@@ -429,17 +478,15 @@ export function MobileNavDrawer({
               <div className="flex items-center gap-2.5">
                 <img
                   src="/assets/topbar/ic_task_3d.webp"
-                  alt="Nhiệm vụ"
+                  alt={tt('tasks')}
                   className="h-7 w-7 object-contain"
                 />
                 <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
-                  Nhiệm vụ
+                  {tt('tasks')}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-black text-white">
-                  !
-                </span>
+                <TasksBadge variant="inline" />
                 <ChevronRight className="h-4 w-4 text-[#8e6fd8]" />
               </div>
             </button>
@@ -453,11 +500,11 @@ export function MobileNavDrawer({
               <div className="flex items-center gap-2.5">
                 <img
                   src="/assets/topbar/ic_bell_3d.webp"
-                  alt="Thông báo"
+                  alt={tt('notifications')}
                   className="h-7 w-7 object-contain"
                 />
                 <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
-                  Thông báo
+                  {tt('notifications')}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -466,8 +513,74 @@ export function MobileNavDrawer({
               </div>
             </button>
           </div>
+
+          {/* Language Switcher for Mobile / Tablet */}
+          {config.languages.length > 1 && (
+            <div className="flex items-center justify-between rounded-2xl border border-[#d9ccf5] bg-white/90 px-3 py-2.5 shadow-xs">
+              <span className="text-[10px] font-black tracking-wider text-[#63459c] uppercase">
+                {t('languageTitle')}
+              </span>
+              <div
+                className="flex items-center rounded-full border border-[#c7b5ec] bg-[#f7f4ff] p-0.5"
+                role="group"
+                aria-label={tc('languageLabel')}
+              >
+                {config.languages.map((item) => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    onClick={() => {
+                      setLanguage(item.code)
+                      router.refresh?.()
+                    }}
+                    aria-pressed={language === item.code}
+                    className={cn(
+                      'cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-black uppercase transition-colors',
+                      language === item.code
+                        ? 'bg-[#6d28d9] text-white'
+                        : 'text-[#432177] hover:bg-purple-100',
+                    )}
+                  >
+                    {item.code}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Section 4: Contact & Support */}
+          <div className="space-y-2 rounded-2xl border border-[#d9ccf5] bg-white/90 p-3 text-xs text-[#381a6c] shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-black tracking-wider text-[#63459c] uppercase">
+                {t('supportContactTitle')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSupportOpen(true)}
+                className="cursor-pointer font-bold text-[#6d28d9] underline underline-offset-2 hover:text-[#5b21b6]"
+              >
+                {t('supportInfoButton')}
+              </button>
+            </div>
+            {telHref && config.contact.hotline.trim() && (
+              <a
+                href={telHref}
+                className="flex items-center gap-2 font-extrabold text-[#1e3a8a] hover:underline"
+              >
+                <Phone className="h-3.5 w-3.5 shrink-0 text-sky-600" />
+                <span>{config.contact.hotline.trim()}</span>
+              </a>
+            )}
+            {config.contact.email.trim() && (
+              <p className="truncate font-medium text-slate-600">{config.contact.email.trim()}</p>
+            )}
+            {config.siteInfo.copyright.trim() && (
+              <p className="text-[10px] text-slate-500">{config.siteInfo.copyright.trim()}</p>
+            )}
+          </div>
         </div>
       </aside>
+      <SupportInfoDialog open={supportOpen} onOpenChange={setSupportOpen} />
     </div>
   )
 }

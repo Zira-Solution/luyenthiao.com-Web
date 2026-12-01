@@ -4,14 +4,15 @@ import type { ReactElement } from 'react'
 import { SiteConfigView } from '@/components/admin'
 
 export const metadata: Metadata = {
-  title: 'Cấu hình trang chủ | Luyenthiao CMS',
-  description: 'Chỉnh sửa hình ảnh, icon, nhãn và ngôn ngữ giao diện hệ thống qua site-config.',
-  keywords: ['admin', 'site-config', 'assets', 'Luyenthiao CMS'],
+  title: 'Cấu hình hệ thống & Giao diện',
+  description:
+    'Quản lý thương hiệu, SEO, liên hệ, logo, favicon và tài nguyên giao diện qua site-config.',
+  keywords: ['admin', 'site-config', 'seo', 'branding'],
   alternates: { canonical: '/admin/site-config' },
   robots: { index: false, follow: false },
   openGraph: {
-    title: 'Cấu hình trang chủ | Luyenthiao CMS',
-    description: 'Quản lý cấu hình hình ảnh và ngôn ngữ Luyenthiao CMS.',
+    title: 'Cấu hình hệ thống & Giao diện',
+    description: 'Quản lý cấu hình thương hiệu, SEO và tài nguyên giao diện.',
   },
 }
 
