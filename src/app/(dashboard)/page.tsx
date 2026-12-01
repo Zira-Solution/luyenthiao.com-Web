@@ -6,7 +6,7 @@ import { getPlanets } from '@/lib/api/public'
 import { fetchPublicSiteConfigSsr } from '@/lib/api/public-site-config'
 import { buildRootMetadata } from '@/lib/site-metadata'
 import fixturePlanets from '@/schemas/__fixtures__/planets.json'
-import { toPlanets } from '@/schemas/planet'
+import { onlyAnimatedPlanets, toPlanets } from '@/schemas/planet'
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteConfig = await fetchPublicSiteConfigSsr()
@@ -37,5 +37,9 @@ export default async function DashboardPage({
   // Fallback gracefully to fixture data when backend is not running (e.g. mobile UI testing)
   const planets = result.ok ? result.data : toPlanets(fixturePlanets)
 
-  return <DashboardView planets={planets} initialSlug={resolvedParams?.planet} />
+  const shown = onlyAnimatedPlanets(planets)
+  // Fall back to the middle one (also for links to a hidden planet) so a neighbour shows on both sides
+  const requested = shown.find((planet) => planet.slug === resolvedParams?.planet)?.slug
+
+  return <DashboardView planets={shown} initialSlug={requested ?? 'melody'} />
 }
