@@ -1,8 +1,16 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { MyRankCard } from '@/components/ranking/my-rank-card'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
 import rankingMe from '@/schemas/__fixtures__/ranking-me.json'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/ranking',
+}))
 
 const auth = { status: 'unauthenticated' }
 const rank: { data: unknown; isPending: boolean; error: unknown } = {
@@ -57,5 +65,20 @@ describe('MyRankCard', () => {
     rank.error = new Error('Boom')
     render(<MyRankCard period="all" />)
     expect(screen.getByText('Boom')).toBeTruthy()
+  })
+
+  it('renders English copy when locale is en', () => {
+    auth.status = 'authenticated'
+    rank.data = rankingMe
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <MyRankCard period="all" />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByText('Your rank: #5 · Nguyễn Minh An · 40 pts')).toBeInTheDocument()
   })
 })

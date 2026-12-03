@@ -1,9 +1,17 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { VocabLibraryView } from '@/components/vocab/vocab-library-view'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
 import type { PublicVocabWord } from '@/schemas/vocab'
 import { useAuthStore } from '@/store/auth-store'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/vocab',
+}))
 
 const mocks = vi.hoisted(() => ({
   saveMutate: vi.fn(),
@@ -111,5 +119,20 @@ describe('VocabLibraryView', () => {
     const links = screen.getAllByRole('link', { name: 'Đăng nhập để lưu' })
     expect(links.length).toBe(2)
     expect(links[0]?.getAttribute('href')).toContain('/login?redirect=')
+  })
+
+  it('renders English copy when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <VocabLibraryView />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByText('Vocabulary Bank')).toBeInTheDocument()
+    expect(screen.getByText('Save to Notebook')).toBeInTheDocument()
+    expect(screen.getByText('Saved · Update')).toBeInTheDocument()
   })
 })

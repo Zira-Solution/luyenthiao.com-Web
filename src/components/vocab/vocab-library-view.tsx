@@ -2,6 +2,7 @@
 
 import { Bookmark, BookmarkCheck, BookOpen, Filter, Search, Volume2 } from 'lucide-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useMyNotebook, useSaveNotebookEntry, useSearchVocab } from '@/hooks'
@@ -27,6 +28,7 @@ interface VocabLibraryViewProps {
 }
 
 export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): React.ReactElement {
+  const t = useTranslations('Vocab')
   const authed = useIsAuthenticated()
   const [searchInput, setSearchInput] = useState('')
   const [debouncedQ, setDebouncedQ] = useState('')
@@ -116,14 +118,10 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
         onSuccess: () => {
           setSavedIds((prev) => new Set(prev).add(word.id))
           setEditingNoteId(null)
-          setActionSuccess(`Đã lưu "${word.word}" vào Sổ tay từ vựng!`)
+          setActionSuccess(t('saveSuccess', { word: word.word }))
         },
         onError: (err) => {
-          setActionError(
-            err instanceof ApiError
-              ? err.message
-              : 'Không thể lưu từ vựng lúc này, vui lòng thử lại.',
-          )
+          setActionError(err instanceof ApiError ? err.message : t('saveError'))
         },
       },
     )
@@ -140,18 +138,16 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
         <div className="mb-6 flex w-full max-w-5xl flex-wrap items-center justify-between gap-4">
           <div className="text-shadow-game-title text-left">
             <h1 className="font-heading text-3xl font-black tracking-wide text-white uppercase drop-shadow-md md:text-4xl">
-              Kho Từ Vựng
+              {t('heading')}
             </h1>
-            <p className="mt-1 text-sm font-semibold text-blue-100/90">
-              Tra cứu từ vựng chuẩn theo cấp độ và lưu ngay vào Sổ tay của bạn.
-            </p>
+            <p className="mt-1 text-sm font-semibold text-blue-100/90">{t('subtitle')}</p>
           </div>
           <Link
             href="/notebook"
             className="inline-flex items-center gap-2 rounded-2xl border-2 border-amber-300/60 bg-amber-400/20 px-4 py-2.5 text-sm font-extrabold text-amber-100 backdrop-blur-sm transition-colors hover:bg-amber-400/30"
           >
             <BookOpen className="h-4 w-4" />
-            <span>Mở Sổ tay của tôi</span>
+            <span>{t('openNotebook')}</span>
           </Link>
         </div>
       )}
@@ -164,8 +160,8 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Nhập từ tiếng Anh, nghĩa tiếng Việt hoặc ví dụ..."
-            aria-label="Tìm trong kho từ vựng"
+            placeholder={t('searchPlaceholder')}
+            aria-label={t('searchAria')}
             className="w-full bg-transparent text-sm font-semibold text-white placeholder-blue-300/50 outline-none"
           />
         </div>
@@ -174,11 +170,11 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
           <select
             value={level}
             onChange={(e) => setLevel(e.target.value)}
-            aria-label="Lọc theo cấp độ"
+            aria-label={t('filterLevelAria')}
             className="bg-game-input-focus-shadow hover:bg-game-input-hover-bg border-ranking-table-border w-full cursor-pointer appearance-none rounded-xl border-2 px-4 py-2.5 text-sm font-semibold text-white shadow-inner outline-none focus:border-blue-400"
           >
             <option value="ALL" className="bg-game-dropdown-bg text-white">
-              Tất cả cấp độ
+              {t('allLevels')}
             </option>
             {VOCAB_LEVELS.map((lv) => (
               <option key={lv} value={lv} className="bg-game-dropdown-bg text-white">
@@ -193,11 +189,11 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
           <select
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            aria-label="Lọc theo chủ đề"
+            aria-label={t('filterTopicAria')}
             className="bg-game-input-focus-shadow hover:bg-game-input-hover-bg border-ranking-table-border w-full cursor-pointer appearance-none rounded-xl border-2 px-4 py-2.5 text-sm font-semibold text-white shadow-inner outline-none focus:border-blue-400"
           >
             <option value="ALL" className="bg-game-dropdown-bg text-white">
-              Tất cả chủ đề
+              {t('allTopics')}
             </option>
             {topicOptions.map((tp) => (
               <option key={tp} value={tp} className="bg-game-dropdown-bg text-white">
@@ -238,21 +234,19 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
         </div>
       ) : error ? (
         <div className="bg-ranking-table-bg border-ranking-table-border w-full max-w-lg rounded-[2rem] border-3 p-8 text-center">
-          <p className="font-semibold text-rose-200">Không thể tải kho từ vựng lúc này.</p>
+          <p className="font-semibold text-rose-200">{t('loadError')}</p>
           <button
             type="button"
             onClick={() => refetch()}
             className="mt-4 cursor-pointer rounded-xl bg-amber-400 px-5 py-2 text-sm font-black text-slate-900 hover:bg-amber-300"
           >
-            Thử lại
+            {t('retry')}
           </button>
         </div>
       ) : words.length === 0 ? (
         <div className="bg-ranking-table-bg border-ranking-table-border w-full max-w-lg rounded-[2rem] border-3 p-8 text-center">
-          <p className="text-lg font-extrabold text-white">Không tìm thấy từ vựng phù hợp</p>
-          <p className="mt-1 text-sm text-blue-200/80">
-            Hãy thử từ khóa khác hoặc bỏ lọc cấp độ / chủ đề.
-          </p>
+          <p className="text-lg font-extrabold text-white">{t('emptyTitle')}</p>
+          <p className="mt-1 text-sm text-blue-200/80">{t('emptyHint')}</p>
         </div>
       ) : (
         <div className="grid w-full max-w-5xl grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -287,7 +281,7 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
                     <button
                       type="button"
                       onClick={() => speakWord(word)}
-                      aria-label={`Nghe phát âm ${word.word}`}
+                      aria-label={t('speakAria', { word: word.word })}
                       className={cn(
                         'flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors',
                         playingId === word.id
@@ -330,8 +324,8 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
                       onChange={(e) =>
                         setNotesById((prev) => ({ ...prev, [word.id]: e.target.value }))
                       }
-                      placeholder="Ghi chú cá nhân (tùy chọn)..."
-                      aria-label={`Ghi chú cho ${word.word}`}
+                      placeholder={t('notePlaceholder')}
+                      aria-label={t('noteAria', { word: word.word })}
                       className="w-full rounded-xl border border-white/20 bg-slate-900/70 px-3 py-1.5 text-xs text-white placeholder-slate-400 outline-none focus:border-amber-300"
                     />
                   )}
@@ -352,12 +346,12 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
                         {saved ? (
                           <>
                             <BookmarkCheck className="h-4 w-4" />
-                            <span>{isSavingThis ? 'Đang lưu...' : 'Đã lưu · Cập nhật'}</span>
+                            <span>{isSavingThis ? t('saving') : t('savedUpdate')}</span>
                           </>
                         ) : (
                           <>
                             <Bookmark className="h-4 w-4" />
-                            <span>{isSavingThis ? 'Đang lưu...' : 'Lưu vào Sổ tay'}</span>
+                            <span>{isSavingThis ? t('saving') : t('saveToNotebook')}</span>
                           </>
                         )}
                       </button>
@@ -368,7 +362,7 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
                         }
                         className="cursor-pointer rounded-xl border border-white/15 bg-white/10 px-2.5 py-2 text-[11px] font-bold text-blue-100 hover:bg-white/20"
                       >
-                        Ghi chú
+                        {t('noteButton')}
                       </button>
                     </div>
                   ) : (
@@ -377,7 +371,7 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
                       className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300/50 bg-amber-400/20 px-3 py-2 text-xs font-extrabold text-amber-100 hover:bg-amber-400/30"
                     >
                       <Bookmark className="h-4 w-4" />
-                      <span>Đăng nhập để lưu</span>
+                      <span>{t('loginToSave')}</span>
                     </Link>
                   )}
                 </div>

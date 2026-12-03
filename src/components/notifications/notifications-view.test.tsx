@@ -1,7 +1,10 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { NotificationsView } from '@/components/notifications/notifications-view'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
 import notifications from '@/schemas/__fixtures__/notifications.json'
 import { notificationsSchema, toNotifications } from '@/schemas/notification'
 
@@ -78,5 +81,19 @@ describe('NotificationsView', () => {
     fireEvent.click(screen.getByRole('button', { name: /Chưa đọc/ }))
     expect(screen.getByText(unreadItem.title)).toBeInTheDocument()
     expect(screen.queryByText(readItem.title)).toBeNull()
+  })
+
+  it('renders English labels when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <NotificationsView />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByText('Mark all read')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Unread/i })).toBeInTheDocument()
   })
 })

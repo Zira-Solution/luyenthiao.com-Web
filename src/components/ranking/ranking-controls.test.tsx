@@ -1,7 +1,15 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { Pagination } from '@/components/ranking/ranking-controls'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/ranking',
+}))
 
 describe('Pagination', () => {
   afterEach(() => cleanup())
@@ -33,5 +41,20 @@ describe('Pagination', () => {
       <Pagination base="/ranking" query={{ period: 'all', page: 1 }} total={10} />,
     )
     expect(container.firstChild).toBeNull()
+  })
+
+  it('renders English pagination controls when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <Pagination base="/ranking" query={{ period: 'all', page: 2 }} total={120} />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByText('Previous page')).toBeInTheDocument()
+    expect(screen.getByText('Next page')).toBeInTheDocument()
+    expect(screen.getByText('Page 2/3')).toBeInTheDocument()
   })
 })

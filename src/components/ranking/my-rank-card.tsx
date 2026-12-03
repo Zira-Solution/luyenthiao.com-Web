@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 
 import { useMyRank } from '@/hooks/use-my-rank'
 import { formatScore } from '@/lib/utils'
@@ -15,13 +16,14 @@ interface MyRankCardProps {
 }
 
 export function MyRankCard({ period }: MyRankCardProps): React.ReactElement {
+  const t = useTranslations('Ranking')
   const status = useAuthStore((state) => state.status)
-  if (status === 'idle') return <div className={CARD_CLASS}>Đang tải hạng của bạn…</div>
+  if (status === 'idle') return <div className={CARD_CLASS}>{t('myRankLoading')}</div>
   if (status === 'unauthenticated') {
     return (
       <div className={CARD_CLASS}>
         <Link href="/login?redirect=%2Franking" className="text-yellow-400 hover:underline">
-          Đăng nhập để xem hạng của bạn
+          {t('loginToViewRank')}
         </Link>
       </div>
     )
@@ -30,11 +32,16 @@ export function MyRankCard({ period }: MyRankCardProps): React.ReactElement {
 }
 
 function SignedInRank({ period }: MyRankCardProps): React.ReactElement {
+  const t = useTranslations('Ranking')
   const { data, isPending, error } = useMyRank(period)
   let content: string
-  if (error) content = error instanceof Error ? error.message : 'Không tải được hạng của bạn.'
-  else if (isPending || !data) content = 'Đang tải hạng của bạn…'
+  if (error) content = error instanceof Error ? error.message : t('myRankError')
+  else if (isPending || !data) content = t('myRankLoading')
   else
-    content = `Hạng của bạn: #${data.rank} · ${data.fullName} · ${formatScore(data.totalPoints)} điểm`
+    content = t('myRankSummary', {
+      rank: data.rank,
+      name: data.fullName,
+      points: formatScore(data.totalPoints),
+    })
   return <div className={CARD_CLASS}>{content}</div>
 }

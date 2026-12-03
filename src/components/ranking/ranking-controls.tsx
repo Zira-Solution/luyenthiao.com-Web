@@ -1,13 +1,10 @@
+'use client'
+
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 
 import { rankingHref, type RankingQuery } from '@/lib/ranking-params'
 import { RANKING_PAGE_SIZE, RANKING_PERIODS, type RankingPeriod } from '@/schemas/ranking'
-
-const PERIOD_LABELS: Record<RankingPeriod, string> = {
-  week: 'Tuần',
-  month: 'Tháng',
-  all: 'Tất cả',
-}
 
 interface PeriodTabsProps {
   base: string
@@ -19,6 +16,13 @@ interface PaginationProps extends PeriodTabsProps {
 }
 
 export function PeriodTabs({ base, query }: PeriodTabsProps): React.ReactElement {
+  const t = useTranslations('Ranking')
+  const periodLabels: Record<RankingPeriod, string> = {
+    week: t('period_week'),
+    month: t('period_month'),
+    all: t('period_all'),
+  }
+
   return (
     <div className="bg-game-input-focus-shadow/80 border-ranking-table-border text-shadow-game-title flex gap-1 rounded-full border-2 p-1.5 shadow-lg backdrop-blur-sm">
       {RANKING_PERIODS.map((period) => (
@@ -32,7 +36,7 @@ export function PeriodTabs({ base, query }: PeriodTabsProps): React.ReactElement
               : 'text-shadow-game-title w-24 cursor-pointer rounded-full px-5 py-1.5 text-center text-xs font-extrabold tracking-wider text-blue-200/70 uppercase transition-all hover:bg-white/5 hover:text-white'
           }
         >
-          {PERIOD_LABELS[period]}
+          {periodLabels[period]}
         </Link>
       ))}
     </div>
@@ -52,6 +56,7 @@ export function RankingMessage({ children }: RankingMessageProps): React.ReactEl
 }
 
 export function Pagination({ base, query, total }: PaginationProps): React.ReactElement | null {
+  const t = useTranslations('Ranking')
   const pages = Math.max(1, Math.ceil(total / RANKING_PAGE_SIZE))
   if (total <= 0 || (pages === 1 && query.page === 1)) return null
   const linkClass =
@@ -63,15 +68,13 @@ export function Pagination({ base, query, total }: PaginationProps): React.React
           href={rankingHref(base, { ...query, page: Math.min(query.page - 1, pages) })}
           className={linkClass}
         >
-          Trang trước
+          {t('prevPage')}
         </Link>
       )}
-      <span>
-        Trang {query.page}/{pages}
-      </span>
+      <span>{t('pageOf', { page: query.page, pages })}</span>
       {query.page < pages && (
         <Link href={rankingHref(base, { ...query, page: query.page + 1 })} className={linkClass}>
-          Trang sau
+          {t('nextPage')}
         </Link>
       )}
     </nav>

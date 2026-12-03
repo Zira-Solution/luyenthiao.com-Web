@@ -1,6 +1,7 @@
 'use client'
 
 import { GraduationCap, Trophy } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { cn, formatScore } from '@/lib/utils'
 import type { SchoolRankingPage } from '@/schemas/ranking'
@@ -10,6 +11,8 @@ interface SchoolRankingTableProps {
 }
 
 export function SchoolRankingTable({ items }: SchoolRankingTableProps): React.ReactElement {
+  const t = useTranslations('Ranking')
+
   return (
     <div className="bg-ranking-table-bg border-ranking-table-border w-full overflow-hidden rounded-[2rem] border-3 shadow-[0_15px_30px_rgba(0,0,0,0.5)] backdrop-blur-sm">
       <div className="overflow-x-auto">
@@ -17,19 +20,19 @@ export function SchoolRankingTable({ items }: SchoolRankingTableProps): React.Re
           <thead>
             <tr className="border-ranking-table-border bg-game-input-focus-shadow border-b-2">
               <th className="font-heading w-24 px-6 py-4.5 text-center text-xs font-black tracking-widest text-blue-200 uppercase md:text-sm">
-                Hạng
+                {t('colRank')}
               </th>
               <th className="font-heading px-6 py-4.5 text-xs font-black tracking-widest text-blue-200 uppercase md:text-sm">
-                Trường Học
+                {t('colSchoolCap')}
               </th>
               <th className="font-heading hidden px-6 py-4.5 text-xs font-black tracking-widest text-blue-200 uppercase md:table-cell md:text-sm">
-                Tỉnh/Thành Phố
+                {t('colCity')}
               </th>
               <th className="font-heading hidden px-6 py-4.5 text-xs font-black tracking-widest text-blue-200 uppercase md:text-sm lg:table-cell">
-                Số Học Sinh
+                {t('colStudentCount')}
               </th>
               <th className="font-heading px-6 py-4.5 text-right text-xs font-black tracking-widest text-blue-200 uppercase md:text-sm">
-                Tổng Điểm
+                {t('colTotalScore')}
               </th>
             </tr>
           </thead>
@@ -155,7 +158,7 @@ export function SchoolRankingTable({ items }: SchoolRankingTableProps): React.Re
       <div className="bg-game-input-focus-shadow border-ranking-table-border border-t-2 p-4.5 text-center shadow-inner">
         <p className="font-heading flex items-center justify-center gap-2 text-xs font-black tracking-wider text-yellow-400 uppercase md:text-sm">
           <span>✨</span>
-          <span>Những Ngôi Trường “nhà Du Hành” Sôi Nổi Nhất Cuộc Thi</span>
+          <span>{t('schoolFooter')}</span>
           <span>✨</span>
         </p>
       </div>

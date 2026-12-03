@@ -1,7 +1,10 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { HistoryView } from '@/components/history/history-view'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
 import history from '@/schemas/__fixtures__/history.json'
 
 const calls: unknown[] = []
@@ -55,5 +58,20 @@ describe('HistoryView', () => {
     expect(screen.queryByRole('button', { name: /Quy đổi khiên/i })).toBeNull()
     expect(screen.queryByText('Google Play')).toBeNull()
     expect(screen.queryByText('App Store')).toBeNull()
+  })
+
+  it('renders English labels when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <HistoryView />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByText('Writing')).toBeInTheDocument()
+    expect(screen.getByLabelText('Filter by status')).toBeInTheDocument()
+    expect(screen.getAllByText('Pending').length).toBeGreaterThan(0)
   })
 })

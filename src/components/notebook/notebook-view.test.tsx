@@ -1,8 +1,11 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { NotebookView } from '@/components/notebook/notebook-view'
 import { ApiError } from '@/lib/api-client'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
 import notebook from '@/schemas/__fixtures__/notebook.json'
 import { notebookSchema, toNotebookWords } from '@/schemas/notebook'
 
@@ -126,5 +129,21 @@ describe('NotebookView', () => {
       { id: first.id, patch: { notes: 'Ghi chu moi' } },
       expect.anything(),
     )
+  })
+
+  it('renders English copy when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <NotebookView />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByText('Vocabulary Notebook')).toBeInTheDocument()
+    expect(screen.getByText('Word Bank')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Grammar'))
+    expect(screen.getByText('Grammar is coming soon. Check back later!')).toBeInTheDocument()
   })
 })

@@ -1,6 +1,7 @@
 'use client'
 
 import { Trophy } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { cn, formatScore } from '@/lib/utils'
 import { useSiteConfig } from '@/providers/site-config-provider'
@@ -11,6 +12,7 @@ interface RankingTableProps {
 }
 
 export function RankingTable({ items }: RankingTableProps): React.ReactElement {
+  const t = useTranslations('Ranking')
   const { config } = useSiteConfig()
   const brandBadge = config.siteInfo.brandBadge.trim() || 'LUYỆN THI ẢO'
 
@@ -21,16 +23,16 @@ export function RankingTable({ items }: RankingTableProps): React.ReactElement {
           <thead>
             <tr className="border-ranking-table-border bg-game-input-focus-shadow border-b-2">
               <th className="font-heading w-24 px-6 py-4.5 text-center text-xs font-black tracking-widest text-blue-200 uppercase md:text-sm">
-                Hạng
+                {t('colRank')}
               </th>
               <th className="font-heading px-6 py-4.5 text-xs font-black tracking-widest text-blue-200 uppercase md:text-sm">
-                Học Sinh
+                {t('colStudent')}
               </th>
               <th className="font-heading hidden px-6 py-4.5 text-xs font-black tracking-widest text-blue-200 uppercase md:text-sm lg:table-cell">
-                Trường học
+                {t('colSchool')}
               </th>
               <th className="font-heading px-6 py-4.5 text-right text-xs font-black tracking-widest text-blue-200 uppercase md:text-sm">
-                Điểm số
+                {t('colScore')}
               </th>
             </tr>
           </thead>
@@ -146,7 +148,7 @@ export function RankingTable({ items }: RankingTableProps): React.ReactElement {
       <div className="bg-game-input-focus-shadow border-ranking-table-border border-t-2 p-4.5 text-center shadow-inner">
         <p className="font-heading flex items-center justify-center gap-2 text-xs font-black tracking-wider text-yellow-400 uppercase md:text-sm">
           <span>✨</span>
-          <span>Bảng Xếp Hạng “nhà Du Hành” Xuất Sắc Của Cuộc Thi Phá Đảo Cùng {brandBadge}</span>
+          <span>{t('studentFooter', { brand: brandBadge })}</span>
           <span>✨</span>
         </p>
       </div>

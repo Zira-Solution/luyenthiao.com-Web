@@ -3,6 +3,7 @@
 import { School, Filter } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 
 import { MyRankCard } from './my-rank-card'
 import { Pagination, PeriodTabs, RankingMessage } from './ranking-controls'
@@ -20,27 +21,28 @@ interface RankingViewProps {
 }
 
 export function RankingView({ query, ranking, schools }: RankingViewProps): React.ReactElement {
+  const t = useTranslations('Ranking')
   const router = useRouter()
 
   return (
     <div className="text-shadow-game-title z-10 mx-auto flex w-full max-w-7xl flex-col items-center px-4 py-4 pb-[120px] md:px-8 md:py-6">
       {/* Title with beautiful 3D text shadow */}
       <h1 className="font-heading text-shadow-game-title mb-5 text-center text-4xl font-black tracking-wider text-white uppercase drop-shadow-lg md:text-5xl">
-        BẢNG XẾP HẠNG
+        {t('title')}
       </h1>
 
       {/* Gamified Filters Panel */}
       <div className="bg-ranking-table-bg border-ranking-table-border text-shadow-game-title mb-6 flex w-full flex-col gap-4 rounded-[2rem] border-3 p-5 shadow-[0_15px_30px_rgba(0,0,0,0.4)] backdrop-blur-sm">
         <div className="text-shadow-game-title flex items-center gap-2 border-b border-white/10 pb-3 text-sm font-black tracking-wider text-white/80 uppercase">
           <Filter className="text-shadow-game-title h-4 w-4 text-orange-400" />
-          <span>Bộ lọc nâng cao</span>
+          <span>{t('filtersTitle')}</span>
         </div>
 
         <div className="text-shadow-game-title grid w-full grid-cols-1 items-center gap-4">
           {/* School Select */}
           <div className="text-shadow-game-title relative w-full">
             <select
-              aria-label="Lọc theo trường"
+              aria-label={t('schoolSelectAria')}
               value={query.schoolId ? String(query.schoolId) : ''}
               onChange={(e) =>
                 router.push(
@@ -54,7 +56,7 @@ export function RankingView({ query, ranking, schools }: RankingViewProps): Reac
               className="bg-game-input-focus-shadow hover:bg-game-input-hover-bg border-ranking-table-border text-shadow-game-title w-full cursor-pointer appearance-none rounded-xl border-2 px-4 py-3 text-sm font-semibold text-white shadow-inner outline-none focus:border-blue-400"
             >
               <option value="" className="bg-dropdown-bg text-shadow-game-title text-white">
-                Tất cả trường
+                {t('allSchools')}
               </option>
               {schools.map((school) => (
                 <option
@@ -90,7 +92,7 @@ export function RankingView({ query, ranking, schools }: RankingViewProps): Reac
               "text-yellow-400 drop-shadow-[0_2px_4px_rgba(234,179,8,0.3)] after:absolute after:bottom-[-4px] after:left-0 after:h-[4px] after:w-full after:rounded-full after:bg-gradient-to-r after:from-yellow-300 after:to-amber-500 after:content-['']",
             )}
           >
-            Học sinh xuất sắc
+            {t('topStudents')}
           </Link>
           <Link
             href="/school-ranking"
@@ -99,7 +101,7 @@ export function RankingView({ query, ranking, schools }: RankingViewProps): Reac
               'text-white/40 hover:text-white/70',
             )}
           >
-            Trường học tích cực
+            {t('topSchools')}
           </Link>
         </div>
       </div>
@@ -107,10 +109,10 @@ export function RankingView({ query, ranking, schools }: RankingViewProps): Reac
       {/* Main Ranking Table Card */}
       <div className="animate-in fade-in slide-in-from-bottom-5 text-shadow-game-title w-full transition-all duration-300 duration-500">
         {!ranking.ok ? (
-          <RankingMessage>Tạm thời không tải được dữ liệu, vui lòng thử lại sau.</RankingMessage>
+          <RankingMessage>{t('loadError')}</RankingMessage>
         ) : ranking.data.items.length === 0 ? (
           <>
-            <RankingMessage>Chưa có dữ liệu xếp hạng.</RankingMessage>
+            <RankingMessage>{t('empty')}</RankingMessage>
             <Pagination base="/ranking" query={query} total={ranking.data.total} />
           </>
         ) : (

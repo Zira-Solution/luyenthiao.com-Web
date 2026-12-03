@@ -11,6 +11,7 @@ import {
   CheckCheck,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import {
@@ -19,8 +20,7 @@ import {
   useMyNotifications,
   useUnreadCount,
 } from "@/hooks/use-notifications";
-import { GENERIC_ERROR_MESSAGE } from "@/lib/api-client";
-import { formatRelativeTimeVi } from "@/lib/format";
+import { formatRelativeTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const typeMeta = {
@@ -32,6 +32,8 @@ const typeMeta = {
 } as const;
 
 export function NotificationsView(): React.ReactElement {
+  const t = useTranslations('Notifications')
+  const locale = useLocale();
   const router = useRouter();
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const { data, isPending, error, refetch } = useMyNotifications(filter);
@@ -54,7 +56,7 @@ export function NotificationsView(): React.ReactElement {
           className="flex items-center gap-1.5 md:gap-2 px-4 py-2 rounded-2xl bg-topbar-blue-bg/80 border-2 border-blue-500/30 hover:bg-topbar-blue-hover active:translate-y-[2px] transition-all text-white font-black text-xs md:text-sm tracking-wider uppercase cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4 md:w-5 md:h-5 text-yellow-450" />
-          <span>Quay lại</span>
+          <span>{t("back")}</span>
         </button>
 
         {/* Mark all read */}
@@ -64,13 +66,13 @@ export function NotificationsView(): React.ReactElement {
           className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-topbar-blue-bg/80 border-2 border-blue-500/30 hover:bg-topbar-blue-hover active:translate-y-[2px] transition-all text-white font-black text-[10px] md:text-xs uppercase tracking-wider cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <CheckCheck className="w-4 h-4 text-green-400" />
-          <span>Đánh dấu tất cả</span>
+          <span>{t("markAll")}</span>
         </button>
       </div>
 
       {/* Main Title */}
       <h1 className="text-4xl md:text-5xl font-black text-white uppercase tracking-wider mb-4 drop-shadow-lg text-center font-heading text-shadow-game-title">
-        THÔNG BÁO
+        {t("title")}
       </h1>
 
       {/* Filters / summary */}
@@ -83,7 +85,7 @@ export function NotificationsView(): React.ReactElement {
               filter === "all" ? "bg-orange-500 text-white border-b-3 border-orange-700 shadow" : "text-blue-200/70 hover:text-white"
             )}
           >
-            Tất cả
+            {t("allTab")}
           </button>
           <button
             onClick={() => setFilter("unread")}
@@ -92,7 +94,7 @@ export function NotificationsView(): React.ReactElement {
               filter === "unread" ? "bg-orange-500 text-white border-b-3 border-orange-700 shadow" : "text-blue-200/70 hover:text-white"
             )}
           >
-            Chưa đọc{unreadCount > 0 ? ` (${unreadCount})` : ""}
+            {t("unreadTab")}{unreadCount > 0 ? ` (${unreadCount})` : ""}
           </button>
         </div>
         <span className="hidden sm:flex items-center gap-2 text-blue-300 font-extrabold text-xs uppercase tracking-wider">
@@ -105,16 +107,16 @@ export function NotificationsView(): React.ReactElement {
       <div className="w-full flex flex-col gap-4">
         {isPending ? (
           <p className="w-full text-center text-blue-300 font-extrabold text-sm uppercase tracking-wider">
-            Đang tải thông báo…
+            {t('loading')}
           </p>
         ) : error ? (
           <div className="w-full bg-ranking-table-bg backdrop-blur-sm rounded-3xl border-3 border-ranking-table-border p-10 text-center">
-            <p className="text-white font-black text-sm tracking-wider mb-4">{error instanceof Error ? error.message : GENERIC_ERROR_MESSAGE}</p>
+            <p className="text-white font-black text-sm tracking-wider mb-4">{error instanceof Error ? error.message : t('genericError')}</p>
             <button
               onClick={() => refetch()}
               className="px-4 py-2 rounded-2xl bg-topbar-blue-bg/80 border-2 border-blue-500/30 hover:bg-topbar-blue-hover active:translate-y-[2px] transition-all text-white font-black text-xs uppercase tracking-wider cursor-pointer"
             >
-              Thử lại
+              {t('retry')}
             </button>
           </div>
         ) : visible.length === 0 ? (
@@ -123,7 +125,7 @@ export function NotificationsView(): React.ReactElement {
               <Bell className="w-8 h-8 text-blue-300" />
             </div>
             <p className="text-white font-black text-lg tracking-wider mb-1 font-heading">
-              Không có thông báo nào.
+              {t('empty')}
             </p>
           </div>
         ) : (
@@ -170,7 +172,7 @@ export function NotificationsView(): React.ReactElement {
 
                 {/* Time */}
                 <span className="text-white/40 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 mt-1">
-                  {formatRelativeTimeVi(n.createdAt)}
+                  {formatRelativeTime(n.createdAt, locale === "en" ? "en" : "vi")}
                 </span>
               </button>
             );

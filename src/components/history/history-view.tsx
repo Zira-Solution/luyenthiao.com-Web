@@ -11,32 +11,29 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { useMyHistory } from '@/hooks/use-history'
-import { GENERIC_ERROR_MESSAGE } from '@/lib/api-client'
-import { formatDateTimeVi } from '@/lib/format'
+import { formatDateTime } from '@/lib/format'
 import { LEVEL_OPTIONS, levelLabel } from '@/lib/level-label'
 import { cn } from '@/lib/utils'
 import {
   HISTORY_KIND_LABELS,
   HISTORY_STATUS_LABELS,
-  kindLabel,
-  statusLabel,
   type HistoryKind,
   type HistoryQuery,
   type HistoryStatus,
 } from '@/schemas/history'
 
-const KIND_TABS: { value: 'all' | HistoryKind; label: string }[] = [
-  { value: 'all', label: 'Tất cả' },
-  ...(Object.keys(HISTORY_KIND_LABELS) as HistoryKind[]).map((value) => ({
-    value,
-    label: HISTORY_KIND_LABELS[value],
-  })),
+const KIND_TABS: ('all' | HistoryKind)[] = [
+  'all',
+  ...(Object.keys(HISTORY_KIND_LABELS) as HistoryKind[]),
 ]
 
 export function HistoryView(): React.ReactElement {
+  const t = useTranslations('History')
+  const locale = useLocale()
   const router = useRouter()
 
   // Filter States: kind, status and level go to the server; the title search runs in the browser.
@@ -66,20 +63,20 @@ export function HistoryView(): React.ReactElement {
           className="bg-topbar-blue-bg/80 hover:bg-topbar-blue-hover text-shadow-game-title flex cursor-pointer items-center gap-1.5 rounded-2xl border-2 border-blue-500/30 px-4 py-2 text-xs font-black tracking-wider text-white uppercase transition-all active:translate-y-[2px] md:gap-2 md:text-sm"
         >
           <ChevronLeft className="text-yellow-450 text-shadow-game-title h-4 w-4 md:h-5 md:w-5" />
-          <span>Quay lại</span>
+          <span>{t('back')}</span>
         </button>
       </div>
 
       {/* Main Title */}
       <h1 className="font-heading text-shadow-game-title mb-5 text-center text-4xl font-black tracking-wider text-white uppercase drop-shadow-lg md:text-5xl">
-        LỊCH SỬ LÀM BÀI
+        {t('title')}
       </h1>
 
       {/* Filters Panel */}
       <div className="bg-ranking-table-bg border-ranking-table-border text-shadow-game-title mb-6 flex w-full flex-col gap-4 rounded-[2rem] border-3 p-5 shadow-[0_15px_30px_rgba(0,0,0,0.4)] backdrop-blur-sm">
         <div className="text-shadow-game-title flex items-center gap-2 border-b border-white/10 pb-3 text-sm font-black tracking-wider text-white/80 uppercase">
           <Filter className="text-shadow-game-title h-4 w-4 text-orange-400" />
-          <span>Bộ lọc lịch sử</span>
+          <span>{t('filtersTitle')}</span>
         </div>
 
         <div className="text-shadow-game-title grid w-full grid-cols-1 items-center gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -88,8 +85,8 @@ export function HistoryView(): React.ReactElement {
             <Search className="text-shadow-game-title mr-2 h-5 w-5 shrink-0 text-blue-300" />
             <input
               type="search"
-              aria-label="Tìm kiếm"
-              placeholder="Tìm tên bài kiểm tra..."
+              aria-label={t('searchAria')}
+              placeholder={t('searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="text-shadow-game-title w-full border-none bg-transparent text-sm font-semibold text-white outline-none placeholder:text-blue-300/40"
@@ -99,13 +96,13 @@ export function HistoryView(): React.ReactElement {
           {/* Level Filter */}
           <div className="text-shadow-game-title relative w-full">
             <select
-              aria-label="Lọc theo cấp độ"
+              aria-label={t('filterLevelAria')}
               value={selectedLevel}
               onChange={(e) => setSelectedLevel(e.target.value)}
               className="bg-game-input-focus-shadow hover:bg-game-input-hover-bg border-ranking-table-border text-shadow-game-title w-full cursor-pointer appearance-none rounded-xl border-2 px-4 py-3 text-sm font-semibold text-white shadow-inner outline-none focus:border-blue-400"
             >
               <option value="all" className="bg-dropdown-bg text-shadow-game-title text-white">
-                Tất cả cấp độ
+                {t('allLevels')}
               </option>
               {LEVEL_OPTIONS.map((o) => (
                 <option
@@ -126,17 +123,17 @@ export function HistoryView(): React.ReactElement {
           <div className="bg-game-input-focus-shadow border-ranking-table-border text-shadow-game-title flex w-full gap-1 rounded-xl border-2 p-1">
             {KIND_TABS.map((tab) => (
               <button
-                key={tab.value}
-                onClick={() => setSelectedKind(tab.value)}
-                aria-pressed={selectedKind === tab.value}
+                key={tab}
+                onClick={() => setSelectedKind(tab)}
+                aria-pressed={selectedKind === tab}
                 className={cn(
                   'flex-1 cursor-pointer rounded-lg py-2 text-center text-xs font-black tracking-wider uppercase transition-all',
-                  selectedKind === tab.value
+                  selectedKind === tab
                     ? 'bg-topbar-login-border border border-blue-400 text-white'
                     : 'text-blue-200 hover:text-white',
                 )}
               >
-                {tab.label}
+                {t(`kind_${tab}`)}
               </button>
             ))}
           </div>
@@ -144,13 +141,13 @@ export function HistoryView(): React.ReactElement {
           {/* Status Filter */}
           <div className="text-shadow-game-title relative w-full">
             <select
-              aria-label="Lọc theo trạng thái"
+              aria-label={t('filterStatusAria')}
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value as 'all' | HistoryStatus)}
               className="bg-game-input-focus-shadow hover:bg-game-input-hover-bg border-ranking-table-border text-shadow-game-title w-full cursor-pointer appearance-none rounded-xl border-2 px-4 py-3 text-sm font-semibold text-white shadow-inner outline-none focus:border-blue-400"
             >
               <option value="all" className="bg-dropdown-bg text-shadow-game-title text-white">
-                Tất cả trạng thái
+                {t('allStatuses')}
               </option>
               {(Object.keys(HISTORY_STATUS_LABELS) as HistoryStatus[]).map((value) => (
                 <option
@@ -158,7 +155,7 @@ export function HistoryView(): React.ReactElement {
                   value={value}
                   className="bg-dropdown-bg text-shadow-game-title text-white"
                 >
-                  {HISTORY_STATUS_LABELS[value]}
+                  {t(`status_${value}`)}
                 </option>
               ))}
             </select>
@@ -173,18 +170,18 @@ export function HistoryView(): React.ReactElement {
       <div className="bg-ranking-table-bg border-ranking-table-border text-shadow-game-title w-full overflow-hidden rounded-[2.2rem] border-3 p-4 shadow-[0_15px_30px_rgba(0,0,0,0.5)] backdrop-blur-sm md:p-6">
         {isPending ? (
           <p className="w-full py-10 text-center text-sm font-extrabold tracking-wider text-blue-300 uppercase">
-            Đang tải lịch sử…
+            {t('loading')}
           </p>
         ) : error ? (
           <div className="w-full py-10 text-center">
             <p className="mb-4 text-sm font-black tracking-wider text-white">
-              {error instanceof Error ? error.message : GENERIC_ERROR_MESSAGE}
+              {error instanceof Error ? error.message : t('genericError')}
             </p>
             <button
               onClick={() => refetch()}
               className="bg-topbar-blue-bg/80 hover:bg-topbar-blue-hover cursor-pointer rounded-2xl border-2 border-blue-500/30 px-4 py-2 text-xs font-black tracking-wider text-white uppercase transition-all active:translate-y-[2px]"
             >
-              Thử lại
+              {t('retry')}
             </button>
           </div>
         ) : filteredHistory.length === 0 ? (
@@ -205,10 +202,10 @@ export function HistoryView(): React.ReactElement {
               </span>
             </div>
             <h2 className="font-heading text-shadow-game-title mb-2 text-lg font-black tracking-wider text-white md:text-2xl">
-              Chưa có bài làm nào.
+              {t('emptyTitle')}
             </h2>
             <p className="text-shadow-game-title text-xs font-extrabold tracking-widest text-blue-300 uppercase md:text-sm">
-              CHĂM CHỈ LÀM BÀI HƠN BẠN NHÉ!
+              {t('emptyHint')}
             </p>
           </div>
         ) : (
@@ -219,15 +216,15 @@ export function HistoryView(): React.ReactElement {
                 <tr className="text-shadow-game-title border-b-2 border-blue-500/20 text-[10px] font-black tracking-wider text-blue-300 uppercase md:text-xs">
                   <th className="text-shadow-game-title flex items-center gap-1.5 px-3 pt-2 pb-4">
                     <Calendar className="text-shadow-game-title h-3.5 w-3.5" />
-                    <span>Thời gian nộp bài</span>
+                    <span>{t('colSubmittedAt')}</span>
                   </th>
-                  <th className="text-shadow-game-title px-3 pt-2 pb-4">Cấp độ</th>
-                  <th className="text-shadow-game-title px-3 pt-2 pb-4">Loại</th>
-                  <th className="text-shadow-game-title px-3 pt-2 pb-4">Đề thi</th>
-                  <th className="text-shadow-game-title px-3 pt-2 pb-4 text-center">Điểm số</th>
-                  <th className="text-shadow-game-title px-3 pt-2 pb-4 text-center">Số câu đúng</th>
-                  <th className="text-shadow-game-title px-3 pt-2 pb-4 text-center">Trạng thái</th>
-                  <th className="text-shadow-game-title px-3 pt-2 pb-4 text-right">Chi tiết</th>
+                  <th className="text-shadow-game-title px-3 pt-2 pb-4">{t('colLevel')}</th>
+                  <th className="text-shadow-game-title px-3 pt-2 pb-4">{t('colKind')}</th>
+                  <th className="text-shadow-game-title px-3 pt-2 pb-4">{t('colExam')}</th>
+                  <th className="text-shadow-game-title px-3 pt-2 pb-4 text-center">{t('colScore')}</th>
+                  <th className="text-shadow-game-title px-3 pt-2 pb-4 text-center">{t('colCorrect')}</th>
+                  <th className="text-shadow-game-title px-3 pt-2 pb-4 text-center">{t('colStatus')}</th>
+                  <th className="text-shadow-game-title px-3 pt-2 pb-4 text-right">{t('colDetail')}</th>
                 </tr>
               </thead>
               <tbody className="text-shadow-game-title divide-y divide-blue-500/10 text-xs font-semibold text-white md:text-sm">
@@ -238,7 +235,7 @@ export function HistoryView(): React.ReactElement {
                     className="group text-shadow-game-title cursor-pointer transition-colors hover:bg-white/5"
                   >
                     <td className="text-shadow-game-title px-3 py-4 whitespace-nowrap text-white/70">
-                      {formatDateTimeVi(item.createdAt)}
+                      {formatDateTime(item.createdAt, locale === 'en' ? 'en' : 'vi')}
                     </td>
                     <td className="text-shadow-game-title px-3 py-4 whitespace-nowrap">
                       <span
@@ -260,7 +257,7 @@ export function HistoryView(): React.ReactElement {
                       </span>
                     </td>
                     <td className="text-shadow-game-title px-3 py-4 whitespace-nowrap text-blue-200">
-                      {kindLabel(item.kind)}
+                      {t(`kind_${item.kind}`)}
                     </td>
                     <td className="group-hover:text-yellow-350 text-shadow-game-title max-w-xs truncate px-3 py-4 font-extrabold transition-colors">
                       {item.title}
@@ -285,7 +282,7 @@ export function HistoryView(): React.ReactElement {
                             'border-blue-500/30 bg-blue-500/20 text-blue-400',
                         )}
                       >
-                        {statusLabel(item.status)}
+                        {t(`status_${item.status}`)}
                       </span>
                     </td>
                     <td className="text-shadow-game-title px-3 py-4 text-right whitespace-nowrap">
@@ -295,7 +292,7 @@ export function HistoryView(): React.ReactElement {
                           onClick={(e) => e.stopPropagation()}
                           className="inline-flex items-center gap-1 rounded-lg bg-blue-500/20 px-2.5 py-1 text-xs font-bold text-blue-200 hover:bg-blue-500/35 hover:text-white"
                         >
-                          <span>Xem</span>
+                          <span>{t('viewDetail')}</span>
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden />
                         </Link>
                       ) : (

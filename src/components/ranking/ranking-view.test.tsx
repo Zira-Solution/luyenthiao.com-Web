@@ -1,7 +1,10 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { RankingView } from '@/components/ranking/ranking-view'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
 import ranking from '@/schemas/__fixtures__/ranking.json'
 import schools from '@/schemas/__fixtures__/schools.json'
 
@@ -69,5 +72,21 @@ describe('RankingView', () => {
     )
     expect(screen.getByText('Chưa có dữ liệu xếp hạng.')).toBeTruthy()
     expect(screen.getByText('Trang trước').closest('a')).toBeTruthy()
+  })
+
+  it('renders English labels when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <RankingView query={query} ranking={{ ok: true, data: ranking }} schools={schools} />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByRole('heading', { name: 'LEADERBOARD' })).toBeInTheDocument()
+    expect(screen.getByText('Top Students')).toBeInTheDocument()
+    expect(screen.getByText('Active Schools')).toBeInTheDocument()
+    expect(screen.getByText('Week')).toBeInTheDocument()
   })
 })

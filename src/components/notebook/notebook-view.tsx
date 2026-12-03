@@ -2,16 +2,17 @@
 
 import { ChevronLeft, Search, BookOpen, Star, RefreshCw, Volume2, HelpCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
 import { VocabLibraryView } from "@/components/vocab/vocab-library-view";
 import { useDeleteNotebookEntry, useMyNotebook, useUpdateNotebookEntry } from "@/hooks/use-notebook";
-import { GENERIC_ERROR_MESSAGE } from "@/lib/api-client";
 import { LEVEL_OPTIONS, levelLabel } from "@/lib/level-label";
 import { cn } from "@/lib/utils";
 import type { NotebookWord } from "@/schemas/notebook";
 
 export function NotebookView(): React.ReactElement {
+  const t = useTranslations('Notebook')
   const router = useRouter();
   
   const [activeCategory, setActiveCategory] = useState<"vocab" | "library" | "grammar" | "starred">("vocab");
@@ -32,7 +33,7 @@ export function NotebookView(): React.ReactElement {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const onActionError = (e: unknown) => {
-    setActionError(e instanceof Error ? e.message : GENERIC_ERROR_MESSAGE);
+    setActionError(e instanceof Error ? e.message : t("genericError"));
   };
 
   const toggleFlip = (id: number) => {
@@ -56,7 +57,7 @@ export function NotebookView(): React.ReactElement {
   const handleDelete = (e: React.MouseEvent, word: NotebookWord) => {
     e.stopPropagation(); // prevent card flip
     if (remove.isPending) return;
-    if (!window.confirm("Xoá từ này khỏi sổ tay?")) return;
+    if (!window.confirm(t("deleteConfirm"))) return;
     setActionError(null);
     remove.mutate(word.id, { onError: onActionError });
   };
@@ -124,19 +125,19 @@ export function NotebookView(): React.ReactElement {
           className="flex items-center gap-1.5 md:gap-2 px-4 py-2 rounded-2xl bg-topbar-blue-bg/80 border-2 border-blue-500/30 hover:bg-topbar-blue-hover active:translate-y-[2px] transition-all text-white font-black text-xs md:text-sm tracking-wider uppercase cursor-pointer text-shadow-game-title"
         >
           <ChevronLeft className="w-4 h-4 md:w-5 md:h-5 text-yellow-450 text-shadow-game-title" />
-          <span>Quay lại</span>
+          <span>{t("back")}</span>
         </button>
 
         <h1 
           className="text-3xl md:text-5xl font-black text-white uppercase tracking-wider drop-shadow-lg font-heading text-shadow-game-title"
           
         >
-          Sổ tay từ vựng
+          {t("title")}
         </h1>
 
         <div className="bg-topbar-blue-bg/80 border-2 border-blue-500/30 rounded-2xl px-4 py-1.5 flex items-center gap-2 text-shadow-game-title">
           <BookOpen className="w-5 h-5 text-yellow-450 text-shadow-game-title" />
-          <span className="text-white font-black text-xs md:text-sm text-shadow-game-title">Notebook</span>
+          <span className="text-white font-black text-xs md:text-sm text-shadow-game-title">{t("badge")}</span>
         </div>
       </div>
 
@@ -150,7 +151,7 @@ export function NotebookView(): React.ReactElement {
             activeCategory === "vocab" ? "bg-gradient-to-b from-topbar-login-bg to-topbar-login-border border border-blue-400 text-white shadow-md" : "text-blue-200 hover:text-white"
           )}
         >
-          Từ vựng
+          {t("tabVocab")}
         </button>
         <button 
           onClick={() => setActiveCategory("library")}
@@ -160,7 +161,7 @@ export function NotebookView(): React.ReactElement {
             activeCategory === "library" ? "bg-gradient-to-b from-topbar-login-bg to-topbar-login-border border border-blue-400 text-white shadow-md" : "text-blue-200 hover:text-white"
           )}
         >
-          Kho từ vựng
+          {t("tabLibrary")}
         </button>
         <button 
           onClick={() => setActiveCategory("grammar")}
@@ -170,7 +171,7 @@ export function NotebookView(): React.ReactElement {
             activeCategory === "grammar" ? "bg-gradient-to-b from-topbar-login-bg to-topbar-login-border border border-blue-400 text-white shadow-md" : "text-blue-200 hover:text-white"
           )}
         >
-          Ngữ pháp
+          {t("tabGrammar")}
         </button>
         <button 
           onClick={() => setActiveCategory("starred")}
@@ -180,7 +181,7 @@ export function NotebookView(): React.ReactElement {
             activeCategory === "starred" ? "bg-gradient-to-b from-topbar-login-bg to-topbar-login-border border border-blue-400 text-white shadow-md" : "text-blue-200 hover:text-white"
           )}
         >
-          Đánh dấu sao ⭐
+          {t("tabStarred")}
         </button>
       </div>
 
@@ -190,21 +191,21 @@ export function NotebookView(): React.ReactElement {
         /* GRAMMAR VIEW */
         <div className="w-full bg-ranking-table-bg backdrop-blur-sm rounded-[2.2rem] p-8 border-3 border-ranking-table-border shadow-[0_15px_30px_rgba(0,0,0,0.5)] max-w-4xl text-shadow-game-title">
           <p className="text-white font-black text-sm md:text-base text-center text-shadow-game-title">
-            Ngữ pháp sắp có. Hãy quay lại sau nhé!
+            {t("grammarSoon")}
           </p>
         </div>
       ) : isPending ? (
         <p className="w-full text-center text-blue-300 font-extrabold text-sm uppercase tracking-wider">
-          Đang tải sổ tay…
+          {t("loading")}
         </p>
       ) : error ? (
         <div className="w-full text-center">
-          <p className="text-white font-black text-sm tracking-wider mb-4">{error instanceof Error ? error.message : GENERIC_ERROR_MESSAGE}</p>
+          <p className="text-white font-black text-sm tracking-wider mb-4">{error instanceof Error ? error.message : t("genericError")}</p>
           <button
             onClick={() => refetch()}
             className="px-4 py-2 rounded-2xl bg-topbar-blue-bg/80 border-2 border-blue-500/30 hover:bg-topbar-blue-hover active:translate-y-[2px] transition-all text-white font-black text-xs uppercase tracking-wider cursor-pointer"
           >
-            Thử lại
+            {t("retry")}
           </button>
         </div>
       ) : (
@@ -218,8 +219,8 @@ export function NotebookView(): React.ReactElement {
               <Search className="w-5 h-5 text-blue-300 mr-2 shrink-0 text-shadow-game-title" />
               <input 
                 type="search"
-                aria-label="Tìm kiếm"
-                placeholder="Tìm từ vựng hoặc nghĩa tiếng Việt..." 
+                aria-label={t("searchAria")}
+                placeholder={t("searchPlaceholder")} 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="bg-transparent border-none outline-none text-white font-semibold text-sm placeholder:text-blue-300/40 w-full text-shadow-game-title"
@@ -229,12 +230,12 @@ export function NotebookView(): React.ReactElement {
             {/* Level Select */}
             <div className="relative w-full sm:w-52 text-shadow-game-title">
               <select
-                aria-label="Lọc theo cấp độ" 
+                aria-label={t("filterLevelAria")} 
                 value={levelFilter}
                 onChange={(e) => setLevelFilter(e.target.value)}
                 className="w-full bg-game-input-focus-shadow hover:bg-game-input-hover-bg rounded-xl px-4 py-3 border-2 border-ranking-table-border focus:border-blue-400 text-white font-semibold text-sm outline-none appearance-none cursor-pointer shadow-inner text-shadow-game-title"
               >
-                <option value="all" className="bg-dropdown-bg text-white text-shadow-game-title">Tất cả cấp độ</option>
+                <option value="all" className="bg-dropdown-bg text-white text-shadow-game-title">{t("allLevels")}</option>
                 {LEVEL_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value} className="bg-dropdown-bg text-white text-shadow-game-title">{o.label}</option>
                 ))}
@@ -244,14 +245,14 @@ export function NotebookView(): React.ReactElement {
             {/* Memorized Select */}
             <div className="relative w-full sm:w-48 text-shadow-game-title">
               <select
-                aria-label="Lọc trạng thái thuộc từ"
+                aria-label={t("filterMemorizedAria")}
                 value={memorizedFilter}
                 onChange={(e) => setMemorizedFilter(e.target.value as "all" | "memorized" | "unmemorized")}
                 className="w-full bg-game-input-focus-shadow hover:bg-game-input-hover-bg rounded-xl px-4 py-3 border-2 border-ranking-table-border focus:border-blue-400 text-white font-semibold text-sm outline-none appearance-none cursor-pointer shadow-inner text-shadow-game-title"
               >
-                <option value="all" className="bg-dropdown-bg text-white text-shadow-game-title">Tất cả từ</option>
-                <option value="unmemorized" className="bg-dropdown-bg text-white text-shadow-game-title">Chưa thuộc</option>
-                <option value="memorized" className="bg-dropdown-bg text-white text-shadow-game-title">Đã thuộc</option>
+                <option value="all" className="bg-dropdown-bg text-white text-shadow-game-title">{t("allWords")}</option>
+                <option value="unmemorized" className="bg-dropdown-bg text-white text-shadow-game-title">{t("unmemorized")}</option>
+                <option value="memorized" className="bg-dropdown-bg text-white text-shadow-game-title">{t("memorized")}</option>
               </select>
             </div>
           </div>
@@ -266,13 +267,13 @@ export function NotebookView(): React.ReactElement {
           {words.length === 0 ? (
             <div className="w-full max-w-md py-16 text-center bg-ranking-table-bg backdrop-blur-sm rounded-[2.2rem] border-3 border-ranking-table-border p-8 shadow-[0_15px_30px_rgba(0,0,0,0.5)] text-shadow-game-title">
               <HelpCircle className="w-16 h-16 text-blue-300 mx-auto mb-4 text-shadow-game-title" />
-              <p className="text-white font-black text-sm tracking-wider text-shadow-game-title">Sổ tay trống. Từ bạn tra trong lúc làm bài sẽ xuất hiện ở đây.</p>
+              <p className="text-white font-black text-sm tracking-wider text-shadow-game-title">{t("emptyNotebook")}</p>
             </div>
           ) : filteredWords.length === 0 ? (
             <div className="w-full max-w-md py-16 text-center bg-ranking-table-bg backdrop-blur-sm rounded-[2.2rem] border-3 border-ranking-table-border p-8 shadow-[0_15px_30px_rgba(0,0,0,0.5)] text-shadow-game-title">
               <HelpCircle className="w-16 h-16 text-blue-300 mx-auto mb-4 animate-bounce text-shadow-game-title" />
-              <h3 className="text-white font-black text-xl font-heading mb-2 text-shadow-game-title">Không tìm thấy từ phù hợp.</h3>
-              <p className="text-blue-300 font-semibold text-xs uppercase tracking-wider text-shadow-game-title">Vui lòng điều chỉnh bộ lọc hoặc từ khoá tìm kiếm</p>
+              <h3 className="text-white font-black text-xl font-heading mb-2 text-shadow-game-title">{t("emptyFilterTitle")}</h3>
+              <p className="text-blue-300 font-semibold text-xs uppercase tracking-wider text-shadow-game-title">{t("emptyFilterHint")}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-5xl text-shadow-game-title">
@@ -309,7 +310,7 @@ export function NotebookView(): React.ReactElement {
                           <button 
                             onClick={(e) => toggleStar(e, word)}
                             disabled={update.isPending}
-                            aria-label={`Đánh dấu sao ${word.word}`}
+                            aria-label={t("starAria", { word: word.word })}
                             aria-pressed={word.isFavorite}
                             className="text-yellow-450 hover:scale-115 transition-transform text-shadow-game-title disabled:opacity-50 disabled:cursor-not-allowed"
                           >
@@ -329,7 +330,7 @@ export function NotebookView(): React.ReactElement {
                             <span className="text-blue-300 font-extrabold text-sm text-shadow-game-title">{word.ipa}</span>
                             <button 
                               onClick={(e) => handleSpeak(e, word)}
-                              aria-label={`Phát âm ${word.word}`}
+                              aria-label={t("speakAria", { word: word.word })}
                               className="w-7 h-7 rounded-full bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-white hover:bg-blue-500/40 transition-colors cursor-pointer active:scale-90 text-shadow-game-title"
                             >
                               <Volume2 className="w-3.5 h-3.5 text-shadow-game-title" />
@@ -342,22 +343,22 @@ export function NotebookView(): React.ReactElement {
                           <button
                             onClick={(e) => toggleMemorized(e, word)}
                             aria-pressed={word.memorized}
-                            aria-label={`Đã thuộc ${word.word}`}
+                            aria-label={t("memorizedAria", { word: word.word })}
                             disabled={update.isPending}
                             className={cn(
                               "px-3 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
                               word.memorized ? "bg-green-500/20 border-green-500/40 text-green-400" : "bg-white/5 border-white/20 text-white/60 hover:text-white"
                             )}
                           >
-                            Đã thuộc
+                            {t("memorizedLabel")}
                           </button>
                           <button
                             onClick={(e) => handleDelete(e, word)}
-                            aria-label={`Xoá ${word.word}`}
+                            aria-label={t("deleteAria", { word: word.word })}
                             disabled={remove.isPending}
                             className="px-3 py-1 rounded-lg border border-red-500/40 bg-red-500/10 text-red-400 hover:bg-red-500/20 text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            Xoá
+                            {t("deleteLabel")}
                           </button>
                         </div>
 
@@ -365,11 +366,11 @@ export function NotebookView(): React.ReactElement {
                         <button
                           onClick={(e) => { e.stopPropagation(); toggleFlip(word.id); }}
                           aria-pressed={isFlipped}
-                          aria-label={`Lật thẻ ${word.word}`}
+                          aria-label={t("flipAria", { word: word.word })}
                           className="text-center text-white/30 text-[9px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 group-hover:text-white/50 transition-colors cursor-pointer text-shadow-game-title"
                         >
                           <RefreshCw className="w-3 h-3 animate-spin motion-reduce:animate-none text-shadow-game-title" />
-                          <span>Ấn để lật thẻ</span>
+                          <span>{t("tapToFlip")}</span>
                         </button>
                       </div>
 
@@ -383,7 +384,7 @@ export function NotebookView(): React.ReactElement {
                       >
                         <div className="flex justify-between items-center text-shadow-game-title">
                           <span className="px-2.5 py-0.5 rounded bg-yellow-400/10 border border-yellow-400/20 text-[9px] font-black text-yellow-400 uppercase tracking-widest text-shadow-game-title">
-                            Nghĩa của từ
+                            {t("meaningBadge")}
                           </span>
                           <span className="text-lg text-shadow-game-title">💡</span>
                         </div>
@@ -396,7 +397,7 @@ export function NotebookView(): React.ReactElement {
                           
                           {(word.exampleEn || word.exampleVi) && (
                             <div className="w-full mt-3 p-2.5 rounded-xl bg-blue-950/50 text-[10px] md:text-xs text-blue-200 leading-relaxed font-semibold text-left text-shadow-game-title">
-                              <span className="block text-white/40 font-bold uppercase tracking-wide mb-0.5 text-shadow-game-title">Ví dụ:</span>
+                              <span className="block text-white/40 font-bold uppercase tracking-wide mb-0.5 text-shadow-game-title">{t("exampleLabel")}</span>
                               {word.exampleEn && <p className="text-white font-extrabold text-shadow-game-title">{word.exampleEn}</p>}
                               {word.exampleVi && <p className="text-blue-300/80 mt-0.5 text-shadow-game-title">{word.exampleVi}</p>}
                             </div>
@@ -408,16 +409,16 @@ export function NotebookView(): React.ReactElement {
                           >
                             <div className="flex items-center justify-between gap-2 mb-1">
                               <span className="text-white/50 font-bold uppercase tracking-wide text-[9px]">
-                                Ghi chú cá nhân
+                                {t("notesLabel")}
                               </span>
                               {editingNoteId !== word.id && (
                                 <button
                                   type="button"
-                                  aria-label={`Sửa ghi chú ${word.word}`}
+                                  aria-label={t("editNoteAria", { word: word.word })}
                                   onClick={(e) => startEditNote(e, word)}
                                   className="text-[10px] font-bold text-amber-300 hover:underline cursor-pointer"
                                 >
-                                  {word.notes ? "Sửa" : "+ Thêm ghi chú"}
+                                  {word.notes ? t("editNoteBtn") : t("addNoteBtn")}
                                 </button>
                               )}
                             </div>
@@ -426,26 +427,26 @@ export function NotebookView(): React.ReactElement {
                               <div className="flex items-center gap-1.5">
                                 <input
                                   type="text"
-                                  aria-label={`Ghi chú ${word.word}`}
+                                  aria-label={t("noteInputAria", { word: word.word })}
                                   value={noteDraft}
                                   onChange={(e) => setNoteDraft(e.target.value)}
-                                  placeholder="Nhập mẹo nhớ từ..."
+                                  placeholder={t("notePlaceholder")}
                                   className="flex-1 rounded-lg border border-blue-400/40 bg-slate-950/70 px-2 py-1 text-xs text-white outline-none"
                                 />
                                 <button
                                   type="button"
-                                  aria-label={`Lưu ghi chú ${word.word}`}
+                                  aria-label={t("saveNoteAria", { word: word.word })}
                                   disabled={update.isPending}
                                   onClick={(e) => saveNote(e, word)}
                                   className="rounded-lg bg-amber-400 px-2.5 py-1 text-[10px] font-black text-slate-950 uppercase cursor-pointer disabled:opacity-50"
                                 >
-                                  Lưu
+                                  {t("saveNoteBtn")}
                                 </button>
                               </div>
                             ) : word.notes ? (
                               <p className="text-blue-100 font-medium break-words">{word.notes}</p>
                             ) : (
-                              <p className="text-white/35 italic">Chưa có ghi chú.</p>
+                              <p className="text-white/35 italic">{t("noNotes")}</p>
                             )}
                           </div>
                         </div>
@@ -454,11 +455,11 @@ export function NotebookView(): React.ReactElement {
                         <button
                           onClick={(e) => { e.stopPropagation(); toggleFlip(word.id); }}
                           aria-pressed={isFlipped}
-                          aria-label={`Lật lại thẻ ${word.word}`}
+                          aria-label={t("flipBackAria", { word: word.word })}
                           className="text-center text-white/30 text-[9px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 cursor-pointer text-shadow-game-title"
                         >
                           <RefreshCw className="w-3 h-3 text-shadow-game-title" />
-                          <span>Ấn để quay lại</span>
+                          <span>{t("tapToReturn")}</span>
                         </button>
                       </div>
 

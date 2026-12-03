@@ -13,13 +13,12 @@ import {
   LogIn,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { useClaimTask, useMyTasks } from "@/hooks/use-tasks";
-import { claimErrorMessage } from "@/lib/api/tasks";
-import { GENERIC_ERROR_MESSAGE } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
-import { TASK_GROUP_LABELS } from "@/schemas/task";
 import type { Task, TaskGroup } from "@/types/task";
 
 const taskIcons = {
@@ -36,6 +35,7 @@ const taskIcons = {
 const GROUP_ORDER: TaskGroup[] = ["daily", "weekly", "achievement", "other"];
 
 export function TasksView(): React.ReactElement {
+  const t = useTranslations('Tasks')
   const router = useRouter();
   const { data, isPending, error, refetch } = useMyTasks();
   const claim = useClaimTask();
@@ -57,8 +57,17 @@ export function TasksView(): React.ReactElement {
     setClaimError(null);
     setNotice(null);
     claim.mutate(task.id, {
-      onError: (e) => setClaimError(claimErrorMessage(e)),
-      onSuccess: (points) => setNotice(`+${points} điểm`),
+      onError: (e) => {
+        if (e instanceof ApiError) {
+          if (e.status === 400) setClaimError(t("claimIncompleteError"));
+          else if (e.status === 404) setClaimError(t("claimNotFoundError"));
+          else if (e.status === 409) setClaimError(t("claimAlreadyError"));
+          else setClaimError(e.message);
+        } else {
+          setClaimError(t("genericError"));
+        }
+      },
+      onSuccess: (points) => setNotice(t("claimNotice", { points })),
     });
   };
 
@@ -72,13 +81,13 @@ export function TasksView(): React.ReactElement {
           className="flex items-center gap-1.5 md:gap-2 px-4 py-2 rounded-2xl bg-topbar-blue-bg/80 border-2 border-blue-500/30 hover:bg-topbar-blue-hover active:translate-y-[2px] transition-all text-white font-black text-xs md:text-sm tracking-wider uppercase cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4 md:w-5 md:h-5 text-yellow-450" />
-          <span>Quay lại</span>
+          <span>{t("back")}</span>
         </button>
       </div>
 
       {/* Main Title */}
       <h1 className="text-4xl md:text-5xl font-black text-white uppercase tracking-wider mb-3 drop-shadow-lg text-center font-heading text-shadow-game-title">
-        NHIỆM VỤ
+        {t("title")}
       </h1>
 
       {/* Daily Progress Summary Card */}
@@ -87,10 +96,10 @@ export function TasksView(): React.ReactElement {
           <div className="flex items-center justify-between w-full">
             <span className="text-white/90 font-black text-sm md:text-base uppercase tracking-wider flex items-center gap-2">
               <Trophy className="w-5 h-5 text-yellow-350" />
-              Tiến độ hôm nay
+              {t("todayProgress")}
             </span>
             <span className="text-yellow-350 font-black text-sm md:text-base">
-              {doneCount} / {dailyTasks.length} nhiệm vụ
+              {t("dailyTasksProgress", { done: doneCount, total: dailyTasks.length })}
             </span>
           </div>
           {/* Progress bar */}
@@ -101,7 +110,7 @@ export function TasksView(): React.ReactElement {
             />
           </div>
           <p className="text-blue-300 font-extrabold text-[10px] md:text-xs uppercase tracking-wider">
-            Hoàn thành nhiệm vụ để nhận điểm thưởng.
+            {t('hint')}
           </p>
         </div>
       )}
@@ -120,27 +129,27 @@ export function TasksView(): React.ReactElement {
 
       {isPending ? (
         <p className="w-full text-center text-blue-300 font-extrabold text-sm uppercase tracking-wider">
-          Đang tải nhiệm vụ…
+          {t('loading')}
         </p>
       ) : error ? (
         <div className="w-full text-center">
-          <p className="text-white font-black text-sm tracking-wider mb-4">{error instanceof Error ? error.message : GENERIC_ERROR_MESSAGE}</p>
+          <p className="text-white font-black text-sm tracking-wider mb-4">{error instanceof Error ? error.message : t('genericError')}</p>
           <button
             onClick={() => refetch()}
             className="px-4 py-2 rounded-2xl bg-topbar-blue-bg/80 border-2 border-blue-500/30 hover:bg-topbar-blue-hover active:translate-y-[2px] transition-all text-white font-black text-xs uppercase tracking-wider cursor-pointer"
           >
-            Thử lại
+            {t('retry')}
           </button>
         </div>
       ) : groups.length === 0 ? (
         <p className="w-full text-center text-blue-300 font-extrabold text-sm uppercase tracking-wider">
-          Chưa có nhiệm vụ nào.
+          {t('empty')}
         </p>
       ) : (
         groups.map(({ group, items }) => (
           <section key={group} className="w-full mb-8">
             <h2 className="text-white font-black text-xl uppercase tracking-wider mb-4 font-heading text-shadow-game-title">
-              {TASK_GROUP_LABELS[group]}
+              {t(`group_${group}`)}
             </h2>
             {/* Task Grid */}
             <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
@@ -163,7 +172,7 @@ export function TasksView(): React.ReactElement {
                   {/* Done badge */}
                   {isClaimable && (
                     <span className="absolute -top-2 -right-2 bg-gradient-to-b from-green-400 to-green-600 text-white text-[8px] font-black uppercase tracking-wider px-2 py-1 rounded-lg border border-green-300 shadow-md">
-                      Xong ✓
+                      {t('doneBadge')}
                     </span>
                   )}
 
@@ -207,7 +216,7 @@ export function TasksView(): React.ReactElement {
                     <div className="flex items-center gap-1.5">
                       <CircleDollarSign className="w-4 h-4 text-yellow-400" />
                       <span className="font-black text-sm text-yellow-400">
-                        {`${task.points} điểm`}
+                        {t('points', { points: task.points })}
                       </span>
                     </div>
                     <button
@@ -220,7 +229,7 @@ export function TasksView(): React.ReactElement {
                       )}
                       disabled={!isClaimable || claim.isPending}
                     >
-                      {task.claimed ? "Đã nhận" : isClaimable ? "Nhận thưởng" : "Chưa hoàn thành"}
+                      {task.claimed ? t('claimed') : isClaimable ? t('claimReward') : t('incomplete')}
                     </button>
                   </div>
                 </div>

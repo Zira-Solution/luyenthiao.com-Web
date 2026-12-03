@@ -1,8 +1,11 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { TasksView } from '@/components/tasks/tasks-view'
 import { ApiError } from '@/lib/api-client'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
 import tasks from '@/schemas/__fixtures__/tasks.json'
 import { tasksSchema, toTasks } from '@/schemas/task'
 import type { Task } from '@/types/task'
@@ -76,5 +79,21 @@ describe('TasksView', () => {
     render(<TasksView />)
     fireEvent.click(screen.getByText('Nhận thưởng'))
     expect(screen.getByText('Bạn đã nhận thưởng nhiệm vụ này.')).toBeTruthy()
+  })
+
+  it('renders English headings and actions when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <TasksView />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByText('Achievements')).toBeInTheDocument()
+    expect(screen.getByText('Daily Tasks')).toBeInTheDocument()
+    expect(screen.getByText('Claim')).toBeInTheDocument()
+    expect(screen.getByText('Claimed')).toBeInTheDocument()
   })
 })
