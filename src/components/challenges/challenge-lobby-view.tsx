@@ -3,6 +3,7 @@
 import { ArrowRight, History, PlusCircle, Swords, Trophy, Users } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import { useMemo, useRef, useState } from 'react'
 
 import { ChallengeCustomBackdrop } from './challenge-backdrop'
@@ -41,6 +42,8 @@ export function ChallengeLobbyView({
   planets,
   initialSlug,
 }: ChallengeLobbyViewProps): React.ReactElement {
+  const t = useTranslations('Challenges.Lobby')
+  const locale = useLocale()
   const router = useRouter()
   const authStatus = useAuthStore((s) => s.status)
   const accessToken = useAuthStore((s) => s.accessToken)
@@ -60,7 +63,7 @@ export function ChallengeLobbyView({
 
   const [levelSlug, setLevelSlug] = useState(defaultLevel)
   const [selectedExamId, setSelectedExamId] = useState('')
-  const [roomTitle, setRoomTitle] = useState('Đấu trường tốc độ')
+  const [roomTitle, setRoomTitle] = useState(() => t('defaultRoomTitle'))
   const [maxPlayers, setMaxPlayers] = useState(4)
   const [joinCode, setJoinCode] = useState('')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -99,7 +102,7 @@ export function ChallengeLobbyView({
       return
     }
     if (!effectiveExamId) {
-      setErrorMsg('Hiện chưa có đề thi trắc nghiệm phù hợp để tạo phòng.')
+      setErrorMsg(t('noObjectiveExam'))
       return
     }
 
@@ -111,7 +114,7 @@ export function ChallengeLobbyView({
       socket.emit('room:create', {
         levelSlug,
         examId: effectiveExamId,
-        title: roomTitle.trim() || 'Đấu trường tốc độ',
+        title: roomTitle.trim() || t('defaultRoomTitle'),
         maxPlayers,
       })
     }
@@ -129,14 +132,14 @@ export function ChallengeLobbyView({
       clearTimeout(timeout)
       detach()
       setIsCreating(false)
-      setErrorMsg(payload?.message || 'Không tạo được phòng đấu.')
+      setErrorMsg(payload?.message || t('createRoomFailed'))
     }
 
     const onConnectError = () => {
       clearTimeout(timeout)
       detach()
       setIsCreating(false)
-      setErrorMsg('Kết nối Socket.IO tới đấu trường thất bại.')
+      setErrorMsg(t('socketConnectFailed'))
     }
 
     const detach = () => {
@@ -149,7 +152,7 @@ export function ChallengeLobbyView({
     const timeout = setTimeout(() => {
       detach()
       setIsCreating(false)
-      setErrorMsg('Không thể kết nối máy chủ đấu trường, vui lòng thử lại.')
+      setErrorMsg(t('serverTimeout'))
     }, 8000)
 
     socket.on('room:created', onCreated)
@@ -167,7 +170,7 @@ export function ChallengeLobbyView({
     setErrorMsg(null)
     const cleaned = joinCode.trim().toUpperCase()
     if (cleaned.length < 4) {
-      setErrorMsg('Vui lòng nhập mã phòng hợp lệ (6 ký tự).')
+      setErrorMsg(t('invalidJoinCode'))
       return
     }
     if (!authed) {
@@ -187,14 +190,13 @@ export function ChallengeLobbyView({
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-amber-400/20 px-3.5 py-1 text-xs font-black tracking-wider text-amber-200 uppercase">
                 <Swords className="h-4 w-4" />
-                <span>Đấu Trường Trực Tuyến</span>
+                <span>{t('arenaBadge')}</span>
               </div>
               <h1 className="font-heading mt-3 text-3xl font-black tracking-wide uppercase drop-shadow md:text-4xl">
-                Thách Đấu Thời Gian Thực
+                {t('heroTitle')}
               </h1>
               <p className="mt-1.5 max-w-2xl text-sm font-medium text-indigo-100/90">
-                Tạo phòng thi đấu cùng bạn bè hoặc luyện tốc độ cùng Bot AI, cập nhật bảng xếp hạng
-                từng giây và ghi điểm trên Bảng Vàng!
+                {t('heroSubtitle')}
               </p>
             </div>
             {!authed && (
@@ -202,7 +204,7 @@ export function ChallengeLobbyView({
                 href="/login?redirect=%2Fchallenges"
                 className="rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 px-5 py-3 text-sm font-black text-slate-950 uppercase shadow-lg hover:brightness-105"
               >
-                Đăng nhập để thi đấu
+                {t('loginToCompete')}
               </Link>
             )}
           </div>
@@ -225,13 +227,15 @@ export function ChallengeLobbyView({
           >
             <div className="flex items-center gap-2.5 border-b border-white/10 pb-3">
               <PlusCircle className="h-5 w-5 text-amber-300" />
-              <h2 className="font-heading text-xl font-black uppercase">Tạo Phòng Mới</h2>
+              <h2 className="font-heading text-xl font-black uppercase">
+                {t('createRoomHeading')}
+              </h2>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-extrabold tracking-wide text-blue-200 uppercase">
-                  Cấp độ / Hành tinh
+                  {t('levelLabel')}
                 </span>
                 <select
                   value={levelSlug}
@@ -239,7 +243,7 @@ export function ChallengeLobbyView({
                     setLevelSlug(e.target.value)
                     setSelectedExamId('')
                   }}
-                  aria-label="Chọn cấp độ đấu trường"
+                  aria-label={t('levelSelectAria')}
                   className="rounded-xl border-2 border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm font-bold text-white outline-none focus:border-amber-300"
                 >
                   {levelChoices.map((slug) => (
@@ -252,35 +256,35 @@ export function ChallengeLobbyView({
 
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-extrabold tracking-wide text-blue-200 uppercase">
-                  Số người tối đa
+                  {t('maxPlayersLabel')}
                 </span>
                 <select
                   value={maxPlayers}
                   onChange={(e) => setMaxPlayers(Number(e.target.value))}
-                  aria-label="Số người tối đa"
+                  aria-label={t('maxPlayersAria')}
                   className="rounded-xl border-2 border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm font-bold text-white outline-none focus:border-amber-300"
                 >
-                  <option value={2}>2 người</option>
-                  <option value={3}>3 người</option>
-                  <option value={4}>4 người</option>
+                  <option value={2}>{t('playersOption', { count: 2 })}</option>
+                  <option value={3}>{t('playersOption', { count: 3 })}</option>
+                  <option value={4}>{t('playersOption', { count: 4 })}</option>
                 </select>
               </label>
             </div>
 
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-extrabold tracking-wide text-blue-200 uppercase">
-                Bộ đề thi đấu
+                {t('examSetLabel')}
               </span>
               <select
                 value={effectiveExamId}
                 onChange={(e) => setSelectedExamId(e.target.value)}
                 disabled={examsLoading}
-                aria-label="Chọn đề thi đấu"
+                aria-label={t('examSelectAria')}
                 className="rounded-xl border-2 border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm font-bold text-white outline-none focus:border-amber-300 disabled:opacity-60"
               >
                 {filteredExams.length === 0 ? (
                   <option value="">
-                    {examsLoading ? 'Đang tải danh sách đề...' : 'Chưa có đề phù hợp'}
+                    {examsLoading ? t('loadingExams') : t('noMatchingExamOption')}
                   </option>
                 ) : (
                   filteredExams.map((ex) => (
@@ -294,11 +298,11 @@ export function ChallengeLobbyView({
             {!examsLoading && filteredExams.length === 0 && (
               <div className="rounded-xl border border-amber-300/35 bg-amber-400/10 px-3.5 py-2.5 text-xs text-amber-100">
                 <p className="font-bold">
-                  Chưa có đề trắc nghiệm ở cấp độ {levelLabel(levelSlug)}.
+                  {t('noLevelExamNotice', { level: levelLabel(levelSlug) })}
                 </p>
                 {alternativeLevels.length > 0 && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span className="text-amber-200/90">Chuyển nhanh:</span>
+                    <span className="text-amber-200/90">{t('quickSwitch')}</span>
                     {alternativeLevels.map((slug) => (
                       <button
                         key={slug}
@@ -319,14 +323,14 @@ export function ChallengeLobbyView({
 
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-extrabold tracking-wide text-blue-200 uppercase">
-                Tên trận đấu
+                {t('roomTitleLabel')}
               </span>
               <input
                 type="text"
                 value={roomTitle}
                 onChange={(e) => setRoomTitle(e.target.value)}
                 maxLength={60}
-                placeholder="VD: Đấu trường Flyers cuối tuần"
+                placeholder={t('roomTitlePlaceholder')}
                 className="rounded-xl border-2 border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm font-bold text-white outline-none focus:border-amber-300"
               />
             </label>
@@ -339,10 +343,10 @@ export function ChallengeLobbyView({
               <Swords className="h-4 w-4" />
               <span>
                 {!authed
-                  ? 'Đăng nhập để Tạo phòng'
+                  ? t('loginToCreate')
                   : isCreating
-                    ? 'Đang mở phòng...'
-                    : 'Tạo Phòng Thi Đấu'}
+                    ? t('openingRoom')
+                    : t('createRoomButton')}
               </span>
             </button>
           </form>
@@ -355,18 +359,18 @@ export function ChallengeLobbyView({
             <div className="space-y-4">
               <div className="flex items-center gap-2.5 border-b border-white/10 pb-3">
                 <Users className="h-5 w-5 text-sky-300" />
-                <h2 className="font-heading text-xl font-black uppercase">Vào Bằng Mã Phòng</h2>
+                <h2 className="font-heading text-xl font-black uppercase">
+                  {t('joinByCodeHeading')}
+                </h2>
               </div>
-              <p className="text-sm text-blue-100/80">
-                Nhập mã 6 ký tự từ bạn bè hoặc chủ phòng để tham gia ngay lập tức.
-              </p>
+              <p className="text-sm text-blue-100/80">{t('joinByCodeDesc')}</p>
               <input
                 type="text"
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 maxLength={8}
-                placeholder="VD: X9K2PM"
-                aria-label="Mã phòng thi đấu"
+                placeholder={t('joinCodePlaceholder')}
+                aria-label={t('joinCodeAria')}
                 className="w-full rounded-2xl border-2 border-white/20 bg-slate-950/90 px-4 py-3.5 text-center font-mono text-2xl font-black tracking-[0.35em] text-amber-300 uppercase outline-none focus:border-sky-400"
               />
             </div>
@@ -375,7 +379,7 @@ export function ChallengeLobbyView({
               type="submit"
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-sky-400 to-blue-600 px-6 py-3.5 text-sm font-black tracking-wide text-white uppercase shadow-lg transition-transform hover:brightness-105 active:scale-[0.99]"
             >
-              <span>Tham Gia Ngay</span>
+              <span>{t('joinNow')}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
@@ -385,19 +389,15 @@ export function ChallengeLobbyView({
         <section className="rounded-[2rem] border-2 border-white/20 bg-slate-900/80 p-6 text-white shadow-xl backdrop-blur">
           <div className="mb-4 flex items-center gap-2.5 border-b border-white/10 pb-3">
             <History className="h-5 w-5 text-emerald-300" />
-            <h2 className="font-heading text-xl font-black uppercase">Lịch Sử Đấu Trường</h2>
+            <h2 className="font-heading text-xl font-black uppercase">{t('historyHeading')}</h2>
           </div>
 
           {!authed ? (
-            <p className="text-sm text-blue-200/80">
-              Đăng nhập để xem lịch sử các trận thách đấu và thứ hạng của bạn.
-            </p>
+            <p className="text-sm text-blue-200/80">{t('loginToViewHistory')}</p>
           ) : historyLoading ? (
-            <p className="text-sm text-blue-200/80">Đang tải lịch sử đấu trường...</p>
+            <p className="text-sm text-blue-200/80">{t('loadingHistory')}</p>
           ) : history.length === 0 ? (
-            <p className="text-sm text-blue-200/80">
-              Bạn chưa tham gia trận thách đấu nào. Hãy tạo phòng hoặc luyện cùng Bot AI nhé!
-            </p>
+            <p className="text-sm text-blue-200/80">{t('emptyHistory')}</p>
           ) : (
             <div className="space-y-2.5">
               {history.map((item) => (
@@ -416,19 +416,20 @@ export function ChallengeLobbyView({
                       <span className="font-bold text-white">{item.title}</span>
                     </div>
                     <p className="mt-0.5 text-xs text-blue-200/75">
-                      {levelLabel(item.levelSlug)} · {item.playerCount} người chơi ·{' '}
-                      {new Date(item.playedAt).toLocaleString('vi-VN')}
+                      {levelLabel(item.levelSlug)} ·{' '}
+                      {t('playersCount', { count: item.playerCount })} ·{' '}
+                      {new Date(item.playedAt).toLocaleString(locale === 'en' ? 'en-US' : 'vi-VN')}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
                     {item.myRank != null && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-3 py-1 text-xs font-black text-amber-200">
                         <Trophy className="h-3.5 w-3.5" />
-                        Hạng #{item.myRank}
+                        {t('rankBadge', { rank: item.myRank })}
                       </span>
                     )}
                     <span className="rounded-xl bg-emerald-500/20 px-3 py-1 text-xs font-black text-emerald-200">
-                      {item.myScore} điểm
+                      {t('scoreBadge', { score: item.myScore })}
                     </span>
                   </div>
                 </Link>

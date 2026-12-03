@@ -1,6 +1,7 @@
 'use client'
 
 import { CheckCircle2, RotateCcw } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { SafeHtml } from '@/components/common'
@@ -43,32 +44,36 @@ export function ChallengeQuestionCard({
   disabled = false,
   onChangeDetail,
 }: ChallengeQuestionCardProps): React.ReactElement {
+  const t = useTranslations('Challenges.QuestionCard')
   const [selectedWord, setSelectedWord] = useState<string | null>(null)
   const hasInlineBlanks =
     question.kind === 'gapfill' &&
     Boolean(question.promptHtml && /\{\{\d+\}\}/.test(question.promptHtml))
+
+  const kindLabel =
+    question.kind === 'multichoice'
+      ? t('kindMultichoice')
+      : question.kind === 'gapfill'
+        ? t('kindGapfill')
+        : question.kind === 'matching'
+          ? t('kindMatching')
+          : t('kindDragdrop')
 
   return (
     <div className="rounded-[2rem] border-2 border-white/25 bg-white/95 p-5 text-slate-900 shadow-2xl backdrop-blur md:p-7">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-indigo-600 px-3 py-1 text-xs font-black tracking-wide text-white uppercase">
-            Câu {index + 1}/{total}
+            {t('questionProgress', { current: index + 1, total })}
           </span>
           <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800 uppercase">
-            {question.kind === 'multichoice'
-              ? 'Trắc nghiệm'
-              : question.kind === 'gapfill'
-                ? 'Điền từ'
-                : question.kind === 'matching'
-                  ? 'Nối cặp'
-                  : 'Kéo thả'}
+            {kindLabel}
           </span>
         </div>
         {Object.values(answers).some((v) => v && v.trim().length > 0) && (
           <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600">
             <CheckCircle2 className="h-4 w-4" />
-            Đã trả lời
+            {t('answered')}
           </span>
         )}
       </div>
@@ -97,7 +102,7 @@ export function ChallengeQuestionCard({
                 className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4"
               >
                 <p className="mb-2.5 text-sm font-extrabold text-slate-800">
-                  {detail.label || `Mục ${dIdx + 1}`}
+                  {detail.label || t('itemLabel', { n: dIdx + 1 })}
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {opts.map((opt) => {
@@ -145,8 +150,8 @@ export function ChallengeQuestionCard({
                     disabled={disabled}
                     value={answers[detail.id] ?? ''}
                     onChange={(e) => onChangeDetail(detail.id, e.target.value)}
-                    placeholder={`Ô ${seg.value}`}
-                    aria-label={`Ô trống ${seg.value}`}
+                    placeholder={t('blankShort', { n: seg.value })}
+                    aria-label={t('blankLabel', { n: seg.value })}
                     className="mx-1.5 inline-block w-32 rounded-lg border-2 border-indigo-300 bg-white px-2.5 py-1 text-center text-sm font-black text-indigo-900 outline-none focus:border-indigo-600 disabled:opacity-60"
                   />
                 )
@@ -160,15 +165,15 @@ export function ChallengeQuestionCard({
                   className="flex flex-col gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-3.5"
                 >
                   <span className="text-xs font-extrabold tracking-wide text-slate-600 uppercase">
-                    Ô trống {dIdx + 1}
+                    {t('blankLabel', { n: dIdx + 1 })}
                   </span>
                   <input
                     type="text"
                     disabled={disabled}
                     value={answers[detail.id] ?? ''}
                     onChange={(e) => onChangeDetail(detail.id, e.target.value)}
-                    placeholder="Nhập đáp án..."
-                    aria-label={`Ô trống ${dIdx + 1}`}
+                    placeholder={t('answerPlaceholder')}
+                    aria-label={t('blankLabel', { n: dIdx + 1 })}
                     className="rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-900 outline-none focus:border-indigo-600 disabled:opacity-60"
                   />
                 </label>
@@ -183,7 +188,7 @@ export function ChallengeQuestionCard({
         <div className="space-y-4">
           <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
             <p className="mb-2 text-xs font-extrabold tracking-wide text-amber-800 uppercase">
-              Kho từ chọn (chạm từ rồi chạm vào ô cần đặt)
+              {t('wordBankHint')}
             </p>
             <div className="flex flex-wrap gap-2">
               {(question.wordBox ?? []).map((item) => {
@@ -230,21 +235,24 @@ export function ChallengeQuestionCard({
                     }}
                     className="flex flex-1 cursor-pointer items-center justify-between text-left"
                   >
-                    <span className="text-xs font-extrabold text-slate-600">Vị trí {dIdx + 1}:</span>
+                    <span className="text-xs font-extrabold text-slate-600">
+                      {t('slotLabel', { n: dIdx + 1 })}
+                    </span>
                     <span
                       className={cn(
                         'rounded-lg px-2.5 py-1 text-sm font-black',
                         current ? 'bg-indigo-600 text-white' : 'bg-white text-slate-400',
                       )}
                     >
-                      {current || (selectedWord ? `Đặt "${selectedWord}"` : 'Trống')}
+                      {current ||
+                        (selectedWord ? t('placeWord', { word: selectedWord }) : t('emptySlot'))}
                     </span>
                   </button>
                   {current && !disabled && (
                     <button
                       type="button"
                       onClick={() => onChangeDetail(detail.id, '')}
-                      aria-label={`Xóa ô ${dIdx + 1}`}
+                      aria-label={t('clearSlotAria', { n: dIdx + 1 })}
                       className="cursor-pointer rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-rose-600"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />

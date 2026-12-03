@@ -1,9 +1,13 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { ChallengeLobbyView } from '@/components/challenges/challenge-lobby-view'
 import { ChallengeQuestionCard } from '@/components/challenges/challenge-question-card'
 import { ChallengeResultView } from '@/components/challenges/challenge-result-view'
+import { ChallengeRoomView } from '@/components/challenges/challenge-room-view'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
 import type { ClientQuestion } from '@/schemas/challenge'
 import { useAuthStore } from '@/store/auth-store'
 
@@ -167,5 +171,72 @@ describe('Challenge UI views', () => {
     expect(screen.getByText('Bạn')).toBeInTheDocument()
     expect(screen.getByText('Bot Mây')).toBeInTheDocument()
     expect(screen.getByText('5 điểm')).toBeInTheDocument()
+  })
+
+  it('renders ChallengeLobbyView, ChallengeQuestionCard, and ChallengeResultView in English when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const q: ClientQuestion = {
+      id: 'q1',
+      kind: 'multichoice',
+      title: 'Pick word',
+      promptHtml: '<p>Look</p>',
+      details: [{ id: 'd1', label: 'The cat is ...', options: ['sleeping'] }],
+    }
+    const gf: ClientQuestion = {
+      id: 'q2',
+      kind: 'gapfill',
+      title: 'Fill blank',
+      promptHtml: '<p>She eats an {{1}}.</p>',
+      details: [{ id: 'g1' }],
+    }
+
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <ChallengeLobbyView planets={[]} initialSlug="flyers" />
+          <ChallengeQuestionCard
+            question={q}
+            index={0}
+            total={2}
+            answers={{}}
+            onChangeDetail={vi.fn()}
+          />
+          <ChallengeQuestionCard
+            question={gf}
+            index={1}
+            total={2}
+            answers={{}}
+            onChangeDetail={vi.fn()}
+          />
+          <ChallengeResultView id="res-abc" />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByLabelText('Room Code')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Join Now/i })).toBeInTheDocument()
+    expect(screen.getByLabelText('Max Players')).toBeInTheDocument()
+    expect(screen.getByLabelText('Select Exam')).toBeInTheDocument()
+    expect(screen.getByText('Rank #1')).toBeInTheDocument()
+    expect(screen.getByText('Question 1/2')).toBeInTheDocument()
+    expect(screen.getByText('Multiple Choice')).toBeInTheDocument()
+    expect(screen.getByText('Gap Fill')).toBeInTheDocument()
+    expect(screen.getByLabelText('Blank 1')).toBeInTheDocument()
+    expect(screen.getByText('You')).toBeInTheDocument()
+    expect(screen.getByText('5 pts')).toBeInTheDocument()
+  })
+
+  it('renders ChallengeRoomView waiting state in English when locale is en', () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <ChallengeRoomView code="ab12cd" />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+    expect(screen.getByText(/Waiting Room/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Leave room/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Copy code/i })).toBeInTheDocument()
   })
 })

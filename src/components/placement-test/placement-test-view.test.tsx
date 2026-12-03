@@ -1,7 +1,10 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import { PlacementTestView } from '@/components/placement-test/placement-test-view'
+import { SiteConfigProvider } from '@/providers/site-config-provider'
 import { useAuthStore } from '@/store/auth-store'
 
 const mocks = vi.hoisted(() => ({
@@ -165,5 +168,21 @@ describe('PlacementTestView BE integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /Xem kết quả/ }))
     expect(screen.getByText('1/1')).toBeInTheDocument()
     expect(mocks.submitExamAttempt).not.toHaveBeenCalled()
+  })
+
+  it('renders English copy when locale is en', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <SiteConfigProvider initialData={DEFAULT_SITE_CONFIG_CLIENT} initialLocale="en">
+          <PlacementTestView />
+        </SiteConfigProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Placement Test' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Choose Your Level' })).toBeInTheDocument()
+    expect(screen.getByText('Trial Guest')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Take Official Demo Exam' })).toBeInTheDocument()
   })
 })

@@ -10,6 +10,7 @@ import {
   HelpCircle,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useCallback, useState, useEffect, useRef } from 'react'
 
 import { LEVEL_TESTS, MOCK_QUESTIONS } from './placement-test-data'
@@ -41,7 +42,15 @@ function generatePlacementAttemptId(): string {
   return `placement_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
 }
 
+const LEVEL_DESC_KEYS = {
+  starters: 'levelDesc_starters',
+  movers: 'levelDesc_movers',
+  flyers: 'levelDesc_flyers',
+  toefl_primary: 'levelDesc_toefl_primary',
+} as const
+
 export function PlacementTestView(): React.ReactElement {
+  const t = useTranslations('Placement')
   const router = useRouter()
   const authStatus = useAuthStore((s) => s.status)
   const user = useAuthStore((s) => s.user)
@@ -142,7 +151,7 @@ export function PlacementTestView(): React.ReactElement {
       const source = questions[0]?.source ?? 'mock'
       void submitExamAttempt({
         levelSlug: selectedLevel.id,
-        examTitle: `Kiểm tra trình độ · ${selectedLevel.name}`,
+        examTitle: t('attemptTitle', { name: selectedLevel.name }),
         clientAttemptId: attemptClientIdRef.current,
         score: pctScore,
         total: 100,
@@ -154,7 +163,7 @@ export function PlacementTestView(): React.ReactElement {
         /* ignore history sync failures so the student can still view results */
       })
     }
-  }, [authStatus, selectedLevel, questions, score, timeLeft])
+  }, [authStatus, selectedLevel, questions, score, timeLeft, t])
 
   // Timer Effect
   useEffect(() => {
@@ -191,7 +200,7 @@ export function PlacementTestView(): React.ReactElement {
         result = await checkPlacementAnswer(currentQuestion.id, selectedAnswer)
       } catch (err) {
         setCheckError(
-          err instanceof Error ? err.message : 'Không thể kiểm tra câu trả lời. Vui lòng thử lại.',
+          err instanceof Error ? err.message : t('checkErrorFallback'),
         )
         return
       } finally {
@@ -236,7 +245,7 @@ export function PlacementTestView(): React.ReactElement {
           onClick={() => {
             playBeep('click')
             if (gameState !== 'lobby') {
-              if (confirm('Bạn có muốn hủy bài kiểm tra và quay lại sảnh không?')) {
+              if (confirm(t('cancelConfirm'))) {
                 setGameState('lobby')
               }
             } else {
@@ -246,23 +255,23 @@ export function PlacementTestView(): React.ReactElement {
           className="bg-topbar-blue-bg/80 hover:bg-topbar-blue-hover text-shadow-game-title flex cursor-pointer items-center gap-1.5 rounded-2xl border-2 border-blue-500/30 px-4 py-2 text-xs font-black tracking-wider text-white uppercase transition-all active:translate-y-[2px] md:gap-2 md:text-sm"
         >
           <ChevronLeft className="text-yellow-450 text-shadow-game-title h-4 w-4 md:h-5 md:w-5" />
-          <span>Quay lại</span>
+          <span>{t('back')}</span>
         </button>
 
         <h1 className="font-heading text-shadow-game-title hidden text-3xl font-black tracking-wider text-white uppercase drop-shadow-lg sm:block md:text-5xl">
           {gameState === 'quiz'
-            ? 'Đang thi'
+            ? t('headingQuiz')
             : gameState === 'result'
-              ? 'Kết quả'
-              : 'Kiểm tra trình độ'}
+              ? t('headingResult')
+              : t('headingLobby')}
         </h1>
 
         <div className="bg-topbar-blue-bg/80 text-shadow-game-title flex items-center gap-2 rounded-2xl border-2 border-blue-500/30 px-4 py-1.5">
           <Star className="text-yellow-450 fill-yellow-450 text-shadow-game-title h-5 w-5 animate-pulse" />
           <span className="text-shadow-game-title text-xs font-black text-white md:text-sm">
             {authStatus === 'authenticated' && user
-              ? user.fullName || user.username || 'Học viên'
-              : 'Khách trải nghiệm'}
+              ? user.fullName || user.username || t('defaultStudent')
+              : t('trialGuest')}
           </span>
         </div>
       </div>
@@ -272,15 +281,14 @@ export function PlacementTestView(): React.ReactElement {
         <div className="text-shadow-game-title flex w-full flex-col items-center">
           <div className="text-shadow-game-title mb-6 max-w-2xl text-center">
             <h2 className="font-heading text-shadow-game-title mb-3 text-xl font-black tracking-wider text-white uppercase md:text-3xl">
-              Chọn cấp độ của bạn
+              {t('chooseLevel')}
             </h2>
             <p className="text-shadow-game-title text-xs leading-relaxed font-bold text-blue-200 md:text-sm">
-              Hãy hoàn thành bài thi thử ngắn 3 câu để kiểm tra ngay trình độ ngoại ngữ của bản thân
-              và nhận huân chương tri thức!
+              {t('intro')}
             </p>
             {demoExam && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-amber-300/40 bg-amber-400/15 px-4 py-3 text-xs font-bold text-amber-100">
-                <span>Đang mở Đề Demo đầy đủ: {demoExam.name}</span>
+                <span>{t('demoBanner', { name: demoExam.name })}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -289,7 +297,7 @@ export function PlacementTestView(): React.ReactElement {
                   }}
                   className="cursor-pointer rounded-xl bg-amber-400 px-3.5 py-1.5 font-black text-slate-950 shadow transition hover:bg-amber-300"
                 >
-                  Làm Đề Demo chính thức
+                  {t('takeDemoButton')}
                 </button>
               </div>
             )}
@@ -298,6 +306,8 @@ export function PlacementTestView(): React.ReactElement {
           <div className="text-shadow-game-title grid w-full max-w-4xl grid-cols-1 gap-6 md:grid-cols-2">
             {LEVEL_TESTS.map((test) => {
               const officialCount = publicExams.filter((e) => e.levelSlug === test.id).length
+              const descKey = LEVEL_DESC_KEYS[test.id as keyof typeof LEVEL_DESC_KEYS]
+              const levelDesc = descKey ? t(descKey) : test.desc
               return (
                 <div
                   key={test.id}
@@ -313,7 +323,7 @@ export function PlacementTestView(): React.ReactElement {
                         {test.name}
                       </h3>
                       <p className="text-shadow-game-title mt-1 text-xs leading-relaxed font-semibold text-blue-300">
-                        {loadingLevelId === test.id ? 'Đang tải câu hỏi...' : test.desc}
+                        {loadingLevelId === test.id ? t('loadingQuestions') : levelDesc}
                       </p>
                     </div>
                     <div className="text-shadow-game-title mt-3 flex flex-wrap items-center gap-4 text-[10px] font-black tracking-widest text-white/50 uppercase transition-colors group-hover:text-white/80">
@@ -323,11 +333,11 @@ export function PlacementTestView(): React.ReactElement {
                       </span>
                       <span className="text-shadow-game-title flex items-center gap-1">
                         <HelpCircle className="text-shadow-game-title h-3.5 w-3.5 text-orange-400" />{' '}
-                        {test.questionsCount} câu hỏi
+                        {t('questionsCount', { count: test.questionsCount })}
                       </span>
                       {officialCount > 0 && (
                         <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 text-emerald-300">
-                          {officialCount} đề chính thức
+                          {t('officialExamsCount', { count: officialCount })}
                         </span>
                       )}
                     </div>
@@ -347,7 +357,7 @@ export function PlacementTestView(): React.ReactElement {
             <div className="text-shadow-game-title flex-1">
               <div className="text-shadow-game-title mb-1.5 flex justify-between text-[10px] font-black tracking-wider text-white uppercase md:text-xs">
                 <span>
-                  Tiến trình: Câu {currentIndex + 1}/{questions.length}
+                  {t('progressLabel', { current: currentIndex + 1, total: questions.length })}
                 </span>
                 <span>{Math.round(((currentIndex + 1) / questions.length) * 100)}%</span>
               </div>
@@ -368,7 +378,7 @@ export function PlacementTestView(): React.ReactElement {
           {/* Question Card */}
           <div className="bg-ranking-table-bg border-ranking-table-border text-shadow-game-title w-full rounded-[2.2rem] border-3 p-6 shadow-[0_15px_30px_rgba(0,0,0,0.5)] backdrop-blur-sm md:p-8">
             <span className="bg-yellow-450/15 text-shadow-game-title rounded-lg border border-yellow-400/30 px-3 py-1 text-[10px] font-black tracking-widest text-yellow-400 uppercase">
-              {selectedLevel.name} Test
+              {t('levelTestSuffix', { name: selectedLevel.name })}
             </span>
             <h2 className="font-heading text-shadow-game-title mt-4 mb-6 text-lg leading-relaxed font-black text-white md:text-2xl">
               {currentQuestion.text}
@@ -435,7 +445,7 @@ export function PlacementTestView(): React.ReactElement {
             {isAnswerSubmitted && checkedResult?.explanation && (
               <div className="animate-in fade-in slide-in-from-top-2 text-shadow-game-title mt-6 rounded-2xl border border-blue-400/20 bg-blue-500/10 p-4 text-xs leading-relaxed text-blue-200 md:text-sm">
                 <span className="text-yellow-450 text-shadow-game-title mb-1 block font-black uppercase">
-                  💡 Hướng dẫn đáp án:
+                  {t('explanationHeading')}
                 </span>
                 {checkedResult.explanation}
               </div>
@@ -458,7 +468,7 @@ export function PlacementTestView(): React.ReactElement {
                   disabled={selectedAnswer === null || isChecking}
                   className="text-shadow-game-title flex cursor-pointer items-center gap-2 rounded-2xl border-2 border-green-800 bg-gradient-to-b from-green-400 to-green-600 px-6 py-3 text-xs font-black tracking-widest text-white uppercase shadow-md transition-all hover:scale-105 active:scale-95 disabled:opacity-50 md:text-sm"
                 >
-                  <span>{isChecking ? 'Đang kiểm tra...' : 'Kiểm tra'}</span>
+                  <span>{isChecking ? t('checking') : t('checkAnswer')}</span>
                   <CheckCircle className="text-shadow-game-title h-4 w-4" />
                 </button>
               ) : (
@@ -467,7 +477,7 @@ export function PlacementTestView(): React.ReactElement {
                   className="text-shadow-game-title flex cursor-pointer items-center gap-2 rounded-2xl border-2 border-blue-800 bg-gradient-to-b from-blue-400 to-blue-600 px-6 py-3 text-xs font-black tracking-widest text-white uppercase shadow-md transition-all hover:scale-105 active:scale-95 md:text-sm"
                 >
                   <span>
-                    {currentIndex === questions.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo'}
+                    {currentIndex === questions.length - 1 ? t('viewResult') : t('nextQuestion')}
                   </span>
                   <ArrowRight className="text-shadow-game-title h-4 w-4" />
                 </button>
@@ -487,7 +497,7 @@ export function PlacementTestView(): React.ReactElement {
             </div>
 
             <span className="text-yellow-450 text-shadow-game-title text-[10px] font-black tracking-widest uppercase">
-              Hoàn thành kiểm tra
+              {t('completedBadge')}
             </span>
             <h2 className="font-heading text-shadow-game-title mt-1 mb-4 text-2xl font-black tracking-wide text-white uppercase md:text-3xl">
               {selectedLevel.name}
@@ -496,33 +506,26 @@ export function PlacementTestView(): React.ReactElement {
             {/* Score circle */}
             <div className="text-shadow-game-title relative mb-6 flex h-36 w-36 flex-col items-center justify-center rounded-full border-4 border-blue-500/30 bg-blue-950/40">
               <span className="text-shadow-game-title text-xs font-black tracking-wider text-white/60 uppercase">
-                Đúng
+                {t('correctLabel')}
               </span>
               <span className="text-yellow-350 text-shadow-game-title my-0.5 text-5xl font-black drop-shadow-md">
                 {score}/{questions.length}
               </span>
               <span className="text-shadow-game-title text-xs font-extrabold text-emerald-400 uppercase">
-                {questions.length > 0 ? Math.round((score / questions.length) * 100) : 0}% chính xác
+                {t('accuracy', {
+                  pct: questions.length > 0 ? Math.round((score / questions.length) * 100) : 0,
+                })}
               </span>
             </div>
 
             {/* Assessment feedback */}
             <div className="text-shadow-game-title mb-6 w-full rounded-2xl border border-white/10 bg-white/5 p-4 text-xs leading-relaxed font-semibold text-blue-200 md:text-sm">
               {score === questions.length ? (
-                <span>
-                  🎉 Tuyệt vời! Bạn đã đạt điểm tuyệt đối. Trình độ của bạn rất phù hợp để tiếp tục
-                  khám phá thế giới tiếp theo!
-                </span>
+                <span>{t('feedbackPerfect')}</span>
               ) : score >= 1 ? (
-                <span>
-                  👍 Tốt lắm! Bạn có nền tảng vững vàng, hãy cố gắng ôn tập thêm các câu sai để bứt
-                  phá nhé.
-                </span>
+                <span>{t('feedbackGood')}</span>
               ) : (
-                <span>
-                  🎯 Bạn cần cố gắng học tập nhiều hơn. Hãy bắt đầu ôn tập từ các cấp độ cơ bản nhất
-                  nhé!
-                </span>
+                <span>{t('feedbackPractice')}</span>
               )}
             </div>
 
@@ -540,7 +543,7 @@ export function PlacementTestView(): React.ReactElement {
                     }}
                     className="w-full cursor-pointer rounded-2xl border-2 border-emerald-700 bg-gradient-to-b from-emerald-400 to-emerald-600 py-3 text-xs font-black tracking-widest text-white uppercase shadow-md transition-all hover:scale-105 active:scale-95 md:text-sm"
                   >
-                    Làm đề chính thức: {firstExam.name}
+                    {t('takeOfficialExam', { name: firstExam.name })}
                   </button>
                 )
               })()}
@@ -553,7 +556,7 @@ export function PlacementTestView(): React.ReactElement {
                 }}
                 className="from-topbar-orange-bg to-placement-btn-to border-topbar-orange-hover text-shadow-game-title w-full cursor-pointer rounded-2xl border-2 bg-gradient-to-b py-3 text-xs font-black tracking-widest text-white uppercase shadow-md transition-all hover:scale-105 active:scale-95 md:text-sm"
               >
-                Vào bản đồ {selectedLevel.name}
+                {t('enterLevelMap', { name: selectedLevel.name })}
               </button>
 
               {demoExam && (
@@ -565,7 +568,7 @@ export function PlacementTestView(): React.ReactElement {
                   }}
                   className="w-full cursor-pointer rounded-2xl border-2 border-amber-500/60 bg-amber-400/20 py-2.5 text-xs font-black tracking-widest text-amber-200 uppercase transition-all hover:bg-amber-400/30 md:text-sm"
                 >
-                  Thử Đề Demo: {demoExam.name}
+                  {t('tryDemoExam', { name: demoExam.name })}
                 </button>
               )}
 
@@ -574,7 +577,7 @@ export function PlacementTestView(): React.ReactElement {
                 onClick={() => void startTest(selectedLevel)}
                 className="text-shadow-game-title w-full cursor-pointer rounded-2xl border-2 border-blue-800 bg-gradient-to-b from-blue-400 to-blue-600 py-3 text-xs font-black tracking-widest text-white uppercase shadow-md transition-all hover:scale-105 active:scale-95 md:text-sm"
               >
-                Làm lại bài kiểm tra
+                {t('retakeTest')}
               </button>
 
               <button
@@ -584,7 +587,7 @@ export function PlacementTestView(): React.ReactElement {
                 }}
                 className="text-shadow-game-title w-full cursor-pointer rounded-2xl border-2 border-blue-800 bg-gradient-to-b from-blue-400 to-blue-600 py-3 text-xs font-black tracking-widest text-white uppercase shadow-md transition-all hover:scale-105 active:scale-95 md:text-sm"
               >
-                Chọn cấp độ khác
+                {t('chooseAnotherLevel')}
               </button>
 
               <button
@@ -594,7 +597,7 @@ export function PlacementTestView(): React.ReactElement {
                 }}
                 className="bg-topbar-blue-bg/80 hover:bg-topbar-blue-hover text-shadow-game-title w-full cursor-pointer rounded-2xl border-2 border-blue-500/30 py-3 text-xs font-black tracking-widest text-white uppercase transition-all active:scale-95 md:text-sm"
               >
-                Về trang chủ
+                {t('backHome')}
               </button>
             </div>
           </div>

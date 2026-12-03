@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Bot, Check, Copy, Medal, RotateCcw, Trophy } from 'lucide-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { ChallengeCustomBackdrop } from './challenge-backdrop'
@@ -16,6 +17,7 @@ interface ChallengeResultViewProps {
 }
 
 export function ChallengeResultView({ id }: ChallengeResultViewProps): React.ReactElement {
+  const t = useTranslations('Challenges.Result')
   const user = useAuthStore((s) => s.user)
   const { data: result, isPending, error } = useChallengeResult(id)
   const [copied, setCopied] = useState(false)
@@ -33,7 +35,7 @@ export function ChallengeResultView({ id }: ChallengeResultViewProps): React.Rea
   if (isPending) {
     return (
       <main className="bg-dashboard-bg flex min-h-screen items-center justify-center p-6 text-white">
-        <p className="font-heading text-lg font-bold">Đang tổng kết bảng vàng trận đấu...</p>
+        <p className="font-heading text-lg font-bold">{t('loading')}</p>
       </main>
     )
   }
@@ -43,13 +45,13 @@ export function ChallengeResultView({ id }: ChallengeResultViewProps): React.Rea
       <main className="bg-dashboard-bg flex min-h-screen items-center justify-center p-6 text-white">
         <div className="w-full max-w-md rounded-3xl border-2 border-white/25 bg-slate-900/90 p-7 text-center shadow-2xl">
           <h1 className="font-heading text-xl font-black text-rose-300 uppercase">
-            Không tìm thấy kết quả trận đấu
+            {t('notFound')}
           </h1>
           <Link
             href="/challenges"
             className="mt-5 inline-flex rounded-2xl bg-amber-400 px-5 py-2.5 text-sm font-black text-slate-950 uppercase"
           >
-            Về Đấu Trường
+            {t('backToArena')}
           </Link>
         </div>
       </main>
@@ -69,7 +71,7 @@ export function ChallengeResultView({ id }: ChallengeResultViewProps): React.Rea
             className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-black uppercase hover:bg-white/20"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Về Đấu Trường</span>
+            <span>{t('backToArena')}</span>
           </Link>
           <button
             type="button"
@@ -77,7 +79,7 @@ export function ChallengeResultView({ id }: ChallengeResultViewProps): React.Rea
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/20 px-4 py-2 text-xs font-black text-amber-100 uppercase hover:bg-amber-400/35"
           >
             {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
-            <span>{copied ? 'Đã sao chép link' : 'Chia sẻ kết quả'}</span>
+            <span>{copied ? t('copiedLink') : t('shareResult')}</span>
           </button>
         </div>
 
@@ -86,11 +88,15 @@ export function ChallengeResultView({ id }: ChallengeResultViewProps): React.Rea
             <Trophy className="h-9 w-9" />
           </div>
           <h1 className="font-heading mt-4 text-3xl font-black tracking-wide uppercase">
-            Kết Quả Trận Thách Đấu
+            {t('heading')}
           </h1>
           <p className="mt-1 text-sm font-semibold text-amber-200">
-            {result.title} · Mã {result.code} · {levelLabel(result.levelSlug)} ·{' '}
-            {result.totalQuestions} câu hỏi
+            {t('summaryLine', {
+              title: result.title,
+              code: result.code,
+              level: levelLabel(result.levelSlug),
+              questions: result.totalQuestions,
+            })}
           </p>
 
           <div className="mt-6 space-y-3 text-left">
@@ -120,12 +126,12 @@ export function ChallengeResultView({ id }: ChallengeResultViewProps): React.Rea
                         {p.isBot && (
                           <span className="inline-flex items-center gap-1 rounded bg-sky-500/30 px-2 py-0.5 text-[10px] font-bold text-sky-200">
                             <Bot className="h-3 w-3" />
-                            BOT
+                            {t('botBadge')}
                           </span>
                         )}
                         {isViewer && (
                           <span className="rounded bg-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
-                            Bạn
+                            {t('youBadge')}
                           </span>
                         )}
                       </div>
@@ -133,7 +139,7 @@ export function ChallengeResultView({ id }: ChallengeResultViewProps): React.Rea
                   </div>
 
                   <span className="rounded-xl bg-white/15 px-4 py-1.5 text-base font-black text-amber-200">
-                    {p.score} điểm
+                    {t('pointsBadge', { score: p.score })}
                   </span>
                 </div>
               )
@@ -146,13 +152,13 @@ export function ChallengeResultView({ id }: ChallengeResultViewProps): React.Rea
               className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 px-6 py-3 text-sm font-black text-slate-950 uppercase shadow-lg hover:brightness-105"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>Chơi Trận Mới</span>
+              <span>{t('playAgain')}</span>
             </Link>
             <Link
               href="/"
               className="inline-flex items-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-6 py-3 text-sm font-black text-white uppercase hover:bg-white/20"
             >
-              Về Trang Chủ
+              {t('backHome')}
             </Link>
           </div>
         </section>

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Socket } from 'socket.io-client'
 
@@ -48,6 +49,11 @@ function formatMs(ms: number): string {
 }
 
 function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
+  const t = useTranslations('Challenges.Room')
+  const tRef = useRef(t)
+  useEffect(() => {
+    tRef.current = t
+  }, [t])
   const router = useRouter()
   const authStatus = useAuthStore((s) => s.status)
   const accessToken = useAuthStore((s) => s.accessToken)
@@ -121,7 +127,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
       }
     }
     const onError = (payload: { message?: string }) => {
-      setErrorMsg(payload?.message || 'Có lỗi xảy ra trong phòng đấu.')
+      setErrorMsg(payload?.message || tRef.current('roomErrorFallback'))
     }
 
     socket.on('connect', emitJoin)
@@ -268,7 +274,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
   if (authStatus === 'idle') {
     return (
       <main className="bg-dashboard-bg flex min-h-screen items-center justify-center p-6 text-white">
-        <p className="font-heading text-lg font-bold">Đang xác thực phiên đấu trường...</p>
+        <p className="font-heading text-lg font-bold">{t('authenticating')}</p>
       </main>
     )
   }
@@ -278,14 +284,14 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
       <main className="bg-dashboard-bg flex min-h-screen items-center justify-center p-6 text-white">
         <div className="w-full max-w-md rounded-3xl border-2 border-white/25 bg-slate-900/90 p-7 text-center shadow-2xl">
           <h1 className="font-heading text-xl font-black text-rose-300 uppercase">
-            Không thể vào phòng {upperCode}
+            {t('cannotJoinTitle', { code: upperCode })}
           </h1>
           <p className="mt-2 text-sm text-slate-200">{errorMsg}</p>
           <Link
             href="/challenges"
             className="mt-5 inline-flex rounded-2xl bg-amber-400 px-5 py-2.5 text-sm font-black text-slate-950 uppercase"
           >
-            Quay lại Đấu Trường
+            {t('backToArena')}
           </Link>
         </div>
       </main>
@@ -302,7 +308,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
       {countdown != null && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/85 backdrop-blur-md">
           <p className="font-heading text-lg font-black tracking-widest text-amber-300 uppercase">
-            Chuẩn bị thi đấu
+            {t('getReady')}
           </p>
           <p className="font-heading mt-3 animate-bounce text-8xl font-black text-white">
             {countdown}
@@ -323,11 +329,11 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
               className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-bold hover:bg-white/20"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copied ? 'Đã sao chép' : 'Sao chép mã'}</span>
+              <span>{copied ? t('copied') : t('copyCode')}</span>
             </button>
             <div>
               <p className="font-heading text-sm font-black md:text-base">
-                {roomState?.title ?? `Phòng ${upperCode}`}
+                {roomState?.title ?? t('defaultRoomTitle', { code: upperCode })}
               </p>
               {roomState?.levelSlug && (
                 <p className="text-xs text-indigo-200">{levelLabel(roomState.levelSlug)}</p>
@@ -348,7 +354,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rose-300/40 bg-rose-500/20 px-4 py-1.5 text-xs font-black text-rose-100 uppercase hover:bg-rose-500/35"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span>Rời phòng</span>
+              <span>{t('leaveRoom')}</span>
             </button>
           </div>
         </header>
@@ -370,11 +376,14 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                 <h1 className="font-heading flex items-center gap-2 text-xl font-black uppercase">
                   <Users className="h-5 w-5 text-amber-300" />
                   <span>
-                    Phòng chờ ({roomState?.players.length ?? 0}/{roomState?.maxPlayers ?? 4})
+                    {t('waitingRoomTitle', {
+                      current: roomState?.players.length ?? 0,
+                      max: roomState?.maxPlayers ?? 4,
+                    })}
                   </span>
                 </h1>
                 <span className="rounded-full bg-indigo-500/30 px-3 py-1 text-xs font-extrabold text-indigo-100">
-                  {roomState?.totalQuestions ?? 0} câu hỏi thi đấu
+                  {t('questionsCount', { count: roomState?.totalQuestions ?? 0 })}
                 </span>
               </div>
 
@@ -391,14 +400,14 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                       <div>
                         <p className="font-extrabold text-white">{p.name}</p>
                         <p className="text-xs text-indigo-200">
-                          {p.isBot ? 'Bot AI' : p.userId === user?.id ? 'Bạn' : 'Người chơi'}
+                          {p.isBot ? t('botAi') : p.userId === user?.id ? t('you') : t('player')}
                         </p>
                       </div>
                     </div>
                     {p.isHost && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-1 text-xs font-black text-amber-200">
                         <Crown className="h-3.5 w-3.5" />
-                        Chủ phòng
+                        {t('hostBadge')}
                       </span>
                     )}
                   </div>
@@ -415,7 +424,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                       className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-sky-300/40 bg-sky-500/25 px-5 py-3 text-sm font-black text-sky-100 uppercase hover:bg-sky-500/40 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Bot className="h-4 w-4" />
-                      <span>Thêm Bot AI</span>
+                      <span>{t('addBot')}</span>
                     </button>
                     <button
                       type="button"
@@ -423,12 +432,12 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                       className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 px-6 py-3 text-sm font-black text-white uppercase shadow-lg hover:brightness-105"
                     >
                       <Play className="h-4 w-4" />
-                      <span>Bắt Đầu Trận Đấu</span>
+                      <span>{t('startMatch')}</span>
                     </button>
                   </>
                 ) : (
                   <p className="rounded-2xl bg-white/10 px-4 py-3 text-sm font-bold text-indigo-100">
-                    Đang chờ chủ phòng nhấn Bắt đầu trận đấu...
+                    {t('waitingHost')}
                   </p>
                 )}
               </div>
@@ -437,14 +446,16 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
             {/* Reactions Panel */}
             <aside className="flex flex-col justify-between space-y-4 rounded-[2rem] border border-white/15 bg-white/10 p-6 backdrop-blur lg:col-span-4">
               <div>
-                <h2 className="font-heading text-base font-black uppercase">Cảm Xúc Phòng Đấu</h2>
+                <h2 className="font-heading text-base font-black uppercase">
+                  {t('reactionsTitle')}
+                </h2>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {REACTION_EMOJIS.map((emoji) => (
                     <button
                       key={emoji}
                       type="button"
                       onClick={() => handleReaction(emoji)}
-                      aria-label={`Gửi cảm xúc ${emoji}`}
+                      aria-label={t('sendReactionAria', { emoji })}
                       className="cursor-pointer rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2 text-xl transition-transform hover:scale-110 active:scale-95"
                     >
                       {emoji}
@@ -455,7 +466,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
 
               <div className="space-y-2 rounded-2xl bg-slate-950/50 p-4 text-xs">
                 {reactions.length === 0 ? (
-                  <p className="text-indigo-200/70">Chưa có biểu cảm nào.</p>
+                  <p className="text-indigo-200/70">{t('noReactions')}</p>
                 ) : (
                   reactions.map((r) => (
                     <p key={r.key} className="font-semibold text-white">
@@ -507,8 +518,8 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                   <Send className="h-3.5 w-3.5" />
                   <span>
                     {submitted
-                      ? 'Đã nộp bài'
-                      : `Nộp bài (${answeredCount}/${gameData.total})`}
+                      ? t('submittedButton')
+                      : t('submitButton', { answered: answeredCount, total: gameData.total })}
                   </span>
                 </button>
               </div>
@@ -516,12 +527,9 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
               {submitted ? (
                 <div className="rounded-[2rem] border-2 border-emerald-400/50 bg-emerald-950/80 p-8 text-center shadow-2xl">
                   <h2 className="font-heading text-2xl font-black text-emerald-200 uppercase">
-                    Đã nộp bài thi đấu!
+                    {t('submittedHeading')}
                   </h2>
-                  <p className="mt-2 text-sm text-emerald-100/90">
-                    Hệ thống đang tổng kết điểm từ các đấu thủ còn lại và sẽ chuyển thẳng sang bảng
-                    xếp hạng kết quả.
-                  </p>
+                  <p className="mt-2 text-sm text-emerald-100/90">{t('submittedDesc')}</p>
                 </div>
               ) : activeQuestion ? (
                 <ChallengeQuestionCard
@@ -544,7 +552,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                     onClick={() => setActiveIdx((i) => Math.max(0, i - 1))}
                     className="cursor-pointer rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-black uppercase hover:bg-white/20 disabled:opacity-40"
                   >
-                    Câu trước
+                    {t('prevQuestion')}
                   </button>
                   <button
                     type="button"
@@ -554,7 +562,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                     }
                     className="cursor-pointer rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-black uppercase hover:bg-white/20 disabled:opacity-40"
                   >
-                    Câu tiếp
+                    {t('nextQuestion')}
                   </button>
                 </div>
               )}
@@ -564,7 +572,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
             <aside className="space-y-4 lg:col-span-4">
               <div className="rounded-[2rem] border border-white/15 bg-white/10 p-5 backdrop-blur">
                 <h2 className="font-heading mb-3 text-base font-black uppercase">
-                  Tiến Độ Trực Tiếp
+                  {t('liveProgress')}
                 </h2>
                 <div className="space-y-2.5">
                   {displayPlayers.map((p, idx) => (
@@ -591,7 +599,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                             : 'bg-white/10 text-indigo-100',
                         )}
                       >
-                        {p.submitted ? 'Đã nộp' : `${p.answeredCount ?? 0}/${gameData.total}`}
+                        {p.submitted ? t('submittedShort') : `${p.answeredCount ?? 0}/${gameData.total}`}
                       </span>
                     </div>
                   ))}
@@ -605,7 +613,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                       key={emoji}
                       type="button"
                       onClick={() => handleReaction(emoji)}
-                      aria-label={`Thả ${emoji}`}
+                      aria-label={t('reactAria', { emoji })}
                       className="cursor-pointer rounded-xl bg-white/10 px-2.5 py-1.5 text-lg hover:bg-white/25"
                     >
                       {emoji}
