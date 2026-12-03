@@ -11,42 +11,95 @@ function findPlanet(slug: string): Planet {
   return planet
 }
 
-function renderTitleLetters(slug: string): HTMLElement[] {
+function renderPlanet(slug: string): HTMLElement {
   const { container } = render(
-    <PlanetDiorama planet={findPlanet(slug)} isActive={false} isVisible={false} />,
+    <PlanetDiorama planet={findPlanet(slug)} isActive={true} isVisible={true} />,
   )
-  const title = container.querySelector('[aria-hidden="true"].flex')
-  if (!title) throw new Error('title container not found')
-  return Array.from(title.children) as HTMLElement[]
+  return container
 }
 
-describe('PlanetDiorama title', () => {
-  it('rounds translateY to two decimals for a long planet name', () => {
-    const letters = renderTitleLetters('toefl_junior')
-    expect(letters[1]?.getAttribute('style')).toContain('translateY(11.61px)')
+const bannerOf = (container: HTMLElement): Element | null =>
+  container.querySelector('[data-planet-banner="pearl"]')
 
-    const values = letters
-      .map((el) => el.getAttribute('style') ?? '')
-      .flatMap((style) => Array.from(style.matchAll(/translateY\(([^)]*)px\)/g), (m) => m[1] ?? ''))
-    expect(values.length).toBeGreaterThan(0)
-    for (const value of values) {
-      expect(value).toMatch(/^-?\d+(\.\d{1,2})?$/)
-    }
+describe('PlanetDiorama banner', () => {
+  it.each([
+    ['toefl_junior', 'fairy'],
+    ['starters', 'candy'],
+    ['melody', 'melody'],
+    ['time_kingdom', 'clock'],
+    ['ket', 'ice'],
+  ])('uses the pearl banner in the theme colours for %s', (slug, theme) => {
+    const banner = bannerOf(renderPlanet(slug))
+    expect(banner?.getAttribute('data-planet-theme')).toBe(theme)
+    expect(banner?.querySelector('image')).toBeNull()
   })
 
-  it('renders no transform for a short planet name', () => {
-    const letters = renderTitleLetters('ioe')
-    expect(letters).toHaveLength(3)
-    for (const el of letters) {
-      expect(el.getAttribute('style') ?? '').not.toContain('transform:')
-    }
+  it('writes every planet title with the same thick purple outline', () => {
+    const styles = ['toefl_junior', 'starters', 'melody', 'time_kingdom', 'ket'].map((slug) => {
+      const text = bannerOf(renderPlanet(slug))?.querySelector('text')
+      return `${text?.getAttribute('stroke')} ${text?.getAttribute('stroke-width')}`
+    })
+    expect(new Set(styles)).toEqual(new Set(['#7e22ce 8']))
   })
 
-  it('renders no styled span for the space between words', () => {
-    const letters = renderTitleLetters('toefl_junior')
-    const space = letters[5]
-    expect(space).toBeDefined()
-    expect(space?.textContent).toBe('')
-    expect(space?.hasAttribute('style')).toBe(false)
+  it('falls back to a default theme for an unknown planet', () => {
+    const planet: Planet = { ...findPlanet('ket'), slug: 'brand_new', image: '/x.png' }
+    const { container } = render(<PlanetDiorama planet={planet} isActive={true} isVisible={true} />)
+    expect(bannerOf(container)?.getAttribute('data-planet-theme')).toBe('default')
+  })
+
+  it('writes the name in the banner and keeps a readable heading', () => {
+    const container = renderPlanet('toefl_junior')
+    expect(bannerOf(container)?.querySelector('textPath')?.textContent).toBe('TOEFL JUNIOR')
+    expect(container.querySelector('h2')?.textContent).toContain('TOEFL JUNIOR')
+  })
+
+  it('renders one pill per level and omits them when there is no level', () => {
+    const pills = (slug: string): (string | null)[] =>
+      Array.from(renderPlanet(slug).querySelectorAll('[data-planet-level] span')).map(
+        (el) => el.textContent,
+      )
+    expect(pills('toefl_junior')).toEqual(['A2', 'B2'])
+    expect(pills('starters')).toEqual(['Pre A1'])
+    expect(renderPlanet('time_kingdom').querySelector('[data-planet-level]')).toBeNull()
+  })
+
+  it('renders the animated Music planet instead of the static image for melody', () => {
+    const melody: Planet = {
+      ...findPlanet('toefl_junior'),
+      slug: 'melody',
+      name: 'SET JUNIOR',
+      image: '/assets/planets/planet_melody_island.webp',
+    }
+    const { container } = render(<PlanetDiorama planet={melody} isActive={true} isVisible={true} />)
+    expect(container.querySelector('[data-planet-canvas="music"]')).not.toBeNull()
+    expect(container.querySelector('img[src*="planet_melody_island"]')).toBeNull()
+  })
+
+  it('renders the animated Time Kingdom planet without a made-up level badge', () => {
+    const { container } = render(
+      <PlanetDiorama planet={findPlanet('time_kingdom')} isActive={true} isVisible={true} />,
+    )
+    expect(container.querySelector('[data-planet-canvas="clock"]')).not.toBeNull()
+    expect(container.querySelector('img[src*="clock_kingdom"]')).toBeNull()
+    expect(container.textContent).toContain('Vương Quốc Thời Gian')
+    expect(container.textContent).not.toContain('A1')
+  })
+
+  it('renders the animated toy planet for STARTERS and keeps its level badge', () => {
+    const { container } = render(
+      <PlanetDiorama planet={findPlanet('starters')} isActive={true} isVisible={true} />,
+    )
+    expect(container.querySelector('[data-planet-canvas="toy"]')).not.toBeNull()
+    expect(container.querySelector('img[src*="planet_candy_wonderland"]')).toBeNull()
+    expect(container.textContent).toContain('Pre A1')
+  })
+
+  it('renders Tinh Cầu Hoa Tiên subtitle for toefl_junior', () => {
+    const { container } = render(
+      <PlanetDiorama planet={findPlanet('toefl_junior')} isActive={true} isVisible={true} />,
+    )
+    expect(container.textContent).toContain('Tinh Cầu Hoa Tiên')
+    expect(container.textContent).not.toContain('Ốc Đảo Thời Gian')
   })
 })
