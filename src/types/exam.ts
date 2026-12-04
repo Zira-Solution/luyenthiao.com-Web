@@ -65,6 +65,8 @@ export interface Exam {
   levelSlug: string
   levelName: string
   isDemo?: boolean
+  status?: 'DRAFT' | 'PUBLISHED'
+  sortOrder?: number
   order?: number
   structures: ExamStructure[]
 }

@@ -23,6 +23,7 @@ function buildExamQuery(params?: AdminExamQueryParams): string {
   const sp = new URLSearchParams()
   if (params.q?.trim()) sp.set('q', params.q.trim())
   if (params.level?.trim()) sp.set('level', params.level.trim())
+  if (params.status) sp.set('status', params.status)
   if (params.page && params.page >= 1) sp.set('page', String(params.page))
   if (params.limit && params.limit >= 1) sp.set('limit', String(params.limit))
   const qs = sp.toString()
@@ -65,6 +66,14 @@ export async function toggleExamDemo(id: string, isDemo: boolean): Promise<Exam>
     body: JSON.stringify({ isDemo }),
   })
   return parseOrThrow(examSchema, res, '/exams/:id/demo')
+}
+
+export async function toggleExamStatus(id: string, status: 'DRAFT' | 'PUBLISHED'): Promise<Exam> {
+  const res = await authFetch<unknown>(`/exams/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  })
+  return parseOrThrow(examSchema, res, '/exams/:id/status')
 }
 
 export async function deleteAdminExam(id: string): Promise<{ message: string }> {

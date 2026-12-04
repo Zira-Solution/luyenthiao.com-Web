@@ -8,6 +8,7 @@ import {
   getAdminExam,
   listAdminExams,
   toggleExamDemo,
+  toggleExamStatus,
   updateAdminExam,
 } from '@/lib/api/admin'
 import { retryTransient, useIsAuthenticated } from '@/lib/private-query'
@@ -68,6 +69,20 @@ export function useToggleExamDemo() {
     onSuccess: (updated) => {
       queryClient.setQueryData(queryKeys.adminExam(updated.id), updated)
       void queryClient.invalidateQueries({ queryKey: ['admin', 'exams'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.publicExams() })
+    },
+  })
+}
+
+export function useToggleExamStatus() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: 'DRAFT' | 'PUBLISHED' }) =>
+      toggleExamStatus(id, status),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.adminExam(updated.id), updated)
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'exams'] })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.publicExams() })
     },
   })
 }

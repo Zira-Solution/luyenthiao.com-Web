@@ -135,6 +135,8 @@ export const examSchema = z.object({
   levelSlug: z.string(),
   levelName: z.string().default(''),
   isDemo: z.boolean().optional(),
+  status: z.enum(['DRAFT', 'PUBLISHED']).optional(),
+  sortOrder: z.number().int().min(0).optional(),
   order: z.number().int().min(0).optional(),
   structures: z.array(examStructureSchema),
 })

@@ -4,6 +4,7 @@ export {
   useCreateAdminExam,
   useDeleteAdminExam,
   useToggleExamDemo,
+  useToggleExamStatus,
   useUpdateAdminExam,
 } from './use-admin-exams'
 export {

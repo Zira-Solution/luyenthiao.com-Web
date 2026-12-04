@@ -4,6 +4,7 @@ export {
   getAdminExam,
   listAdminExams,
   toggleExamDemo,
+  toggleExamStatus,
   toSaveExamPayload,
   updateAdminExam,
   type AdminExamPayload,
