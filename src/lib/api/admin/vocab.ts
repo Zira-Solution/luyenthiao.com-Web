@@ -47,3 +47,12 @@ export async function updateAdminVocab(
 export async function deleteAdminVocab(id: number): Promise<unknown> {
   return authFetch<unknown>(`/vocab/${id}`, { method: 'DELETE' })
 }
+
+export async function bulkCreateAdminVocab(
+  items: SaveAdminVocabInput[],
+): Promise<{ createdCount: number }> {
+  return authFetch<{ createdCount: number }>('/vocab/bulk', {
+    method: 'POST',
+    body: JSON.stringify({ items }),
+  })
+}

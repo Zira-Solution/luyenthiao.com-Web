@@ -49,3 +49,11 @@ export async function deleteAdminGrammar(id: number): Promise<unknown> {
   return authFetch<unknown>(`/grammar/${id}`, { method: 'DELETE' })
 }
 
+export async function bulkCreateAdminGrammar(
+  items: SaveAdminGrammarInput[],
+): Promise<{ createdCount: number }> {
+  return authFetch<{ createdCount: number }>('/grammar/bulk', {
+    method: 'POST',
+    body: JSON.stringify({ items }),
+  })
+}

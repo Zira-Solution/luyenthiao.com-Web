@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
+  bulkCreateAdminQuestions,
   createAdminQuestion,
   deleteAdminQuestion,
   listAdminQuestions,
@@ -60,6 +61,16 @@ export function useDeleteAdminQuestion() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => deleteAdminQuestion(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'questions'] })
+    },
+  })
+}
+
+export function useBulkCreateAdminQuestions() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (items: SaveAdminQuestionInput[]) => bulkCreateAdminQuestions(items),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'questions'] })
     },

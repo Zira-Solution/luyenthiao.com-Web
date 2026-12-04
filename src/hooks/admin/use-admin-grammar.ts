@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
+  bulkCreateAdminGrammar,
   createAdminGrammar,
   deleteAdminGrammar,
   listAdminGrammar,
@@ -56,3 +57,13 @@ export function useDeleteAdminGrammar() {
   })
 }
 
+export function useBulkCreateAdminGrammar() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (items: SaveAdminGrammarInput[]) => bulkCreateAdminGrammar(items),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'grammar'] })
+      void qc.invalidateQueries({ queryKey: ['public', 'grammar'] })
+    },
+  })
+}

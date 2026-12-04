@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
+  bulkCreateAdminVocab,
   createAdminVocab,
   deleteAdminVocab,
   listAdminVocab,
@@ -48,6 +49,17 @@ export function useDeleteAdminVocab() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => deleteAdminVocab(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'vocab'] })
+      void qc.invalidateQueries({ queryKey: queryKeys.adminStats() })
+    },
+  })
+}
+
+export function useBulkCreateAdminVocab() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (items: SaveAdminVocabInput[]) => bulkCreateAdminVocab(items),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['admin', 'vocab'] })
       void qc.invalidateQueries({ queryKey: queryKeys.adminStats() })

@@ -61,3 +61,12 @@ export async function deleteAdminQuestion(id: string): Promise<{ message: string
   })
   return parseOrThrow(adminDeleteMessageSchema, res, '/questions/:id')
 }
+
+export async function bulkCreateAdminQuestions(
+  items: SaveAdminQuestionInput[],
+): Promise<{ createdCount: number }> {
+  return authFetch<{ createdCount: number }>('/questions/bulk', {
+    method: 'POST',
+    body: JSON.stringify({ items }),
+  })
+}

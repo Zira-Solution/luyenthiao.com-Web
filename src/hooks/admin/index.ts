@@ -9,6 +9,7 @@ export {
 } from './use-admin-exams'
 export {
   useAdminQuestions,
+  useBulkCreateAdminQuestions,
   useCreateAdminQuestion,
   useDeleteAdminQuestion,
   useUpdateAdminQuestion,
@@ -35,12 +36,14 @@ export {
 } from './use-admin-grading'
 export {
   useAdminVocab,
+  useBulkCreateAdminVocab,
   useCreateAdminVocab,
   useDeleteAdminVocab,
   useUpdateAdminVocab,
 } from './use-admin-vocab'
 export {
   useAdminGrammar,
+  useBulkCreateAdminGrammar,
   useCreateAdminGrammar,
   useDeleteAdminGrammar,
   useUpdateAdminGrammar,

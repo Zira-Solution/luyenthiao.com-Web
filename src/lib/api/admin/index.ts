@@ -10,6 +10,7 @@ export {
   type AdminExamPayload,
 } from './exams'
 export {
+  bulkCreateAdminQuestions,
   createAdminQuestion,
   deleteAdminQuestion,
   getAdminQuestion,
@@ -33,8 +34,15 @@ export {
   listAdminSpeakingQueue,
   listAdminWritingQueue,
 } from './grading'
-export { createAdminVocab, deleteAdminVocab, listAdminVocab, updateAdminVocab } from './vocab'
 export {
+  bulkCreateAdminVocab,
+  createAdminVocab,
+  deleteAdminVocab,
+  listAdminVocab,
+  updateAdminVocab,
+} from './vocab'
+export {
+  bulkCreateAdminGrammar,
   createAdminGrammar,
   deleteAdminGrammar,
   listAdminGrammar,
