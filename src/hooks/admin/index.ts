@@ -65,7 +65,16 @@ export {
   useCreateAdminNotification,
   useDeleteAdminNotification,
 } from './use-admin-notifications'
-export { useAdminUserDetail, useAdminUsers, useUpdateAdminUser } from './use-admin-users'
+export {
+  useAdjustAdminUserPoints,
+  useAdminUserDetail,
+  useAdminUsers,
+  useBulkActionAdminUsers,
+  useBulkCreateAdminUsers,
+  useCreateAdminUser,
+  useResetAdminUserPassword,
+  useUpdateAdminUser,
+} from './use-admin-users'
 export {
   useAdminAttempts,
   useAdminChallengeResults,

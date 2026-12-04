@@ -57,7 +57,7 @@ export interface AdminNotificationQueryParams {
 
 export interface AdminUserQueryParams {
   q?: string
-  role?: 'USER' | 'ADMIN'
+  role?: 'USER' | 'TEACHER' | 'ADMIN'
   schoolId?: number
   isBanned?: boolean
   page?: number

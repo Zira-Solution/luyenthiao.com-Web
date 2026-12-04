@@ -5,8 +5,13 @@ import {
   adminUserDetailSchema,
   adminUserRowSchema,
   pagedAdminUsersSchema,
+  type AdjustUserPointsInput,
   type AdminUserDetail,
   type AdminUserRow,
+  type BulkCreateAdminUsersInput,
+  type BulkCreateAdminUsersResult,
+  type BulkUserActionInput,
+  type CreateAdminUserInput,
   type PagedAdminUsers,
   type UpdateAdminUserInput,
 } from '@/schemas/admin-users'
@@ -41,4 +46,50 @@ export async function updateAdminUser(
     body: JSON.stringify(input),
   })
   return parseOrThrow(adminUserRowSchema, res, '/users/:id')
+}
+
+export async function createAdminUser(input: CreateAdminUserInput): Promise<AdminUserRow> {
+  const res = await authFetch<unknown>('/users', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  return parseOrThrow(adminUserRowSchema, res, '/users')
+}
+
+export async function bulkCreateAdminUsers(
+  input: BulkCreateAdminUsersInput,
+): Promise<BulkCreateAdminUsersResult> {
+  return authFetch<BulkCreateAdminUsersResult>('/users/bulk', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function resetAdminUserPassword(
+  id: number,
+  newPassword: string,
+): Promise<{ message: string }> {
+  return authFetch<{ message: string }>(`/users/${id}/reset-password`, {
+    method: 'POST',
+    body: JSON.stringify({ newPassword }),
+  })
+}
+
+export async function adjustAdminUserPoints(
+  id: number,
+  input: AdjustUserPointsInput,
+): Promise<{ totalPoints: number }> {
+  return authFetch<{ totalPoints: number }>(`/users/${id}/points`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function bulkActionAdminUsers(
+  input: BulkUserActionInput,
+): Promise<{ updatedCount: number }> {
+  return authFetch<{ updatedCount: number }>('/users/bulk-action', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
 }

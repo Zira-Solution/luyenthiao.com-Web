@@ -12,7 +12,7 @@ export const adminUserRowSchema = z.object({
   username: z.string(),
   fullName: optStr(),
   email: optStr(),
-  role: z.enum(['USER', 'ADMIN']).catch('USER'),
+  role: z.enum(['USER', 'TEACHER', 'ADMIN']).catch('USER'),
   isBanned: z.boolean().default(false),
   schoolId: z.number().nullable().optional(),
   createdAt: z.string(),
@@ -66,8 +66,47 @@ export type AdminUserDetail = z.output<typeof adminUserDetailSchema>
 export type PagedAdminUsers = z.output<typeof pagedAdminUsersSchema>
 
 export interface UpdateAdminUserInput {
-  role?: 'USER' | 'ADMIN'
+  role?: 'USER' | 'TEACHER' | 'ADMIN'
   isBanned?: boolean
   schoolId?: number | null
   fullName?: string
+}
+
+export interface CreateAdminUserInput {
+  username: string
+  password: string
+  fullName?: string
+  email?: string
+  role?: 'USER' | 'TEACHER' | 'ADMIN'
+  schoolId?: number | null
+}
+
+export interface BulkStudentUserItemInput {
+  username: string
+  fullName?: string
+  email?: string
+  password?: string
+}
+
+export interface BulkCreateAdminUsersInput {
+  schoolId?: number | null
+  role?: 'USER' | 'TEACHER'
+  defaultPassword?: string
+  items: BulkStudentUserItemInput[]
+}
+
+export interface BulkCreateAdminUsersResult {
+  createdCount: number
+  skipped: { username: string; reason: string }[]
+}
+
+export interface AdjustUserPointsInput {
+  delta: number
+  reason: string
+}
+
+export interface BulkUserActionInput {
+  ids: number[]
+  action: 'ban' | 'unban' | 'assignSchool'
+  schoolId?: number | null
 }

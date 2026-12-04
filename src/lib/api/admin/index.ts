@@ -61,7 +61,16 @@ export {
   listAdminNotifications,
   searchNotificationUsers,
 } from './notifications'
-export { getAdminUserDetail, listAdminUsers, updateAdminUser } from './users'
+export {
+  adjustAdminUserPoints,
+  bulkActionAdminUsers,
+  bulkCreateAdminUsers,
+  createAdminUser,
+  getAdminUserDetail,
+  listAdminUsers,
+  resetAdminUserPassword,
+  updateAdminUser,
+} from './users'
 export {
   getAdminStats,
   listAdminAttempts,
