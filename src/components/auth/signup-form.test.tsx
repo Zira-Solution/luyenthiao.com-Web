@@ -54,16 +54,10 @@ describe('SignupForm social buttons', () => {
     expect(targetUrl.searchParams.get('redirect')).toBe('/challenges')
   })
 
-  it('renders the Facebook button disabled with a visible coming-soon label', () => {
+  it('does not render any Facebook or coming-soon placeholder button', () => {
     render(<SignupForm />)
-    const button = screen.getByRole('button', { name: /Facebook/ }) as HTMLButtonElement
-    expect(button.disabled).toBe(true)
-    expect(button.getAttribute('aria-disabled')).toBe('true')
-    expect(button.textContent).toContain('Sắp có')
-
-    fireEvent.click(button)
-    expect(mutate).not.toHaveBeenCalled()
-    expect(hardNavigate).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /Facebook/i })).toBeNull()
+    expect(screen.queryByText(/Sắp có/i)).toBeNull()
   })
 
   it('renders oauthError banner when redirected from OAuth error', () => {
@@ -129,6 +123,6 @@ describe('SignupForm social buttons', () => {
     expect(screen.getByLabelText('School (optional)')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Sign up now/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Google/ }).textContent).not.toContain('Coming soon')
-    expect(screen.getByRole('button', { name: /Facebook/ }).textContent).toContain('Coming soon')
+    expect(screen.queryByRole('button', { name: /Facebook/i })).toBeNull()
   })
 })

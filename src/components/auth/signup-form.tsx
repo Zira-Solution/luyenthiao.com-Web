@@ -43,7 +43,7 @@ interface SignupFormProps {
  * - Heading in playful font-heading and royal violet tone (#6534B5)
  * - Rounded input fields with subtle pastel background and warm amber focus states
  * - 3D claymorphic GameButton with tactile press affordance for primary submit
- * - Unified Google / Facebook secondary buttons
+ * - Refined secondary Google sign-up button
  * - Seamless responsive behavior across all viewports
  */
 export function SignupForm({ schools = [] }: SignupFormProps): React.ReactElement {
@@ -307,38 +307,17 @@ export function SignupForm({ schools = [] }: SignupFormProps): React.ReactElemen
         </span>
       </div>
 
-      {/* 6. Social Buttons */}
-      <div className="flex w-full gap-2.5 sm:gap-3">
-        {/* Google */}
-        <button
-          type="button"
-          onClick={handleGoogleSignup}
-          className="flex h-[40px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-slate-200/80 bg-white font-bold text-slate-700 shadow-xs transition-all hover:border-sky-300 hover:bg-sky-50/40 active:scale-[0.99] sm:h-[44px]"
-        >
-          <GoogleLogoMark className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
-          <span className="font-heading text-xs font-black tracking-wide sm:text-sm">Google</span>
-        </button>
-
-        {/* Facebook */}
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          className="flex h-[40px] flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-2xl border-2 border-[#166fe5]/30 bg-[#166fe5] font-bold text-white shadow-xs sm:h-[44px]"
-        >
-          <svg className="h-4 w-4 fill-white opacity-70 sm:h-4.5 sm:w-4.5" viewBox="0 0 24 24">
-            <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.469h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.469h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-          </svg>
-          <span className="flex flex-col items-start gap-0.5 leading-none">
-            <span className="font-heading text-xs font-black tracking-wide sm:text-sm">
-              Facebook
-            </span>
-            <span className="rounded-full bg-white px-1.5 py-px text-[9px] leading-tight font-bold text-[#166fe5]">
-              {t('comingSoon')}
-            </span>
-          </span>
-        </button>
-      </div>
+      {/* 6. Google Sign-up Button */}
+      <button
+        type="button"
+        onClick={handleGoogleSignup}
+        className="flex h-[44px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl border-2 border-slate-200/80 bg-white px-4 font-bold text-slate-700 shadow-xs transition-all hover:border-sky-300 hover:bg-sky-50/40 active:scale-[0.99] sm:h-[48px]"
+      >
+        <GoogleLogoMark className="h-4.5 w-4.5 shrink-0 sm:h-5 sm:w-5" />
+        <span className="text-xs font-bold tracking-wide text-slate-700 sm:text-sm">
+          {t('googleButton')}
+        </span>
+      </button>
 
       {/* 7. Footer Redirect to Login */}
       <div className="mt-3.5 text-center text-xs text-slate-500 sm:mt-4 sm:text-sm">
