@@ -33,6 +33,12 @@ export {
   listAdminWritingQueue,
 } from './grading'
 export { createAdminVocab, deleteAdminVocab, listAdminVocab, updateAdminVocab } from './vocab'
+export {
+  createAdminGrammar,
+  deleteAdminGrammar,
+  listAdminGrammar,
+  updateAdminGrammar,
+} from './grammar'
 export { createAdminTask, deleteAdminTask, listAdminTasks, updateAdminTask } from './tasks'
 export {
   createAdminSchool,

@@ -39,6 +39,12 @@ export {
   useUpdateAdminVocab,
 } from './use-admin-vocab'
 export {
+  useAdminGrammar,
+  useCreateAdminGrammar,
+  useDeleteAdminGrammar,
+  useUpdateAdminGrammar,
+} from './use-admin-grammar'
+export {
   useAdminTasks,
   useCreateAdminTask,
   useDeleteAdminTask,
