@@ -1,9 +1,13 @@
 'use client'
 
-import { Award, FileCheck2, Loader2, X } from 'lucide-react'
-import type { ReactElement } from 'react'
+import { Award, FileCheck2, KeyRound, Loader2, X } from 'lucide-react'
+import { useState, type ReactElement } from 'react'
 
-import { useAdminUserDetail } from '@/hooks/admin'
+import {
+  useAdjustAdminUserPoints,
+  useAdminUserDetail,
+  useResetAdminUserPassword,
+} from '@/hooks/admin'
 
 export interface UserDetailDialogProps {
   userId: number | null
@@ -12,8 +16,57 @@ export interface UserDetailDialogProps {
 
 export function UserDetailDialog({ userId, onClose }: UserDetailDialogProps): ReactElement | null {
   const { data, isLoading, error } = useAdminUserDetail(userId)
+  const resetPassword = useResetAdminUserPassword()
+  const adjustPoints = useAdjustAdminUserPoints()
+
+  const [newPassword, setNewPassword] = useState('')
+  const [pointsDelta, setPointsDelta] = useState('')
+  const [pointsReason, setPointsReason] = useState('')
+  const [actionNotice, setActionNotice] = useState<string | null>(null)
+  const [actionErr, setActionErr] = useState<string | null>(null)
 
   if (!userId) return null
+
+  const handleResetPw = async () => {
+    if (newPassword.length < 8) {
+      setActionErr('Mật khẩu mới tối thiểu 8 ký tự.')
+      return
+    }
+    setActionErr(null)
+    setActionNotice(null)
+    try {
+      const res = await resetPassword.mutateAsync({ id: userId, newPassword })
+      setNewPassword('')
+      setActionNotice(res.message)
+    } catch (err) {
+      setActionErr(err instanceof Error ? err.message : 'Đặt lại mật khẩu thất bại.')
+    }
+  }
+
+  const handleAdjustPoints = async () => {
+    const parsedDelta = Number.parseInt(pointsDelta, 10)
+    if (!Number.isFinite(parsedDelta) || parsedDelta === 0) {
+      setActionErr('Số điểm điều chỉnh phải là số nguyên khác 0.')
+      return
+    }
+    if (!pointsReason.trim()) {
+      setActionErr('Vui lòng nhập lý do điều chỉnh điểm.')
+      return
+    }
+    setActionErr(null)
+    setActionNotice(null)
+    try {
+      const res = await adjustPoints.mutateAsync({
+        id: userId,
+        input: { delta: parsedDelta, reason: pointsReason.trim() },
+      })
+      setPointsDelta('')
+      setPointsReason('')
+      setActionNotice(`Đã cập nhật điểm! Tổng điểm hiện tại: ${res.totalPoints}.`)
+    } catch (err) {
+      setActionErr(err instanceof Error ? err.message : 'Cập nhật điểm thất bại.')
+    }
+  }
 
   return (
     <div
@@ -72,6 +125,74 @@ export function UserDetailDialog({ userId, onClose }: UserDetailDialogProps): Re
               </div>
             </div>
 
+            {actionErr && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {actionErr}
+              </div>
+            )}
+            {actionNotice && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+                {actionNotice}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-800">
+                  <KeyRound className="size-3.5 text-indigo-600" aria-hidden="true" />
+                  Đặt lại mật khẩu (thu hồi phiên cũ)
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Mật khẩu mới (>= 8 ký tự)"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                  <button
+                    type="button"
+                    disabled={resetPassword.isPending}
+                    onClick={() => void handleResetPw()}
+                    className="cursor-pointer rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+                  >
+                    Cấp lại
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-800">
+                  <Award className="size-3.5 text-amber-600" aria-hidden="true" />
+                  Cộng / Trừ điểm thủ công
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    value={pointsDelta}
+                    onChange={(e) => setPointsDelta(e.target.value)}
+                    placeholder="+/- điểm"
+                    className="w-24 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                  <input
+                    type="text"
+                    value={pointsReason}
+                    onChange={(e) => setPointsReason(e.target.value)}
+                    placeholder="Lý do (VD: Thưởng lớp A)"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900"
+                  />
+                  <button
+                    type="button"
+                    disabled={adjustPoints.isPending}
+                    onClick={() => void handleAdjustPoints()}
+                    className="bg-admin-primary hover:bg-admin-primary-hover cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                  >
+                    Lưu
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <div>
               <h3 className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                 <FileCheck2 className="size-4 text-blue-600" aria-hidden="true" />
@@ -115,7 +236,15 @@ export function UserDetailDialog({ userId, onClose }: UserDetailDialogProps): Re
                       <span className="font-medium text-slate-700">
                         {pt.source} {pt.refId ? `(${pt.refId.slice(0, 12)})` : ''}
                       </span>
-                      <span className="font-semibold text-emerald-700">+{pt.points}</span>
+                      <span
+                        className={
+                          pt.points >= 0
+                            ? 'font-semibold text-emerald-700'
+                            : 'font-semibold text-rose-700'
+                        }
+                      >
+                        {pt.points >= 0 ? `+${pt.points}` : pt.points}
+                      </span>
                     </div>
                   ))}
                 </div>

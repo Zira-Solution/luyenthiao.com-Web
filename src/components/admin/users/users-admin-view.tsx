@@ -1,13 +1,30 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, Download, Eye, Loader2, Lock, Search, Unlock } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Eye,
+  FileUp,
+  Loader2,
+  Lock,
+  Search,
+  Unlock,
+  UserPlus,
+} from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
 import { UserDetailDialog } from './user-detail-dialog'
+import { BulkCreateUsersDialog, CreateUserDialog } from './user-ops-dialogs'
 
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
-import { useAdminSchools, useAdminUsers, useUpdateAdminUser } from '@/hooks/admin'
+import {
+  useAdminSchools,
+  useAdminUsers,
+  useBulkActionAdminUsers,
+  useUpdateAdminUser,
+} from '@/hooks/admin'
 import { downloadCsvFile } from '@/lib/csv-export'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
@@ -20,12 +37,17 @@ export function UsersAdminView(): ReactElement {
   const currentUserId = useAuthStore((s) => s.user?.id)
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search, 300)
-  const [roleFilter, setRoleFilter] = useState<'ALL' | 'USER' | 'ADMIN'>('ALL')
+  const [roleFilter, setRoleFilter] = useState<'ALL' | 'USER' | 'TEACHER' | 'ADMIN'>('ALL')
   const [schoolFilter, setSchoolFilter] = useState('')
   const [bannedFilter, setBannedFilter] = useState<'all' | 'true' | 'false'>('all')
   const [page, setPage] = useState(1)
 
   const [detailUserId, setDetailUserId] = useState<number | null>(null)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [bulkCreateOpen, setBulkCreateOpen] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<number[]>([])
+  const [bulkSchoolId, setBulkSchoolId] = useState('')
+  const [actionNotice, setActionNotice] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
   const { data, isLoading, error } = useAdminUsers({
@@ -38,12 +60,13 @@ export function UsersAdminView(): ReactElement {
   })
   const { data: schools = [] } = useAdminSchools()
   const updateUser = useUpdateAdminUser()
+  const bulkAction = useBulkActionAdminUsers()
 
   const items = data?.items ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT))
 
-  const handleRoleChange = async (user: AdminUserRow, nextRole: 'USER' | 'ADMIN') => {
+  const handleRoleChange = async (user: AdminUserRow, nextRole: 'USER' | 'TEACHER' | 'ADMIN') => {
     if (nextRole === user.role) return
     if (
       !window.confirm(
@@ -84,6 +107,42 @@ export function UsersAdminView(): ReactElement {
     }
   }
 
+  const selectableIds = items.map((u) => u.id)
+  const selectedOnPageCount = selectableIds.filter((id) => selectedIds.includes(id)).length
+  const allOnPageSelected = selectableIds.length > 0 && selectedOnPageCount === selectableIds.length
+
+  const toggleSelectAllPage = () => {
+    if (allOnPageSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !selectableIds.includes(id)))
+    } else {
+      setSelectedIds((prev) => [...new Set([...prev, ...selectableIds])])
+    }
+  }
+
+  const toggleSelectRow = (id: number) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
+
+  const runBulkAction = async (action: 'ban' | 'unban' | 'assignSchool') => {
+    if (selectedIds.length === 0) return
+    if (action === 'ban' && !window.confirm(`Khóa ${selectedIds.length} tài khoản đã chọn?`)) return
+    setActionError(null)
+    setActionNotice(null)
+    try {
+      const res = await bulkAction.mutateAsync({
+        ids: selectedIds,
+        action,
+        ...(action === 'assignSchool'
+          ? { schoolId: bulkSchoolId ? Number.parseInt(bulkSchoolId, 10) : null }
+          : {}),
+      })
+      setActionNotice(`Đã cập nhật ${res.updatedCount} tài khoản.`)
+      setSelectedIds([])
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Thao tác hàng loạt thất bại.')
+    }
+  }
+
   const handleExportCsv = () => {
     downloadCsvFile(
       `nguoi-dung-trang-${page}.csv`,
@@ -118,20 +177,44 @@ export function UsersAdminView(): ReactElement {
     <>
       <AdminPageHeader
         title="Quản lý Người dùng"
-        description="Tra cứu tài khoản, phân quyền USER/ADMIN, gán trường học và khóa/mở tài khoản kèm thu hồi phiên JWT."
+        description="Tra cứu tài khoản, cấp tài khoản mới/hàng loạt, phân quyền USER/TEACHER/ADMIN, điều chỉnh điểm và khóa/mở tài khoản."
         breadcrumbs={[{ label: 'Trang chủ', href: ROUTES.HOME }, { label: 'Người dùng' }]}
         actions={
-          <button
-            type="button"
-            disabled={items.length === 0}
-            onClick={handleExportCsv}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Download className="size-3.5" aria-hidden="true" />
-            Xuất CSV
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setBulkCreateOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
+            >
+              <FileUp className="size-3.5" aria-hidden="true" />
+              Import học viên
+            </button>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="bg-admin-primary hover:bg-admin-primary-hover inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-white shadow-xs transition"
+            >
+              <UserPlus className="size-3.5" aria-hidden="true" />
+              Tạo tài khoản
+            </button>
+            <button
+              type="button"
+              disabled={items.length === 0}
+              onClick={handleExportCsv}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Download className="size-3.5" aria-hidden="true" />
+              Xuất CSV
+            </button>
+          </div>
         }
       />
+
+      {actionNotice && (
+        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          {actionNotice}
+        </div>
+      )}
 
       {(error || actionError) && (
         <div
@@ -165,13 +248,14 @@ export function UsersAdminView(): ReactElement {
             aria-label="Lọc vai trò"
             value={roleFilter}
             onChange={(e) => {
-              setRoleFilter(e.target.value as 'ALL' | 'USER' | 'ADMIN')
+              setRoleFilter(e.target.value as 'ALL' | 'USER' | 'TEACHER' | 'ADMIN')
               setPage(1)
             }}
             className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800"
           >
             <option value="ALL">Mọi vai trò</option>
             <option value="USER">USER</option>
+            <option value="TEACHER">TEACHER</option>
             <option value="ADMIN">ADMIN</option>
           </select>
 
@@ -207,6 +291,53 @@ export function UsersAdminView(): ReactElement {
           </select>
         </div>
 
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs">
+            <span className="font-semibold text-indigo-900">
+              Đang chọn {selectedIds.length} tài khoản
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={bulkSchoolId}
+                onChange={(e) => setBulkSchoolId(e.target.value)}
+                aria-label="Chọn trường để gán hàng loạt"
+                className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-xs text-slate-800"
+              >
+                <option value="">— Bỏ gán trường —</option>
+                {schools.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={bulkAction.isPending}
+                onClick={() => void runBulkAction('assignSchool')}
+                className="cursor-pointer rounded-lg border border-indigo-300 bg-white px-2.5 py-1 font-semibold text-indigo-700 hover:bg-indigo-100"
+              >
+                Gán trường
+              </button>
+              <button
+                type="button"
+                disabled={bulkAction.isPending}
+                onClick={() => void runBulkAction('ban')}
+                className="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 font-semibold text-rose-700 hover:bg-rose-100"
+              >
+                Khóa hàng loạt
+              </button>
+              <button
+                type="button"
+                disabled={bulkAction.isPending}
+                onClick={() => void runBulkAction('unban')}
+                className="cursor-pointer rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-100"
+              >
+                Mở khóa hàng loạt
+              </button>
+            </div>
+          </div>
+        )}
+
         {isLoading ? (
           <div className="flex items-center justify-center gap-2 py-14 text-sm text-slate-500">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -219,6 +350,15 @@ export function UsersAdminView(): ReactElement {
             <table className="w-full min-w-[820px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold tracking-wider text-slate-600 uppercase">
+                  <th className="w-10 px-3 py-3 text-center">
+                    <input
+                      type="checkbox"
+                      aria-label="Chọn tất cả trang này"
+                      checked={allOnPageSelected}
+                      onChange={toggleSelectAllPage}
+                      className="size-4 rounded border-slate-300"
+                    />
+                  </th>
                   <th className="px-4 py-3">Tài khoản</th>
                   <th className="px-4 py-3">Vai trò</th>
                   <th className="px-4 py-3">Trường học</th>
@@ -232,6 +372,15 @@ export function UsersAdminView(): ReactElement {
                   const isSelf = currentUserId === u.id
                   return (
                     <tr key={u.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-3 text-center">
+                        <input
+                          type="checkbox"
+                          aria-label={`Chọn ${u.username}`}
+                          checked={selectedIds.includes(u.id)}
+                          onChange={() => toggleSelectRow(u.id)}
+                          className="size-4 rounded border-slate-300"
+                        />
+                      </td>
                       <td className="px-4 py-3">
                         <p className="font-semibold text-slate-900">
                           {u.fullName || u.username}
@@ -251,11 +400,15 @@ export function UsersAdminView(): ReactElement {
                           disabled={isSelf || updateUser.isPending}
                           value={u.role}
                           onChange={(e) =>
-                            void handleRoleChange(u, e.target.value as 'USER' | 'ADMIN')
+                            void handleRoleChange(
+                              u,
+                              e.target.value as 'USER' | 'TEACHER' | 'ADMIN',
+                            )
                           }
                           className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 disabled:bg-slate-100 disabled:text-slate-500"
                         >
                           <option value="USER">USER</option>
+                          <option value="TEACHER">TEACHER</option>
                           <option value="ADMIN">ADMIN</option>
                         </select>
                       </td>
@@ -361,6 +514,20 @@ export function UsersAdminView(): ReactElement {
       </div>
 
       <UserDetailDialog userId={detailUserId} onClose={() => setDetailUserId(null)} />
+
+      <CreateUserDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        schools={schools}
+        onCreated={(msg) => setActionNotice(msg)}
+      />
+
+      <BulkCreateUsersDialog
+        open={bulkCreateOpen}
+        onOpenChange={setBulkCreateOpen}
+        schools={schools}
+        onCompleted={(msg) => setActionNotice(msg)}
+      />
     </>
   )
 }
