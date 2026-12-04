@@ -25,11 +25,25 @@ export interface AdminNavItem {
   icon: LucideIcon
   exact?: boolean
   badgeKey?: AdminNavBadgeKey
+  adminOnly?: boolean
 }
 
 export interface AdminNavGroup {
   label: string
   items: readonly AdminNavItem[]
+}
+
+export function isStaffRole(role: string | undefined | null): boolean {
+  return role === 'ADMIN' || role === 'TEACHER'
+}
+
+export function canAccessAdminPath(pathname: string, role: string | undefined | null): boolean {
+  if (!isStaffRole(role)) return false
+  if (role === 'ADMIN') return true
+  const matched = ADMIN_NAV.flatMap((g) => g.items).find((item) =>
+    item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`),
+  )
+  return matched ? !matched.adminOnly : true
 }
 
 /** Single source of the admin sidebar menu: adding an admin page means adding one item here. */
@@ -63,25 +77,25 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
   {
     label: 'Thế giới & Giao diện',
     items: [
-      { label: 'Hành tinh', href: '/admin/planets', icon: Globe },
+      { label: 'Hành tinh', href: '/admin/planets', icon: Globe, adminOnly: true },
       { label: 'Thư viện Media', href: '/admin/media', icon: ImageIcon },
-      { label: 'Cấu hình trang chủ', href: '/admin/site-config', icon: Sliders },
+      { label: 'Cấu hình trang chủ', href: '/admin/site-config', icon: Sliders, adminOnly: true },
     ],
   },
   {
     label: 'Cộng đồng & Học tập',
     items: [
-      { label: 'Nhiệm vụ', href: '/admin/tasks', icon: Trophy },
-      { label: 'Trường học', href: '/admin/schools', icon: Building2 },
-      { label: 'Thông báo', href: '/admin/notifications', icon: Bell },
-      { label: 'Người dùng', href: '/admin/users', icon: Users },
+      { label: 'Nhiệm vụ', href: '/admin/tasks', icon: Trophy, adminOnly: true },
+      { label: 'Trường học', href: '/admin/schools', icon: Building2, adminOnly: true },
+      { label: 'Thông báo', href: '/admin/notifications', icon: Bell, adminOnly: true },
+      { label: 'Người dùng', href: '/admin/users', icon: Users, adminOnly: true },
     ],
   },
   {
     label: 'Giám sát hệ thống',
     items: [
       { label: 'Lịch sử làm bài', href: '/admin/attempts', icon: History },
-      { label: 'Đấu trường & Điểm', href: '/admin/challenges', icon: Swords },
+      { label: 'Đấu trường & Điểm', href: '/admin/challenges', icon: Swords, adminOnly: true },
     ],
   },
 ]

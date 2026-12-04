@@ -151,7 +151,7 @@ export function MobileNavDrawer({
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  {user.role === 'ADMIN' && (
+                  {(user.role === 'ADMIN' || user.role === 'TEACHER') && (
                     <button
                       type="button"
                       onClick={() => navigateTo(ROUTES.ADMIN_HOME)}

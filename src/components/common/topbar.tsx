@@ -243,7 +243,7 @@ function CenterAuthPanel({
 
         {userMenuOpen && (
           <div className="animate-in fade-in zoom-in-95 absolute top-[calc(100%+8px)] left-1/2 z-50 min-w-[150px] -translate-x-1/2 overflow-hidden rounded-2xl border-2 border-[#8e6fd8] bg-white/95 p-1 shadow-xl backdrop-blur-xl duration-150">
-            {user.role === 'ADMIN' && (
+            {(user.role === 'ADMIN' || user.role === 'TEACHER') && (
               <button
                 type="button"
                 onClick={() => {

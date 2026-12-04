@@ -129,7 +129,12 @@ export function AdminSidebar({
       </div>
 
       <nav aria-label="Menu quản trị" className="flex-1 overflow-y-auto px-2.5 py-4">
-        {ADMIN_NAV.map((group) => (
+        {ADMIN_NAV.map((group) => ({
+          ...group,
+          items: group.items.filter((item) => user?.role === 'ADMIN' || !item.adminOnly),
+        }))
+          .filter((group) => group.items.length > 0)
+          .map((group) => (
           <div key={group.label} className="mb-5 last:mb-0">
             {!collapsed && (
               <p className="text-admin-sidebar-muted px-2.5 pb-2 text-[11px] font-semibold tracking-wider uppercase">
@@ -186,7 +191,7 @@ export function AdminSidebar({
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold text-white">{displayName}</p>
               <p className="text-admin-accent truncate text-[11px] font-medium">
-                {user?.role ?? 'ADMIN'}
+                {user?.role === 'TEACHER' ? 'Giáo viên (TEACHER)' : (user?.role ?? 'ADMIN')}
               </p>
             </div>
           )}
