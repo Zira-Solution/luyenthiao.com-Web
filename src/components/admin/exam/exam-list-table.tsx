@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Eye,
   FileDown,
   FileUp,
   Loader2,
@@ -17,6 +18,8 @@ import {
 import { useRouter } from 'next/navigation'
 import { useMemo, useRef, useState, type ChangeEvent, type ReactElement } from 'react'
 
+import { ExamPreviewDialog } from './exam-preview-dialog'
+
 import { AdminPageHeader } from '@/components/admin/shell'
 import {
   useAdminExams,
@@ -24,6 +27,7 @@ import {
   useCreateAdminExam,
   useDeleteAdminExam,
   useToggleExamDemo,
+  useToggleExamStatus,
 } from '@/hooks/admin'
 import { examSchema, exportExams } from '@/lib/exam'
 import { createId } from '@/lib/exam-blank'
@@ -56,10 +60,13 @@ export function ExamListTable(): ReactElement {
   const createExam = useCreateAdminExam()
   const deleteExam = useDeleteAdminExam()
   const toggleDemo = useToggleExamDemo()
+  const toggleStatus = useToggleExamStatus()
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [query, setQuery] = useState('')
   const [levelFilter, setLevelFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PUBLISHED' | 'DRAFT'>('ALL')
+  const [previewExam, setPreviewExam] = useState<Exam | null>(null)
   const [page, setPage] = useState(1)
   const [actionError, setActionError] = useState<string | null>(null)
   const [importNotice, setImportNotice] = useState<string | null>(null)
@@ -82,6 +89,8 @@ export function ExamListTable(): ReactElement {
   const normalizedQuery = query.trim().toLowerCase()
   const filteredExams = exams.filter((exam) => {
     if (levelFilter && exam.levelSlug !== levelFilter) return false
+    const effectiveStatus = exam.status ?? 'PUBLISHED'
+    if (statusFilter !== 'ALL' && effectiveStatus !== statusFilter) return false
     if (!normalizedQuery) return true
     const name = exam.name.toLowerCase()
     const id = exam.id.toLowerCase()
@@ -126,6 +135,17 @@ export function ExamListTable(): ReactElement {
       await toggleDemo.mutateAsync({ id: exam.id, isDemo: !exam.isDemo })
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Không cập nhật được trạng thái Demo.')
+    }
+  }
+
+  const handleToggleStatus = async (exam: Exam) => {
+    setActionError(null)
+    const current = exam.status ?? 'PUBLISHED'
+    const nextStatus = current === 'DRAFT' ? 'PUBLISHED' : 'DRAFT'
+    try {
+      await toggleStatus.mutateAsync({ id: exam.id, status: nextStatus })
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Không đổi được trạng thái xuất bản.')
     }
   }
 
@@ -309,6 +329,19 @@ export function ExamListTable(): ReactElement {
                   </option>
                 ))}
               </select>
+              <select
+                aria-label="Lọc theo trạng thái"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as 'ALL' | 'PUBLISHED' | 'DRAFT')
+                  setPage(1)
+                }}
+                className="focus:border-brand-primary focus:ring-brand-primary/20 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:ring-2 focus:outline-none"
+              >
+                <option value="ALL">Tất cả trạng thái</option>
+                <option value="PUBLISHED">Đã xuất bản</option>
+                <option value="DRAFT">Bản nháp (Draft)</option>
+              </select>
             </div>
             <span className="text-xs font-medium text-slate-500">
               {filteredExams.length} / {exams.length} đề thi
@@ -373,23 +406,47 @@ export function ExamListTable(): ReactElement {
                           <div className="mt-1 text-xs text-slate-500">Tổng {partCount} phần</div>
                         </td>
                         <td className="px-5 py-3.5">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleDemo(exam)}
-                            disabled={toggleDemo.isPending}
-                            className={cn(
-                              'inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50',
-                              exam.isDemo
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100',
-                            )}
-                          >
-                            <Sparkles className="size-3" aria-hidden="true" />
-                            {exam.isDemo ? 'Demo' : 'Chuẩn (bật Demo)'}
-                          </button>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStatus(exam)}
+                              disabled={toggleStatus.isPending}
+                              className={cn(
+                                'inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50',
+                                (exam.status ?? 'PUBLISHED') === 'DRAFT'
+                                  ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'
+                                  : 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100',
+                              )}
+                            >
+                              {(exam.status ?? 'PUBLISHED') === 'DRAFT' ? 'Bản nháp' : 'Đã xuất bản'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleDemo(exam)}
+                              disabled={toggleDemo.isPending}
+                              className={cn(
+                                'inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50',
+                                exam.isDemo
+                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100',
+                              )}
+                            >
+                              <Sparkles className="size-3" aria-hidden="true" />
+                              {exam.isDemo ? 'Demo' : 'Chuẩn'}
+                            </button>
+                          </div>
                         </td>
                         <td className="px-5 py-3.5">
                           <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              title="Xem thử như học viên"
+                              aria-label={`Xem thử ${exam.name}`}
+                              onClick={() => setPreviewExam(exam)}
+                              className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-indigo-600 transition-colors hover:bg-indigo-50"
+                            >
+                              <Eye className="size-3.5" aria-hidden="true" />
+                            </button>
                             <button
                               type="button"
                               title="Sửa"
@@ -464,6 +521,14 @@ export function ExamListTable(): ReactElement {
         <Check className="size-4 text-emerald-600" aria-hidden="true" />
         Dữ liệu đồng bộ trực tiếp với máy chủ <code className="font-mono">/api/exams</code>.
       </div>
+
+      <ExamPreviewDialog
+        exam={previewExam}
+        open={Boolean(previewExam)}
+        onOpenChange={(o) => {
+          if (!o) setPreviewExam(null)
+        }}
+      />
     </>
   )
 }

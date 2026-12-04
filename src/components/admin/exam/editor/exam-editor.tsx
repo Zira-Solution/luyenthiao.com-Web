@@ -1,8 +1,10 @@
 'use client'
 
-import { ArrowLeft, Plus, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, Eye, Plus, Save, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, type ReactElement } from 'react'
+
+import { ExamPreviewDialog } from '../exam-preview-dialog'
 
 import { Field, NumberInput, TextInput } from './editor-field'
 import { PartCard } from './part-card'
@@ -44,6 +46,7 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
   const dirty = useExamEditorStore(selectDirty)
 
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [previewOpen, setPreviewOpen] = useState(false)
   const [draftMeta, setDraftMeta] = useState<{ savedAt: number } | null>(() => {
     const existing = loadDraft(draftKey)
     return existing ? { savedAt: existing.savedAt } : null
@@ -173,7 +176,11 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
       return
     }
 
-    const final: Exam = { ...draft, structures: finalPartsPerStruct }
+    const final: Exam = {
+      ...draft,
+      sortOrder: draft.order ?? draft.sortOrder ?? 0,
+      structures: finalPartsPerStruct,
+    }
     const result = examSchema.safeParse(final)
     if (!result.success) {
       const first = result.error.issues[0]
@@ -238,6 +245,14 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
             </span>
             <button
               type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
+            >
+              <Eye className="size-4" aria-hidden="true" />
+              Xem thử
+            </button>
+            <button
+              type="button"
               onClick={save}
               disabled={isSaving}
               className="bg-admin-primary hover:bg-admin-primary-hover inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors disabled:opacity-50"
@@ -283,15 +298,33 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
         <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-slate-900">Thông tin chung</h2>
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
-              <input
-                type="checkbox"
-                checked={Boolean(draft.isDemo)}
-                onChange={(e) => patchExam((d) => ({ ...d, isDemo: e.target.checked }))}
-                className="accent-brand-primary"
-              />
-              Đề dùng thử (Demo cho khách)
-            </label>
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                <span>Trạng thái:</span>
+                <select
+                  value={draft.status ?? 'PUBLISHED'}
+                  onChange={(e) =>
+                    patchExam((d) => ({
+                      ...d,
+                      status: e.target.value === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
+                    }))
+                  }
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800"
+                >
+                  <option value="PUBLISHED">Đã xuất bản</option>
+                  <option value="DRAFT">Bản nháp (Draft)</option>
+                </select>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={Boolean(draft.isDemo)}
+                  onChange={(e) => patchExam((d) => ({ ...d, isDemo: e.target.checked }))}
+                  className="accent-brand-primary"
+                />
+                Đề dùng thử (Demo cho khách)
+              </label>
+            </div>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
             <div className="xl:col-span-2">
@@ -416,6 +449,8 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
           ))}
         </section>
       </div>
+
+      <ExamPreviewDialog exam={draft} open={previewOpen} onOpenChange={setPreviewOpen} />
     </>
   )
 }
