@@ -5,10 +5,9 @@ import { notFound } from 'next/navigation'
 import { LevelHeader, LevelMap } from '@/components/testlevels'
 import { getPlanets, getPublicExams } from '@/lib/api/public'
 import { fetchPublicSiteConfigSsr } from '@/lib/api/public-site-config'
+import { LEVEL_OPTIONS, levelLabel } from '@/lib/level-label'
 import { buildPageMetadata } from '@/lib/site-metadata'
-import levelData from '@/mocks/testlevels.json'
-
-type LevelKey = keyof typeof levelData
+import { ADVENTURE_WORLDS } from '@/schemas/planet'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,19 +18,24 @@ interface PageProps {
 const DEFAULT_MAP_BG = '/clone-assets/exam/bg-map.73c46437.jpg'
 const DEFAULT_MOBILE_BG = '/clone-assets/exam/bg-back-m.1d28391b.webp'
 
+const KNOWN_LEVEL_SLUGS = new Set([
+  ...LEVEL_OPTIONS.map((o) => o.value),
+  ...ADVENTURE_WORLDS.map((w) => w.slug),
+])
+
 async function resolveLevelData(level: string) {
   const [planetsRes, examsRes] = await Promise.all([getPlanets(), getPublicExams(level)])
   const remotePlanet = planetsRes.ok ? planetsRes.data.find((p) => p.slug === level) : undefined
-  const mockFallback = levelData[level as LevelKey]
+  const isKnownFallback = KNOWN_LEVEL_SLUGS.has(level)
 
-  if (!remotePlanet && !mockFallback) {
+  if (!remotePlanet && !isKnownFallback) {
     return null
   }
 
-  const name = remotePlanet?.name || mockFallback?.name || level.toUpperCase()
-  const total = remotePlanet?.mapTotal ?? mockFallback?.total ?? 200
-  const mapBackground = remotePlanet?.mapBackground || mockFallback?.mapBackground || DEFAULT_MAP_BG
-  const mobileBackground = mockFallback?.mobileBackground || DEFAULT_MOBILE_BG
+  const fallbackLabel = levelLabel(level)
+  const name = remotePlanet?.name || (fallbackLabel !== level ? fallbackLabel : level.toUpperCase())
+  const total = remotePlanet?.mapTotal ?? 200
+  const mapBackground = remotePlanet?.mapBackground || DEFAULT_MAP_BG
   const exams = examsRes.ok ? examsRes.data : undefined
 
   return {
@@ -39,9 +43,9 @@ async function resolveLevelData(level: string) {
     mapData: {
       name,
       total: Math.max(total, exams?.length ?? 0),
-      unlocked: exams ? exams.length : (mockFallback?.unlocked ?? 0),
+      unlocked: exams ? exams.length : 0,
       mapBackground,
-      mobileBackground,
+      mobileBackground: DEFAULT_MOBILE_BG,
     },
   }
 }

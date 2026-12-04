@@ -7,6 +7,10 @@ vi.mock('@/lib/api/public-site-config', () => ({
   fetchPublicSiteConfigSsr: vi.fn(),
 }))
 
+vi.mock('@/lib/api/public', () => ({
+  getPublicExams: vi.fn().mockResolvedValue({ ok: false }),
+}))
+
 vi.mock('@/components/exam', () => ({
   ExamCheckpoint: () => null,
 }))
