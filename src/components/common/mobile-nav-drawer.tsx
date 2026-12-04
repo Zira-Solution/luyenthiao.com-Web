@@ -204,18 +204,20 @@ export function MobileNavDrawer({
                     {tt('login')}
                   </span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose()
-                    onRegister()
-                  }}
-                  className="flex h-9 w-full cursor-pointer items-center justify-center rounded-xl border border-b-[2px] border-[#fed7aa] border-b-[#9a3412] bg-gradient-to-b from-[#ffbe3b] via-[#ff8800] to-[#e65c00] shadow-sm transition-transform active:translate-y-[1px]"
-                >
-                  <span className="font-heading text-xs font-black tracking-wide text-white uppercase drop-shadow-[0_1px_1px_rgba(154,52,18,0.8)]">
-                    {t('signupFull')}
-                  </span>
-                </button>
+                {config.features.allowRegister && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose()
+                      onRegister()
+                    }}
+                    className="flex h-9 w-full cursor-pointer items-center justify-center rounded-xl border border-b-[2px] border-[#fed7aa] border-b-[#9a3412] bg-gradient-to-b from-[#ffbe3b] via-[#ff8800] to-[#e65c00] shadow-sm transition-transform active:translate-y-[1px]"
+                  >
+                    <span className="font-heading text-xs font-black tracking-wide text-white uppercase drop-shadow-[0_1px_1px_rgba(154,52,18,0.8)]">
+                      {t('signupFull')}
+                    </span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -227,23 +229,25 @@ export function MobileNavDrawer({
             </span>
 
             {/* Thách đấu */}
-            <button
-              type="button"
-              onClick={() => navigateTo(ROUTES.CHALLENGES)}
-              className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[#d9ccf5] bg-white px-3 py-2 text-left shadow-xs transition-colors hover:bg-[#f6f2ff]"
-            >
-              <div className="flex items-center gap-2.5">
-                <img
-                  src="/assets/topbar/ic_challenge_3d.webp"
-                  alt={tt('challenge')}
-                  className="h-7 w-7 object-contain"
-                />
-                <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
-                  {tt('challenge')}
-                </span>
-              </div>
-              <ChevronRight className="h-4 w-4 text-[#8e6fd8]" />
-            </button>
+            {config.features.challenges && (
+              <button
+                type="button"
+                onClick={() => navigateTo(ROUTES.CHALLENGES)}
+                className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[#d9ccf5] bg-white px-3 py-2 text-left shadow-xs transition-colors hover:bg-[#f6f2ff]"
+              >
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src="/assets/topbar/ic_challenge_3d.webp"
+                    alt={tt('challenge')}
+                    className="h-7 w-7 object-contain"
+                  />
+                  <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
+                    {tt('challenge')}
+                  </span>
+                </div>
+                <ChevronRight className="h-4 w-4 text-[#8e6fd8]" />
+              </button>
+            )}
 
             {/* Luyện tập (Orange highlight) */}
             <button
@@ -270,140 +274,148 @@ export function MobileNavDrawer({
             </button>
 
             {/* Writing (Accordion) */}
-            <div className="overflow-hidden rounded-xl border border-[#d9ccf5] bg-white shadow-xs">
-              <button
-                type="button"
-                onClick={() => toggleSection('writing')}
-                className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left"
-              >
-                <div className="flex items-center gap-2.5">
-                  <img
-                    src="/assets/topbar/ic_writing_3d.webp"
-                    alt={tt('writing')}
-                    className="h-7 w-7 object-contain"
+            {config.features.writing && (
+              <div className="overflow-hidden rounded-xl border border-[#d9ccf5] bg-white shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => toggleSection('writing')}
+                  className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src="/assets/topbar/ic_writing_3d.webp"
+                      alt={tt('writing')}
+                      className="h-7 w-7 object-contain"
+                    />
+                    <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
+                      {tt('writing')}
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className={cn(
+                      'h-4 w-4 text-[#8e6fd8] transition-transform duration-200',
+                      openSection === 'writing' && 'rotate-180',
+                    )}
                   />
-                  <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
-                    {tt('writing')}
-                  </span>
-                </div>
-                <ChevronDown
-                  className={cn(
-                    'h-4 w-4 text-[#8e6fd8] transition-transform duration-200',
-                    openSection === 'writing' && 'rotate-180',
-                  )}
-                />
-              </button>
-              {openSection === 'writing' && (
-                <div className="space-y-1 border-t border-[#f0ebfc] bg-[#faf8ff] p-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void resolveSkillStartHref('writing').then(navigateTo)
-                    }}
-                    className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
-                  >
-                    {tt('practiceWriting')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo(ROUTES.WRITE)}
-                    className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
-                  >
-                    {tt('writingExams')}
-                  </button>
-                </div>
-              )}
-            </div>
+                </button>
+                {openSection === 'writing' && (
+                  <div className="space-y-1 border-t border-[#f0ebfc] bg-[#faf8ff] p-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void resolveSkillStartHref('writing').then(navigateTo)
+                      }}
+                      className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
+                    >
+                      {tt('practiceWriting')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo(ROUTES.WRITE)}
+                      className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
+                    >
+                      {tt('writingExams')}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Speaking (Accordion) */}
-            <div className="overflow-hidden rounded-xl border border-[#d9ccf5] bg-white shadow-xs">
-              <button
-                type="button"
-                onClick={() => toggleSection('speaking')}
-                className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left"
-              >
-                <div className="flex items-center gap-2.5">
-                  <img
-                    src="/assets/topbar/ic_speaking_3d.webp"
-                    alt={tt('speaking')}
-                    className="h-7 w-7 object-contain"
+            {config.features.speaking && (
+              <div className="overflow-hidden rounded-xl border border-[#d9ccf5] bg-white shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => toggleSection('speaking')}
+                  className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src="/assets/topbar/ic_speaking_3d.webp"
+                      alt={tt('speaking')}
+                      className="h-7 w-7 object-contain"
+                    />
+                    <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
+                      {tt('speaking')}
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className={cn(
+                      'h-4 w-4 text-[#8e6fd8] transition-transform duration-200',
+                      openSection === 'speaking' && 'rotate-180',
+                    )}
                   />
-                  <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
-                    {tt('speaking')}
-                  </span>
-                </div>
-                <ChevronDown
-                  className={cn(
-                    'h-4 w-4 text-[#8e6fd8] transition-transform duration-200',
-                    openSection === 'speaking' && 'rotate-180',
-                  )}
-                />
-              </button>
-              {openSection === 'speaking' && (
-                <div className="space-y-1 border-t border-[#f0ebfc] bg-[#faf8ff] p-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void resolveSkillStartHref('speaking').then(navigateTo)
-                    }}
-                    className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
-                  >
-                    {tt('practiceSpeaking')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo(ROUTES.SPEAKING)}
-                    className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
-                  >
-                    {tt('speakingExams')}
-                  </button>
-                </div>
-              )}
-            </div>
+                </button>
+                {openSection === 'speaking' && (
+                  <div className="space-y-1 border-t border-[#f0ebfc] bg-[#faf8ff] p-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void resolveSkillStartHref('speaking').then(navigateTo)
+                      }}
+                      className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
+                    >
+                      {tt('practiceSpeaking')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo(ROUTES.SPEAKING)}
+                      className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
+                    >
+                      {tt('speakingExams')}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Vocabulary (Accordion) */}
-            <div className="overflow-hidden rounded-xl border border-[#d9ccf5] bg-white shadow-xs">
-              <button
-                type="button"
-                onClick={() => toggleSection('vocab')}
-                className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left"
-              >
-                <div className="flex items-center gap-2.5">
-                  <img
-                    src="/assets/topbar/ic_vocab_3d.webp"
-                    alt={tt('vocabulary')}
-                    className="h-7 w-7 object-contain"
+            {(config.features.vocab || config.features.grammar) && (
+              <div className="overflow-hidden rounded-xl border border-[#d9ccf5] bg-white shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => toggleSection('vocab')}
+                  className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src="/assets/topbar/ic_vocab_3d.webp"
+                      alt={tt('vocabulary')}
+                      className="h-7 w-7 object-contain"
+                    />
+                    <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
+                      {tt('vocabulary')}
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className={cn(
+                      'h-4 w-4 text-[#8e6fd8] transition-transform duration-200',
+                      openSection === 'vocab' && 'rotate-180',
+                    )}
                   />
-                  <span className="font-heading text-xs font-black text-[#381a6c] uppercase">
-                    {tt('vocabulary')}
-                  </span>
-                </div>
-                <ChevronDown
-                  className={cn(
-                    'h-4 w-4 text-[#8e6fd8] transition-transform duration-200',
-                    openSection === 'vocab' && 'rotate-180',
-                  )}
-                />
-              </button>
-              {openSection === 'vocab' && (
-                <div className="space-y-1 border-t border-[#f0ebfc] bg-[#faf8ff] p-1.5">
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('/notebook')}
-                    className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
-                  >
-                    {tt('notebook')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo(ROUTES.VOCAB)}
-                    className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
-                  >
-                    {tt('vocabBank')}
-                  </button>
-                </div>
-              )}
-            </div>
+                </button>
+                {openSection === 'vocab' && (
+                  <div className="space-y-1 border-t border-[#f0ebfc] bg-[#faf8ff] p-1.5">
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('/notebook')}
+                      className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
+                    >
+                      {tt('notebook')}
+                    </button>
+                    {config.features.vocab && (
+                      <button
+                        type="button"
+                        onClick={() => navigateTo(ROUTES.VOCAB)}
+                        className="flex w-full cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-100/60"
+                      >
+                        {tt('vocabBank')}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Section 3: Hoạt động & Bảng vàng */}

@@ -172,12 +172,14 @@ interface NavUser {
 function CenterAuthPanel({
   status,
   user,
+  allowRegister,
   onLogin,
   onRegister,
   onLogout,
 }: {
   status: string
   user: NavUser | null
+  allowRegister: boolean
   onLogin: () => void
   onRegister: () => void
   onLogout: () => void
@@ -324,24 +326,26 @@ function CenterAuthPanel({
       </button>
 
       {/* Bottom Button: ĐĂNG KÝ */}
-      <button
-        type="button"
-        onClick={onRegister}
-        aria-label={t('signup')}
-        className={cn(
-          'relative flex w-full cursor-pointer items-center justify-center transition-all duration-150 select-none',
-          'h-[21px] sm:h-[23px] md:h-[25px]',
-          'rounded-full',
-          'border border-b-[2px] border-[#fed7aa] border-b-[#9a3412]',
-          'bg-gradient-to-b from-[#ffbe3b] via-[#ff8800] to-[#e65c00]',
-          'shadow-[0_2px_4px_rgba(154,52,18,0.3)]',
-          'hover:brightness-105 active:translate-y-[1px] active:border-b',
-        )}
-      >
-        <span className="font-heading text-[8px] font-black tracking-wide text-white uppercase drop-shadow-[0_1px_1px_rgba(154,52,18,0.8)] sm:text-[9px] md:text-[9.5px]">
-          {t('signup')}
-        </span>
-      </button>
+      {allowRegister && (
+        <button
+          type="button"
+          onClick={onRegister}
+          aria-label={t('signup')}
+          className={cn(
+            'relative flex w-full cursor-pointer items-center justify-center transition-all duration-150 select-none',
+            'h-[21px] sm:h-[23px] md:h-[25px]',
+            'rounded-full',
+            'border border-b-[2px] border-[#fed7aa] border-b-[#9a3412]',
+            'bg-gradient-to-b from-[#ffbe3b] via-[#ff8800] to-[#e65c00]',
+            'shadow-[0_2px_4px_rgba(154,52,18,0.3)]',
+            'hover:brightness-105 active:translate-y-[1px] active:border-b',
+          )}
+        >
+          <span className="font-heading text-[8px] font-black tracking-wide text-white uppercase drop-shadow-[0_1px_1px_rgba(154,52,18,0.8)] sm:text-[9px] md:text-[9.5px]">
+            {t('signup')}
+          </span>
+        </button>
+      )}
     </div>
   )
 }
@@ -491,100 +495,110 @@ export function Topbar() {
               </Link>
             ) : null}
             {/* 1. THÁCH ĐẤU */}
-            <GameNavButton
-              label={t('challenge')}
-              iconSrc={iconChallenge}
-              iconAlt={t('challenge')}
-              onClick={handleThachDau}
-              active={pathname.startsWith(ROUTES.CHALLENGES)}
-            />
+            {config.features.challenges && (
+              <GameNavButton
+                label={t('challenge')}
+                iconSrc={iconChallenge}
+                iconAlt={t('challenge')}
+                onClick={handleThachDau}
+                active={pathname.startsWith(ROUTES.CHALLENGES)}
+              />
+            )}
 
             {/* 2. WRITING ▼ */}
-            <GameNavButton
-              label={t('writing')}
-              iconSrc={iconWriting}
-              iconAlt={t('writing')}
-              hasDropdown
-              isDropdownOpen={activeDropdown === 'writing'}
-              onToggleDropdown={() => toggleDropdown('writing')}
-              active={pathname.startsWith('/write')}
-              dropdownContent={
-                <div className="flex flex-col gap-1 p-1">
-                  <button
-                    type="button"
-                    onClick={() => void handleWriting()}
-                    className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
-                  >
-                    {t('practiceWriting')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => router.push(ROUTES.WRITE)}
-                    className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
-                  >
-                    {t('writingExams')}
-                  </button>
-                </div>
-              }
-            />
+            {config.features.writing && (
+              <GameNavButton
+                label={t('writing')}
+                iconSrc={iconWriting}
+                iconAlt={t('writing')}
+                hasDropdown
+                isDropdownOpen={activeDropdown === 'writing'}
+                onToggleDropdown={() => toggleDropdown('writing')}
+                active={pathname.startsWith('/write')}
+                dropdownContent={
+                  <div className="flex flex-col gap-1 p-1">
+                    <button
+                      type="button"
+                      onClick={() => void handleWriting()}
+                      className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
+                    >
+                      {t('practiceWriting')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => router.push(ROUTES.WRITE)}
+                      className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
+                    >
+                      {t('writingExams')}
+                    </button>
+                  </div>
+                }
+              />
+            )}
 
             {/* 3. SPEAKING ▼ */}
-            <GameNavButton
-              label={t('speaking')}
-              iconSrc={iconSpeaking}
-              iconAlt={t('speaking')}
-              hasDropdown
-              isDropdownOpen={activeDropdown === 'speaking'}
-              onToggleDropdown={() => toggleDropdown('speaking')}
-              active={pathname.startsWith('/speaking')}
-              dropdownContent={
-                <div className="flex flex-col gap-1 p-1">
-                  <button
-                    type="button"
-                    onClick={() => void handleSpeaking()}
-                    className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
-                  >
-                    {t('practiceSpeaking')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => router.push(ROUTES.SPEAKING)}
-                    className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
-                  >
-                    {t('speakingExams')}
-                  </button>
-                </div>
-              }
-            />
+            {config.features.speaking && (
+              <GameNavButton
+                label={t('speaking')}
+                iconSrc={iconSpeaking}
+                iconAlt={t('speaking')}
+                hasDropdown
+                isDropdownOpen={activeDropdown === 'speaking'}
+                onToggleDropdown={() => toggleDropdown('speaking')}
+                active={pathname.startsWith('/speaking')}
+                dropdownContent={
+                  <div className="flex flex-col gap-1 p-1">
+                    <button
+                      type="button"
+                      onClick={() => void handleSpeaking()}
+                      className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
+                    >
+                      {t('practiceSpeaking')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => router.push(ROUTES.SPEAKING)}
+                      className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
+                    >
+                      {t('speakingExams')}
+                    </button>
+                  </div>
+                }
+              />
+            )}
 
             {/* 4. VOCABULARY ▼ */}
-            <GameNavButton
-              label={t('vocabulary')}
-              iconSrc={iconVocab}
-              iconAlt={t('vocabulary')}
-              hasDropdown
-              isDropdownOpen={activeDropdown === 'vocab'}
-              onToggleDropdown={() => toggleDropdown('vocab')}
-              active={pathname === '/notebook' || pathname === '/vocab'}
-              dropdownContent={
-                <div className="flex flex-col gap-1 p-1">
-                  <button
-                    type="button"
-                    onClick={handleVocabulary}
-                    className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
-                  >
-                    {t('notebook')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => router.push(ROUTES.VOCAB)}
-                    className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
-                  >
-                    {t('vocabBank')}
-                  </button>
-                </div>
-              }
-            />
+            {(config.features.vocab || config.features.grammar) && (
+              <GameNavButton
+                label={t('vocabulary')}
+                iconSrc={iconVocab}
+                iconAlt={t('vocabulary')}
+                hasDropdown
+                isDropdownOpen={activeDropdown === 'vocab'}
+                onToggleDropdown={() => toggleDropdown('vocab')}
+                active={pathname === '/notebook' || pathname === '/vocab'}
+                dropdownContent={
+                  <div className="flex flex-col gap-1 p-1">
+                    <button
+                      type="button"
+                      onClick={handleVocabulary}
+                      className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
+                    >
+                      {t('notebook')}
+                    </button>
+                    {config.features.vocab && (
+                      <button
+                        type="button"
+                        onClick={() => router.push(ROUTES.VOCAB)}
+                        className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#381a6c] transition-colors hover:bg-purple-50"
+                      >
+                        {t('vocabBank')}
+                      </button>
+                    )}
+                  </div>
+                }
+              />
+            )}
 
             {/* 5. LUYỆN TẬP (Orange with NEW Ribbon) */}
             <GameNavButton
@@ -607,6 +621,7 @@ export function Topbar() {
             <CenterAuthPanel
               status={status}
               user={user}
+              allowRegister={config.features.allowRegister}
               onLogin={handleLogin}
               onRegister={handleRegister}
               onLogout={() => logout.mutate(undefined, { onSettled: () => router.push('/') })}

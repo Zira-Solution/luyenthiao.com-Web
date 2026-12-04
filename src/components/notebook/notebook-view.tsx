@@ -11,11 +11,13 @@ import { VocabLibraryView } from "@/components/vocab/vocab-library-view";
 import { useDeleteNotebookEntry, useMyNotebook, useUpdateNotebookEntry } from "@/hooks/use-notebook";
 import { LEVEL_OPTIONS, levelLabel } from "@/lib/level-label";
 import { cn } from "@/lib/utils";
+import { useSiteConfig } from "@/providers/site-config-provider";
 import type { NotebookWord } from "@/schemas/notebook";
 
 export function NotebookView(): React.ReactElement {
   const t = useTranslations('Notebook')
   const router = useRouter();
+  const { config } = useSiteConfig();
   
   const [activeCategory, setActiveCategory] = useState<"vocab" | "library" | "grammar" | "starred">("vocab");
   const [searchQuery, setSearchQuery] = useState("");
@@ -155,26 +157,30 @@ export function NotebookView(): React.ReactElement {
         >
           {t("tabVocab")}
         </button>
-        <button 
-          onClick={() => setActiveCategory("library")}
-          aria-pressed={activeCategory === "library"}
-          className={cn(
-            "flex-1 py-2 px-3 rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer text-center whitespace-nowrap",
-            activeCategory === "library" ? "bg-gradient-to-b from-topbar-login-bg to-topbar-login-border border border-blue-400 text-white shadow-md" : "text-blue-200 hover:text-white"
-          )}
-        >
-          {t("tabLibrary")}
-        </button>
-        <button 
-          onClick={() => setActiveCategory("grammar")}
-          aria-pressed={activeCategory === "grammar"}
-          className={cn(
-            "flex-1 py-2 px-3 rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer text-center whitespace-nowrap",
-            activeCategory === "grammar" ? "bg-gradient-to-b from-topbar-login-bg to-topbar-login-border border border-blue-400 text-white shadow-md" : "text-blue-200 hover:text-white"
-          )}
-        >
-          {t("tabGrammar")}
-        </button>
+        {config.features.vocab && (
+          <button
+            onClick={() => setActiveCategory("library")}
+            aria-pressed={activeCategory === "library"}
+            className={cn(
+              "flex-1 py-2 px-3 rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer text-center whitespace-nowrap",
+              activeCategory === "library" ? "bg-gradient-to-b from-topbar-login-bg to-topbar-login-border border border-blue-400 text-white shadow-md" : "text-blue-200 hover:text-white"
+            )}
+          >
+            {t("tabLibrary")}
+          </button>
+        )}
+        {config.features.grammar && (
+          <button
+            onClick={() => setActiveCategory("grammar")}
+            aria-pressed={activeCategory === "grammar"}
+            className={cn(
+              "flex-1 py-2 px-3 rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer text-center whitespace-nowrap",
+              activeCategory === "grammar" ? "bg-gradient-to-b from-topbar-login-bg to-topbar-login-border border border-blue-400 text-white shadow-md" : "text-blue-200 hover:text-white"
+            )}
+          >
+            {t("tabGrammar")}
+          </button>
+        )}
         <button 
           onClick={() => setActiveCategory("starred")}
           aria-pressed={activeCategory === "starred"}

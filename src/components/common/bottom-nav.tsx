@@ -384,7 +384,11 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
         >
           {/* Left Wing: 3 Action Buttons + Chat FAB (Aligned to Center Mascot) */}
           <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 md:gap-3 lg:gap-3.5 xl:gap-5 2xl:gap-6">
-            {NAV_ITEMS_LEFT.map((item) => (
+            {NAV_ITEMS_LEFT.filter((item) => {
+              if (item.id === 'placement') return config.features.placement
+              if (item.id === 'notebook') return config.features.vocab || config.features.grammar
+              return true
+            }).map((item) => (
               <NavButton key={item.id} item={item} pathname={pathname} planets={planets} />
             ))}
 
@@ -503,7 +507,11 @@ export function BottomNav({ planets = [] }: { planets?: Planet[] }) {
               </button>
             )}
 
-            {NAV_ITEMS_RIGHT.map((item) => (
+            {NAV_ITEMS_RIGHT.filter((item) => {
+              if (item.id === 'vocab') return config.features.vocab
+              if (item.id === 'challenge') return config.features.challenges
+              return true
+            }).map((item) => (
               <NavButton key={item.id} item={item} pathname={pathname} planets={planets} />
             ))}
           </div>
