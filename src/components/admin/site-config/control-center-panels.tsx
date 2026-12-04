@@ -6,6 +6,7 @@ import {
   Palette,
   Plus,
   Search,
+  Sparkles,
   ToggleLeft,
   ToggleRight,
   Trash2,
@@ -691,3 +692,132 @@ export function SiteConfigPreviewCard({ draft }: { draft: AdminSiteConfig }): Re
   )
 }
 
+export function AiConfigPanel({
+  draft,
+  onUpdate,
+}: {
+  draft: AdminSiteConfig
+  onUpdate: SiteConfigUpdater
+}): ReactElement {
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={draft.aiConfig.enabled}
+          onClick={() =>
+            onUpdate((prev) => ({
+              ...prev,
+              aiConfig: { ...prev.aiConfig, enabled: !prev.aiConfig.enabled },
+            }))
+          }
+          className={cn(
+            'flex cursor-pointer items-start justify-between gap-3 rounded-xl border p-4 text-left transition-colors',
+            draft.aiConfig.enabled
+              ? 'border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50'
+              : 'border-slate-200 bg-slate-50 hover:bg-slate-100',
+          )}
+        >
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+              <Sparkles className="size-4 text-indigo-600" aria-hidden="true" />
+              Bật AI Gợi ý chấm Speaking & Writing
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              Cho phép sử dụng Gemini / OpenAI gợi ý điểm và nhận xét trong trang Chấm bài.
+            </p>
+          </div>
+          {draft.aiConfig.enabled ? (
+            <ToggleRight className="size-7 shrink-0 text-indigo-600" aria-hidden="true" />
+          ) : (
+            <ToggleLeft className="size-7 shrink-0 text-slate-400" aria-hidden="true" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={draft.aiConfig.autoGradeOnSubmit}
+          onClick={() =>
+            onUpdate((prev) => ({
+              ...prev,
+              aiConfig: {
+                ...prev.aiConfig,
+                autoGradeOnSubmit: !prev.aiConfig.autoGradeOnSubmit,
+              },
+            }))
+          }
+          className={cn(
+            'flex cursor-pointer items-start justify-between gap-3 rounded-xl border p-4 text-left transition-colors',
+            draft.aiConfig.autoGradeOnSubmit
+              ? 'border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50'
+              : 'border-slate-200 bg-slate-50 hover:bg-slate-100',
+          )}
+        >
+          <div>
+            <p className="text-xs font-semibold text-slate-900">
+              Tự động gợi ý AI ngay khi học viên nộp bài
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              Tắt nếu giáo viên muốn chủ động bấm &quot;Gợi ý AI&quot; từng bài để tiết kiệm chi phí API.
+            </p>
+          </div>
+          {draft.aiConfig.autoGradeOnSubmit ? (
+            <ToggleRight className="size-7 shrink-0 text-emerald-600" aria-hidden="true" />
+          ) : (
+            <ToggleLeft className="size-7 shrink-0 text-slate-400" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div>
+          <label
+            htmlFor="ai-writing-prompt"
+            className="mb-1.5 block text-xs font-semibold text-slate-700"
+          >
+            Hướng dẫn / Rubric bổ sung cho bài Writing
+          </label>
+          <textarea
+            id="ai-writing-prompt"
+            rows={5}
+            maxLength={2000}
+            placeholder="VD: Chấm khắt khe lỗi chia thì hiện tại đơn; khuyến khích học viên dùng từ nối (and, but, because)..."
+            value={draft.aiConfig.writingPrompt}
+            onChange={(e) =>
+              onUpdate((prev) => ({
+                ...prev,
+                aiConfig: { ...prev.aiConfig, writingPrompt: e.target.value },
+              }))
+            }
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 focus:bg-white"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="ai-speaking-prompt"
+            className="mb-1.5 block text-xs font-semibold text-slate-700"
+          >
+            Hướng dẫn / Rubric bổ sung cho bài Speaking
+          </label>
+          <textarea
+            id="ai-speaking-prompt"
+            rows={5}
+            maxLength={2000}
+            placeholder="VD: Chú ý âm cuối (final sounds -s/-ed), đánh giá độ tự tin giao tiếp phù hợp học sinh tiểu học..."
+            value={draft.aiConfig.speakingPrompt}
+            onChange={(e) =>
+              onUpdate((prev) => ({
+                ...prev,
+                aiConfig: { ...prev.aiConfig, speakingPrompt: e.target.value },
+              }))
+            }
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-900 focus:bg-white"
+          />
+        </div>
+      </div>
+    </div>
+  )
+}

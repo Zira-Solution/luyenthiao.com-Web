@@ -5,6 +5,7 @@ import { useState, type ReactElement } from 'react'
 
 import { BrandSeoPanel, ContactPanel } from './brand-contact-panels'
 import {
+  AiConfigPanel,
   AnnouncementThemePanel,
   FeaturesMaintenancePanel,
   SiteConfigPreviewCard,
@@ -24,6 +25,7 @@ import type { AdminSiteConfig } from '@/schemas/admin-site-config'
 type SectionTab =
   | 'featuresMaintenance'
   | 'announcementTheme'
+  | 'aiConfig'
   | 'textOverrides'
   | 'brandSeo'
   | 'contact'
@@ -42,6 +44,7 @@ type SectionTab =
 const TABS: { id: SectionTab; label: string }[] = [
   { id: 'featuresMaintenance', label: 'Tính năng & Bảo trì' },
   { id: 'announcementTheme', label: 'Banner & Màu sắc' },
+  { id: 'aiConfig', label: 'AI Chấm bài' },
   { id: 'textOverrides', label: 'Câu chữ giao diện' },
   { id: 'brandSeo', label: 'Thương hiệu & SEO' },
   { id: 'contact', label: 'Liên hệ & Hỗ trợ' },
@@ -303,6 +306,7 @@ function SiteConfigEditor({
               <AnnouncementThemePanel draft={draft} onUpdate={updateDraft} />
             )}
 
+            {tab === 'aiConfig' && <AiConfigPanel draft={draft} onUpdate={updateDraft} />}
 
             {tab === 'textOverrides' && <TextOverridesPanel draft={draft} onUpdate={updateDraft} />}
 
