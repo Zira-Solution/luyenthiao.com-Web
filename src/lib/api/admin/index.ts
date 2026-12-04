@@ -72,8 +72,16 @@ export {
   updateAdminUser,
 } from './users'
 export {
+  deleteAdminAttempt,
+  deleteAdminChallengeResult,
+  exportAdminBackup,
+  forceCloseAdminChallengeRoom,
+  getAdminAttemptDetail,
   getAdminStats,
+  getRedisHealth,
+  importAdminBackup,
   listAdminAttempts,
+  listAdminAuditLogs,
   listAdminChallengeResults,
   listAdminChallengeRooms,
   listAdminPoints,

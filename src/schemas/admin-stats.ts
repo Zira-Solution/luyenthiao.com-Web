@@ -157,9 +157,58 @@ export const redisHealthSchema = z.object({
   error: z.string().optional(),
 })
 
+export const adminAttemptDetailSchema = adminAttemptRowSchema.extend({
+  data: z.unknown().optional(),
+  examData: z.unknown().optional(),
+  writingSubmissions: z
+    .array(
+      z.object({
+        id: z.string(),
+        partId: optStr(),
+        wordCount: z.number().default(0),
+        score: z.number().nullable().optional(),
+        status: z.string(),
+      }),
+    )
+    .default([]),
+  speakingSubmissions: z
+    .array(
+      z.object({
+        id: z.string(),
+        partId: optStr(),
+        autoScore: z.number().nullable().optional(),
+        manualScore: z.number().nullable().optional(),
+        totalScore: z.number().nullable().optional(),
+        status: z.string(),
+      }),
+    )
+    .default([]),
+})
+
+export const adminAuditLogSchema = z.object({
+  id: z.number(),
+  actorId: z.number().nullable().optional(),
+  actorUsername: optStr(),
+  actorRole: optStr(),
+  action: z.string(),
+  targetType: optStr(),
+  targetId: optStr(),
+  summary: optStr(),
+  metadata: z.unknown().optional(),
+  createdAt: z.string(),
+})
+
+export const pagedAdminAuditLogsSchema = z.object({
+  items: z.array(adminAuditLogSchema),
+  total: z.number(),
+  page: z.number(),
+  limit: z.number(),
+})
+
 export type RedisHealth = z.output<typeof redisHealthSchema>
 export type AdminStats = z.output<typeof adminStatsSchema>
 export type AdminAttemptRow = z.output<typeof adminAttemptRowSchema>
+export type AdminAttemptDetail = z.output<typeof adminAttemptDetailSchema>
 export type PagedAdminAttempts = z.output<typeof pagedAdminAttemptsSchema>
 export type AdminChallengeRoom = z.output<typeof adminChallengeRoomSchema>
 export type PagedAdminChallengeRooms = z.output<typeof pagedAdminChallengeRoomsSchema>
@@ -167,3 +216,14 @@ export type AdminChallengeResult = z.output<typeof adminChallengeResultSchema>
 export type PagedAdminChallengeResults = z.output<typeof pagedAdminChallengeResultsSchema>
 export type AdminPointLog = z.output<typeof adminPointLogSchema>
 export type PagedAdminPoints = z.output<typeof pagedAdminPointsSchema>
+export type AdminAuditLog = z.output<typeof adminAuditLogSchema>
+export type PagedAdminAuditLogs = z.output<typeof pagedAdminAuditLogsSchema>
+
+export interface AdminBackupBundle {
+  version: number
+  exportedAt: string
+  siteConfig: Record<string, unknown> | null
+  planets: Record<string, unknown>[]
+  tasks: Record<string, unknown>[]
+  grammarTopics: Record<string, unknown>[]
+}

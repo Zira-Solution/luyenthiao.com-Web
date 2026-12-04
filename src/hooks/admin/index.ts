@@ -76,10 +76,16 @@ export {
   useUpdateAdminUser,
 } from './use-admin-users'
 export {
+  useAdminAttemptDetail,
   useAdminAttempts,
+  useAdminAuditLogs,
   useAdminChallengeResults,
   useAdminChallengeRooms,
   useAdminPoints,
   useAdminStats,
+  useDeleteAdminAttempt,
+  useDeleteAdminChallengeResult,
+  useForceCloseAdminChallengeRoom,
+  useImportAdminBackup,
   useRedisHealth,
 } from './use-admin-stats'

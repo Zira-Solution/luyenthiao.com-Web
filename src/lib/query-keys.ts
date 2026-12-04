@@ -4,6 +4,7 @@ import type { RankingPeriod } from '@/schemas/ranking'
 export interface AdminExamQueryParams {
   q?: string
   level?: string
+  status?: 'DRAFT' | 'PUBLISHED'
   page?: number
   limit?: number
 }
@@ -31,17 +32,17 @@ export interface AdminGradingQueueQueryParams {
   limit?: number
 }
 
-export interface AdminGrammarQueryParams {
+export interface AdminVocabQueryParams {
   level?: string
+  topic?: string
   active?: boolean
   q?: string
   page?: number
   limit?: number
 }
 
-export interface AdminVocabQueryParams {
+export interface AdminGrammarQueryParams {
   level?: string
-  topic?: string
   active?: boolean
   q?: string
   page?: number
@@ -84,6 +85,14 @@ export interface AdminPointQueryParams {
   q?: string
   source?: string
   userId?: number
+  page?: number
+  limit?: number
+}
+
+export interface AdminAuditLogQueryParams {
+  action?: string
+  targetType?: string
+  q?: string
   page?: number
   limit?: number
 }
@@ -148,9 +157,12 @@ export const queryKeys = {
   adminUsers: (params?: AdminUserQueryParams) => ['admin', 'users', 'list', params ?? {}] as const,
   adminUserDetail: (id: number) => ['admin', 'users', 'detail', id] as const,
   adminAttempts: (params?: AdminAttemptQueryParams) => ['admin', 'attempts', params ?? {}] as const,
+  adminAttemptDetail: (id: string) => ['admin', 'attempts', 'detail', id] as const,
   adminChallengeRooms: (params?: AdminChallengeQueryParams) =>
     ['admin', 'challenges', 'rooms', params ?? {}] as const,
   adminChallengeResults: (params?: AdminChallengeQueryParams) =>
     ['admin', 'challenges', 'results', params ?? {}] as const,
   adminPoints: (params?: AdminPointQueryParams) => ['admin', 'points', params ?? {}] as const,
+  adminAuditLogs: (params?: AdminAuditLogQueryParams) =>
+    ['admin', 'audit-logs', params ?? {}] as const,
 }

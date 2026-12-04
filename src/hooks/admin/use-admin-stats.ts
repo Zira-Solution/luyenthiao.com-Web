@@ -1,11 +1,17 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
+  deleteAdminAttempt,
+  deleteAdminChallengeResult,
+  forceCloseAdminChallengeRoom,
+  getAdminAttemptDetail,
   getAdminStats,
   getRedisHealth,
+  importAdminBackup,
   listAdminAttempts,
+  listAdminAuditLogs,
   listAdminChallengeResults,
   listAdminChallengeRooms,
   listAdminPoints,
@@ -14,9 +20,11 @@ import { retryTransient, useIsAuthenticated } from '@/lib/private-query'
 import {
   queryKeys,
   type AdminAttemptQueryParams,
+  type AdminAuditLogQueryParams,
   type AdminChallengeQueryParams,
   type AdminPointQueryParams,
 } from '@/lib/query-keys'
+import type { AdminBackupBundle } from '@/schemas/admin-stats'
 
 export function useAdminStats() {
   const enabled = useIsAuthenticated()
@@ -76,5 +84,68 @@ export function useAdminPoints(params?: AdminPointQueryParams) {
     queryFn: () => listAdminPoints(params),
     enabled,
     retry: retryTransient,
+  })
+}
+
+export function useAdminAttemptDetail(id: string | null) {
+  const enabled = useIsAuthenticated()
+  return useQuery({
+    queryKey: queryKeys.adminAttemptDetail(id ?? ''),
+    queryFn: () => getAdminAttemptDetail(id!),
+    enabled: enabled && Boolean(id),
+    retry: retryTransient,
+  })
+}
+
+export function useDeleteAdminAttempt() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminAttempt(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'attempts'] })
+      void qc.invalidateQueries({ queryKey: queryKeys.adminStats() })
+    },
+  })
+}
+
+export function useForceCloseAdminChallengeRoom() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (code: string) => forceCloseAdminChallengeRoom(code),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'challenges'] })
+    },
+  })
+}
+
+export function useDeleteAdminChallengeResult() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => deleteAdminChallengeResult(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'challenges'] })
+      void qc.invalidateQueries({ queryKey: queryKeys.adminStats() })
+    },
+  })
+}
+
+export function useAdminAuditLogs(params?: AdminAuditLogQueryParams) {
+  const enabled = useIsAuthenticated()
+  return useQuery({
+    queryKey: queryKeys.adminAuditLogs(params),
+    queryFn: () => listAdminAuditLogs(params),
+    enabled,
+    retry: retryTransient,
+  })
+}
+
+export function useImportAdminBackup() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (bundle: Partial<AdminBackupBundle>) => importAdminBackup(bundle),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin'] })
+      void qc.invalidateQueries({ queryKey: ['public'] })
+    },
   })
 }
