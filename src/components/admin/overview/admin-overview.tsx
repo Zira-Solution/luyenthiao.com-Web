@@ -47,7 +47,7 @@ const CMS_MODULES: readonly CmsModuleStatus[] = [
   {
     name: 'Thư viện Media & Cloudflare R2',
     endpoint: '/api/uploads',
-    href: ROUTES.ADMIN_SITE_CONFIG,
+    href: ROUTES.ADMIN_MEDIA,
     statusLabel: 'Đã kết nối API',
     description:
       'Tải ảnh/âm thanh lên R2, duyệt & xóa file trên Cloud và fallback mượt tài nguyên có sẵn.',

@@ -33,6 +33,7 @@ export const ROUTES = {
   ADMIN_GRADING_SPEAKING: '/admin/grading/speaking/[id]',
   ADMIN_PLANETS: '/admin/planets',
   ADMIN_SITE_CONFIG: '/admin/site-config',
+  ADMIN_MEDIA: '/admin/media',
   ADMIN_VOCAB: '/admin/vocab',
   ADMIN_GRAMMAR: '/admin/grammar',
   ADMIN_TASKS: '/admin/tasks',

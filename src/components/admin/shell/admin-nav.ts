@@ -8,6 +8,7 @@ import {
   FileText,
   Globe,
   History,
+  ImageIcon,
   LayoutDashboard,
   Sliders,
   Swords,
@@ -63,6 +64,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     label: 'Thế giới & Giao diện',
     items: [
       { label: 'Hành tinh', href: '/admin/planets', icon: Globe },
+      { label: 'Thư viện Media', href: '/admin/media', icon: ImageIcon },
       { label: 'Cấu hình trang chủ', href: '/admin/site-config', icon: Sliders },
     ],
   },
