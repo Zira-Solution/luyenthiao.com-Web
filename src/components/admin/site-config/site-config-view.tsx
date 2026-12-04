@@ -4,6 +4,12 @@ import { Download, Loader2, RotateCcw, Save } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
 import { BrandSeoPanel, ContactPanel } from './brand-contact-panels'
+import {
+  AnnouncementThemePanel,
+  FeaturesMaintenancePanel,
+  SiteConfigPreviewCard,
+  TextOverridesPanel,
+} from './control-center-panels'
 import { DEFAULT_SITE_CONFIG_CLIENT } from './site-config-defaults'
 
 import { MediaPickerField } from '@/components/admin/media'
@@ -16,6 +22,9 @@ import { cn } from '@/lib/utils'
 import type { AdminSiteConfig } from '@/schemas/admin-site-config'
 
 type SectionTab =
+  | 'featuresMaintenance'
+  | 'announcementTheme'
+  | 'textOverrides'
   | 'brandSeo'
   | 'contact'
   | 'homeAssets'
@@ -31,6 +40,9 @@ type SectionTab =
   | 'json'
 
 const TABS: { id: SectionTab; label: string }[] = [
+  { id: 'featuresMaintenance', label: 'Tính năng & Bảo trì' },
+  { id: 'announcementTheme', label: 'Banner & Màu sắc' },
+  { id: 'textOverrides', label: 'Câu chữ giao diện' },
   { id: 'brandSeo', label: 'Thương hiệu & SEO' },
   { id: 'contact', label: 'Liên hệ & Hỗ trợ' },
   { id: 'homeAssets', label: 'Trang chủ' },
@@ -110,6 +122,24 @@ function SiteConfigEditor({
       setDraft(DEFAULT_SITE_CONFIG_CLIENT)
       setJsonText(JSON.stringify(DEFAULT_SITE_CONFIG_CLIENT, null, 2))
       setNotice('Đã đặt lại toàn bộ cấu hình về mặc định (chưa lưu máy chủ).')
+      return
+    }
+    if (tab === 'featuresMaintenance') {
+      updateDraft((prev) => ({
+        ...prev,
+        features: { ...DEFAULT_SITE_CONFIG_CLIENT.features },
+        maintenance: { ...DEFAULT_SITE_CONFIG_CLIENT.maintenance },
+      }))
+      setNotice('Đã đặt lại Tính năng & Bảo trì về mặc định (chưa lưu máy chủ).')
+      return
+    }
+    if (tab === 'announcementTheme') {
+      updateDraft((prev) => ({
+        ...prev,
+        announcement: { ...DEFAULT_SITE_CONFIG_CLIENT.announcement },
+        theme: { ...DEFAULT_SITE_CONFIG_CLIENT.theme },
+      }))
+      setNotice('Đã đặt lại Banner & Màu sắc về mặc định (chưa lưu máy chủ).')
       return
     }
     if (tab === 'brandSeo') {
@@ -235,6 +265,8 @@ function SiteConfigEditor({
         </div>
       )}
 
+      {!isLoading && <SiteConfigPreviewCard draft={draft} />}
+
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
         <div className="flex flex-wrap gap-1.5 border-b border-slate-200 bg-slate-50 px-4 py-3">
           {TABS.map((t) => (
@@ -263,6 +295,17 @@ function SiteConfigEditor({
           </div>
         ) : (
           <div className="p-5">
+            {tab === 'featuresMaintenance' && (
+              <FeaturesMaintenancePanel draft={draft} onUpdate={updateDraft} />
+            )}
+
+            {tab === 'announcementTheme' && (
+              <AnnouncementThemePanel draft={draft} onUpdate={updateDraft} />
+            )}
+
+
+            {tab === 'textOverrides' && <TextOverridesPanel draft={draft} onUpdate={updateDraft} />}
+
             {tab === 'brandSeo' && <BrandSeoPanel draft={draft} onUpdate={updateDraft} />}
 
             {tab === 'contact' && <ContactPanel draft={draft} onUpdate={updateDraft} />}
