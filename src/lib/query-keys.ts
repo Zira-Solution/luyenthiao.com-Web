@@ -31,6 +31,14 @@ export interface AdminGradingQueueQueryParams {
   limit?: number
 }
 
+export interface AdminGrammarQueryParams {
+  level?: string
+  active?: boolean
+  q?: string
+  page?: number
+  limit?: number
+}
+
 export interface AdminVocabQueryParams {
   level?: string
   topic?: string
@@ -107,6 +115,8 @@ export const queryKeys = {
   demoExam: () => ['public', 'exams', 'demo'] as const,
   publicVocabSearch: (params?: { q?: string; level?: string; topic?: string }) =>
     ['public', 'vocab', 'search', params ?? {}] as const,
+  publicGrammarSearch: (params?: { q?: string; level?: string }) =>
+    ['public', 'grammar', 'search', params ?? {}] as const,
   publicSiteConfig: () => ['public', 'site-config'] as const,
   myChallengeHistory: () => ['me', 'challenges', 'history'] as const,
   publicChallengeResult: (id: string) => ['public', 'challenges', 'result', id] as const,
@@ -129,6 +139,8 @@ export const queryKeys = {
   adminSpeakingSubmission: (id: string) => ['admin', 'grading', 'speaking', 'detail', id] as const,
   adminGradingCounts: () => ['admin', 'grading', 'counts'] as const,
   adminVocab: (params?: AdminVocabQueryParams) => ['admin', 'vocab', 'list', params ?? {}] as const,
+  adminGrammar: (params?: AdminGrammarQueryParams) =>
+    ['admin', 'grammar', 'list', params ?? {}] as const,
   adminTasks: () => ['admin', 'tasks', 'list'] as const,
   adminSchools: () => ['admin', 'schools', 'list'] as const,
   adminNotifications: (params?: AdminNotificationQueryParams) =>
