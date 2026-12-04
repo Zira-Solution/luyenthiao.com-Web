@@ -34,6 +34,7 @@ export const ROUTES = {
   ADMIN_PLANETS: '/admin/planets',
   ADMIN_SITE_CONFIG: '/admin/site-config',
   ADMIN_VOCAB: '/admin/vocab',
+  ADMIN_GRAMMAR: '/admin/grammar',
   ADMIN_TASKS: '/admin/tasks',
   ADMIN_SCHOOLS: '/admin/schools',
   ADMIN_NOTIFICATIONS: '/admin/notifications',

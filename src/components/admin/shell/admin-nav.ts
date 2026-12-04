@@ -1,5 +1,6 @@
 import {
   Bell,
+  BookMarked,
   BookOpen,
   Building2,
   ClipboardCheck,
@@ -55,6 +56,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
         badgeKey: 'pendingGrading',
       },
       { label: 'Từ vựng', href: '/admin/vocab', icon: BookOpen },
+      { label: 'Ngữ pháp', href: '/admin/grammar', icon: BookMarked },
     ],
   },
   {

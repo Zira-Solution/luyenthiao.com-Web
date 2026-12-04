@@ -5,6 +5,7 @@ export { GradingQueueView, SpeakingGradingView, WritingGradingView } from './gra
 export { PlanetsAdminView } from './planets'
 export { SiteConfigView } from './site-config'
 export { VocabAdminView } from './vocab'
+export { GrammarAdminView } from './grammar'
 export { TasksAdminView } from './tasks'
 export { SchoolsAdminView } from './schools'
 export { NotificationsAdminView } from './notifications'
