@@ -1,11 +1,28 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, Coins, Download, Loader2, Search, Swords, Trophy } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Coins,
+  Download,
+  Loader2,
+  Search,
+  Swords,
+  Trash2,
+  Trophy,
+  XCircle,
+} from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
-import { useAdminChallengeResults, useAdminChallengeRooms, useAdminPoints } from '@/hooks/admin'
+import {
+  useAdminChallengeResults,
+  useAdminChallengeRooms,
+  useAdminPoints,
+  useDeleteAdminChallengeResult,
+  useForceCloseAdminChallengeRoom,
+} from '@/hooks/admin'
 import { downloadCsvFile } from '@/lib/csv-export'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
@@ -35,6 +52,11 @@ export function ChallengesAdminView(): ReactElement {
   const [statusFilter, setStatusFilter] = useState('all')
   const [sourceFilter, setSourceFilter] = useState('all')
   const [page, setPage] = useState(1)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [actionNotice, setActionNotice] = useState<string | null>(null)
+
+  const forceCloseRoom = useForceCloseAdminChallengeRoom()
+  const deleteResult = useDeleteAdminChallengeResult()
 
   const roomsQuery = useAdminChallengeRooms({
     status: statusFilter === 'all' ? undefined : statusFilter,
@@ -59,6 +81,32 @@ export function ChallengesAdminView(): ReactElement {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT))
 
   const activeCount = activeQuery.data?.items?.length ?? 0
+
+  const handleForceClose = async (code: string) => {
+    if (!window.confirm(`Đóng cưỡng chế phòng đấu ${code}? Mọi người chơi đang chờ/thi sẽ bị kết thúc.`)) {
+      return
+    }
+    setActionError(null)
+    setActionNotice(null)
+    try {
+      const res = await forceCloseRoom.mutateAsync(code)
+      setActionNotice(res.message)
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Đóng phòng thất bại.')
+    }
+  }
+
+  const handleDeleteResult = async (id: string, code: string) => {
+    if (!window.confirm(`Xóa kết quả trận ${code}?`)) return
+    setActionError(null)
+    setActionNotice(null)
+    try {
+      const res = await deleteResult.mutateAsync(id)
+      setActionNotice(res.message)
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Xóa kết quả thất bại.')
+    }
+  }
 
   const handleExportCsv = () => {
     if (tab === 'rooms') {
@@ -225,9 +273,41 @@ export function ChallengesAdminView(): ReactElement {
             Đang tải dữ liệu...
           </div>
         ) : tab === 'rooms' ? (
-          <RoomsTable items={roomsQuery.data?.items ?? []} />
+          <>
+            {actionError && (
+              <div className="mx-4 mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {actionError}
+              </div>
+            )}
+            {actionNotice && (
+              <div className="mx-4 mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+                {actionNotice}
+              </div>
+            )}
+            <RoomsTable
+              items={roomsQuery.data?.items ?? []}
+              closing={forceCloseRoom.isPending}
+              onForceClose={handleForceClose}
+            />
+          </>
         ) : tab === 'results' ? (
-          <ResultsTable items={resultsQuery.data?.items ?? []} />
+          <>
+            {actionError && (
+              <div className="mx-4 mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {actionError}
+              </div>
+            )}
+            {actionNotice && (
+              <div className="mx-4 mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+                {actionNotice}
+              </div>
+            )}
+            <ResultsTable
+              items={resultsQuery.data?.items ?? []}
+              deleting={deleteResult.isPending}
+              onDelete={handleDeleteResult}
+            />
+          </>
         ) : (
           <PointsTable items={pointsQuery.data?.items ?? []} />
         )}
@@ -264,8 +344,12 @@ export function ChallengesAdminView(): ReactElement {
 
 function RoomsTable({
   items,
+  closing,
+  onForceClose,
 }: {
   items: NonNullable<ReturnType<typeof useAdminChallengeRooms>['data']>['items']
+  closing: boolean
+  onForceClose: (code: string) => Promise<void>
 }): ReactElement {
   if (items.length === 0) {
     return <div className="py-14 text-center text-sm text-slate-500">Chưa có phòng đấu nào.</div>
@@ -280,6 +364,7 @@ function RoomsTable({
             <th className="px-4 py-3">Trạng thái</th>
             <th className="px-4 py-3">Người chơi</th>
             <th className="px-4 py-3">Tạo lúc</th>
+            <th className="px-4 py-3 text-right">Thao tác</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -304,6 +389,21 @@ function RoomsTable({
                   timeStyle: 'short',
                 })}
               </td>
+              <td className="px-4 py-3 text-right">
+                {r.status !== 'finished' ? (
+                  <button
+                    type="button"
+                    disabled={closing}
+                    onClick={() => void onForceClose(r.code)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                  >
+                    <XCircle className="size-3.5" aria-hidden="true" />
+                    Đóng phòng
+                  </button>
+                ) : (
+                  <span className="text-xs text-slate-400">—</span>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -314,8 +414,12 @@ function RoomsTable({
 
 function ResultsTable({
   items,
+  deleting,
+  onDelete,
 }: {
   items: NonNullable<ReturnType<typeof useAdminChallengeResults>['data']>['items']
+  deleting: boolean
+  onDelete: (id: string, code: string) => Promise<void>
 }): ReactElement {
   if (items.length === 0) {
     return (
@@ -331,6 +435,7 @@ function ResultsTable({
             <th className="px-4 py-3">Đề / Cấp độ</th>
             <th className="px-4 py-3">Bảng điểm người chơi</th>
             <th className="px-4 py-3">Thời gian</th>
+            <th className="px-4 py-3 text-right">Thao tác</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -347,6 +452,17 @@ function ResultsTable({
                   dateStyle: 'short',
                   timeStyle: 'short',
                 })}
+              </td>
+              <td className="px-4 py-3 text-right">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => void onDelete(r.id, r.code)}
+                  aria-label={`Xóa kết quả ${r.code}`}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                >
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                </button>
               </td>
             </tr>
           ))}
@@ -390,7 +506,14 @@ function PointsTable({
                   {p.source}
                 </span>
               </td>
-              <td className="px-4 py-3 font-semibold text-emerald-700">+{p.points}</td>
+              <td
+                className={cn(
+                  'px-4 py-3 font-semibold',
+                  p.points >= 0 ? 'text-emerald-700' : 'text-rose-700',
+                )}
+              >
+                {p.points >= 0 ? `+${p.points}` : p.points}
+              </td>
               <td className="px-4 py-3 font-mono text-xs text-slate-500">{p.refId || '—'}</td>
               <td className="px-4 py-3 text-xs text-slate-500">
                 {new Date(p.createdAt).toLocaleString('vi-VN', {
