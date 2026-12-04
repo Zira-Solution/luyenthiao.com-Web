@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 
 import { GameButton } from "@/components/ui/game-button";
@@ -13,13 +13,27 @@ import { useChangePassword } from "@/hooks";
 import { ApiError } from "@/lib/api-client";
 import { z } from "@/lib/zod";
 
+const subscribeNoop = () => () => {};
+const getSetPasswordSnapshot = (): boolean =>
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("mode") === "set";
+const getSetPasswordServerSnapshot = (): boolean => false;
+
 export function ChangePasswordForm(): React.ReactElement {
   const t = useTranslations("Auth.ChangePassword");
+  const isSettingPassword = useSyncExternalStore(
+    subscribeNoop,
+    getSetPasswordSnapshot,
+    getSetPasswordServerSnapshot,
+  );
+
   const changePasswordSchema = useMemo(
     () =>
       z
         .object({
-          currentPassword: z.string().min(1, t("currentRequired")),
+          currentPassword: isSettingPassword
+            ? z.string().optional()
+            : z.string().min(1, t("currentRequired")),
           newPassword: z.string().min(8, t("passwordMin")).max(72, t("passwordMax")),
           confirmNewPassword: z.string(),
         })
@@ -27,7 +41,7 @@ export function ChangePasswordForm(): React.ReactElement {
           message: t("passwordMismatch"),
           path: ["confirmNewPassword"],
         }),
-    [t],
+    [t, isSettingPassword],
   );
   type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;
 
@@ -41,7 +55,10 @@ export function ChangePasswordForm(): React.ReactElement {
 
   const onSubmit = (values: ChangePasswordFormValues): void => {
     changePassword.mutate(
-      { currentPassword: values.currentPassword, newPassword: values.newPassword },
+      {
+        ...(isSettingPassword ? {} : { currentPassword: values.currentPassword ?? "" }),
+        newPassword: values.newPassword,
+      },
       { onSuccess: () => reset() },
     );
   };
@@ -57,7 +74,7 @@ export function ChangePasswordForm(): React.ReactElement {
     <div className="w-full max-w-[500px] flex flex-col items-center">
       <div className="w-full bg-ranking-table-bg backdrop-blur-md border-3 border-ranking-table-border rounded-[2rem] p-8 md:p-10 shadow-[0_15px_30px_rgba(0,0,0,0.5)]">
         <h1 className="text-3xl md:text-4xl font-black uppercase text-center text-white tracking-wider mb-8 font-heading">
-          {t("heading")}
+          {isSettingPassword ? t("setHeading") : t("heading")}
         </h1>
 
         {errorMessage && (
@@ -73,26 +90,28 @@ export function ChangePasswordForm(): React.ReactElement {
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="w-full flex flex-col gap-5">
-          <div className="w-full">
-            <label
-              htmlFor="cp-current-password"
-              className="block text-white/80 font-bold text-xs md:text-sm mb-2 ml-1 tracking-wide uppercase"
-            >
-              {t("currentLabel")}
-            </label>
-            <GameInput
-              id="cp-current-password"
-              type="password"
-              autoComplete="current-password"
-              placeholder={t("currentPlaceholder")}
-              {...register("currentPassword")}
-            />
-            {errors.currentPassword && (
-              <p className="mt-1.5 ml-1 text-red-400 text-xs font-bold">
-                {errors.currentPassword.message}
-              </p>
-            )}
-          </div>
+          {!isSettingPassword && (
+            <div className="w-full">
+              <label
+                htmlFor="cp-current-password"
+                className="block text-white/80 font-bold text-xs md:text-sm mb-2 ml-1 tracking-wide uppercase"
+              >
+                {t("currentLabel")}
+              </label>
+              <GameInput
+                id="cp-current-password"
+                type="password"
+                autoComplete="current-password"
+                placeholder={t("currentPlaceholder")}
+                {...register("currentPassword")}
+              />
+              {errors.currentPassword && (
+                <p className="mt-1.5 ml-1 text-red-400 text-xs font-bold">
+                  {errors.currentPassword.message}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="w-full">
             <label
@@ -141,7 +160,11 @@ export function ChangePasswordForm(): React.ReactElement {
               variant="primary"
               disabled={changePassword.isPending}
             >
-              {changePassword.isPending ? t("processing") : t("submit")}
+              {changePassword.isPending
+                ? t("processing")
+                : isSettingPassword
+                  ? t("setSubmit")
+                  : t("submit")}
             </GameButton>
           </div>
         </form>

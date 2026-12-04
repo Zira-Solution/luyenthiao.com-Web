@@ -126,6 +126,8 @@
     "saving": "Saving...",
     "saveSuccess": "Account information updated.",
     "changePassword": "Change password",
+    "setPassword": "Set local password",
+    "googleLinked": "Google linked",
     "backHome": "Back to home"
   },
   "Level": {
@@ -275,6 +277,7 @@
       "passwordMismatch": "Passwords do not match",
       "genericError": "Something went wrong, please try again.",
       "heading": "CHANGE PASSWORD",
+      "setHeading": "SET PASSWORD",
       "success": "Password changed successfully. Other devices have been signed out.",
       "currentLabel": "Current password",
       "currentPlaceholder": "Current password",
@@ -284,8 +287,27 @@
       "confirmPlaceholder": "Confirm new password",
       "processing": "PROCESSING...",
       "submit": "CHANGE PASSWORD",
+      "setSubmit": "SET PASSWORD",
       "backToProfile": "Back to profile",
       "backHome": "Back to home"
+    },
+    "OAuthErrors": {
+      "google_not_configured": "Google sign-in is not enabled on the server yet.",
+      "google_unavailable": "Google sign-in is temporarily unavailable, please try again later.",
+      "google_cancelled": "You cancelled Google sign-in.",
+      "google_email_unverified": "This Google account does not have a verified email.",
+      "google_invalid_state": "The Google sign-in session expired or is invalid. Please try again.",
+      "google_account_conflict": "This email is already linked to a different Google account.",
+      "account_banned": "Your account has been suspended. Please contact an administrator.",
+      "google_failed": "Google sign-in failed, please try again."
+    },
+    "Callback": {
+      "heading": "Completing sign-in",
+      "subtitle": "Verifying your Google account...",
+      "errorHeading": "Google sign-in failed",
+      "missingCode": "Missing verification code from Google. Please try again.",
+      "genericError": "Could not verify your Google session. Please try again.",
+      "backToLogin": "Back to sign in"
     }
   },
   "Placement": {

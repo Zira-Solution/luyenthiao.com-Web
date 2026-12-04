@@ -28,6 +28,8 @@ export const userProfileSchema = z.object({
   avatar: z.string().optional().default(''),
   schoolId: z.number().nullable(),
   school: userProfileSchoolSchema.nullable(),
+  hasPassword: z.boolean().optional().default(true),
+  googleLinked: z.boolean().optional().default(false),
   createdAt: z.string(),
 })
 

@@ -75,21 +75,28 @@ describe('LoginForm social button', () => {
     useAuthStore.setState({ accessToken: null, user: null, status: 'idle', signedOut: false })
   })
 
-  it('renders the Google button disabled with a visible coming-soon label', () => {
+  it('renders the Google button enabled and navigates to Backend OAuth endpoint on click', () => {
+    search = 'redirect=/history'
     render(<LoginForm />)
     const button = screen.getByRole('button', { name: /Google/ }) as HTMLButtonElement
-    expect(button.disabled).toBe(true)
-    expect(button.getAttribute('aria-disabled')).toBe('true')
-    expect(button.textContent).toContain('Sắp có')
+    expect(button.disabled).toBe(false)
+    expect(button.textContent).not.toContain('Sắp có')
+
+    fireEvent.click(button)
+    expect(mutate).not.toHaveBeenCalled()
+    expect(hardNavigate).toHaveBeenCalledTimes(1)
+    const targetUrl = new URL(vi.mocked(hardNavigate).mock.calls[0]?.[0] ?? '')
+    expect(targetUrl.pathname).toBe('/api/auth/google')
+    expect(targetUrl.searchParams.get('from')).toBe('login')
+    expect(targetUrl.searchParams.get('redirect')).toBe('/history')
   })
 
-  it('does not log in or navigate when the disabled Google button is clicked', () => {
+  it('shows localized oauthError banner when redirected back with error code', () => {
+    search = 'oauthError=google_not_configured'
     render(<LoginForm />)
-    fireEvent.click(screen.getByRole('button', { name: /Google/ }))
-    expect(mutate).not.toHaveBeenCalled()
-    expect(hardNavigate).not.toHaveBeenCalled()
-    expect(push).not.toHaveBeenCalled()
-    expect(replace).not.toHaveBeenCalled()
+    expect(
+      screen.getByText('Đăng nhập Google hiện chưa được bật trên máy chủ.'),
+    ).toBeInTheDocument()
   })
 
   it('renders English labels when locale is en', () => {
@@ -104,6 +111,6 @@ describe('LoginForm social button', () => {
     expect(screen.getByRole('heading', { name: 'Sign In' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign In' })).toBeInTheDocument()
     expect(screen.getByText('Forgot password?')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Google/ }).textContent).toContain('Coming soon')
+    expect(screen.getByRole('button', { name: /Google/ }).textContent).not.toContain('Coming soon')
   })
 })

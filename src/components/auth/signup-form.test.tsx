@@ -38,27 +38,39 @@ describe('SignupForm social buttons', () => {
     useAuthStore.setState({ status: 'idle', accessToken: null, user: null })
   })
 
-  it.each([/Google/, /Facebook/])(
-    'renders the %s button disabled with a visible coming-soon label',
-    (name) => {
-      render(<SignupForm />)
-      const button = screen.getByRole('button', { name }) as HTMLButtonElement
-      expect(button.disabled).toBe(true)
-      expect(button.getAttribute('aria-disabled')).toBe('true')
-      expect(button.textContent).toContain('Sắp có')
-    },
-  )
+  it('renders the Google button enabled and initiates OAuth from signup', () => {
+    searchState.params = new URLSearchParams('redirect=%2Fchallenges')
+    render(<SignupForm />)
+    const button = screen.getByRole('button', { name: /Google/ }) as HTMLButtonElement
+    expect(button.disabled).toBe(false)
+    expect(button.textContent).not.toContain('Sắp có')
 
-  it.each([/Google/, /Facebook/])(
-    'does not register or navigate when the disabled %s button is clicked',
-    (name) => {
-      render(<SignupForm />)
-      fireEvent.click(screen.getByRole('button', { name }))
-      expect(mutate).not.toHaveBeenCalled()
-      expect(push).not.toHaveBeenCalled()
-      expect(replace).not.toHaveBeenCalled()
-    },
-  )
+    fireEvent.click(button)
+    expect(mutate).not.toHaveBeenCalled()
+    expect(hardNavigate).toHaveBeenCalledTimes(1)
+    const targetUrl = new URL(String(hardNavigate.mock.calls[0]?.[0] ?? ''))
+    expect(targetUrl.pathname).toBe('/api/auth/google')
+    expect(targetUrl.searchParams.get('from')).toBe('signup')
+    expect(targetUrl.searchParams.get('redirect')).toBe('/challenges')
+  })
+
+  it('renders the Facebook button disabled with a visible coming-soon label', () => {
+    render(<SignupForm />)
+    const button = screen.getByRole('button', { name: /Facebook/ }) as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    expect(button.textContent).toContain('Sắp có')
+
+    fireEvent.click(button)
+    expect(mutate).not.toHaveBeenCalled()
+    expect(hardNavigate).not.toHaveBeenCalled()
+  })
+
+  it('renders oauthError banner when redirected from OAuth error', () => {
+    searchState.params = new URLSearchParams('oauthError=google_cancelled')
+    render(<SignupForm />)
+    expect(screen.getByText('Bạn đã hủy đăng nhập bằng Google.')).toBeInTheDocument()
+  })
 
   it('submits selected schoolId when schools are provided and redirects on auth', async () => {
     render(
@@ -116,6 +128,7 @@ describe('SignupForm social buttons', () => {
     expect(screen.getByPlaceholderText('Username (min 3 characters)')).toBeInTheDocument()
     expect(screen.getByLabelText('School (optional)')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Sign up now/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Google/ }).textContent).toContain('Coming soon')
+    expect(screen.getByRole('button', { name: /Google/ }).textContent).not.toContain('Coming soon')
+    expect(screen.getByRole('button', { name: /Facebook/ }).textContent).toContain('Coming soon')
   })
 })

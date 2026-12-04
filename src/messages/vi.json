@@ -126,6 +126,8 @@
     "saving": "Đang lưu...",
     "saveSuccess": "Đã cập nhật thông tin tài khoản.",
     "changePassword": "Đổi mật khẩu",
+    "setPassword": "Tạo mật khẩu đăng nhập",
+    "googleLinked": "Đã liên kết Google",
     "backHome": "Về trang chủ"
   },
   "Level": {
@@ -275,6 +277,7 @@
       "passwordMismatch": "Mật khẩu nhập lại không khớp",
       "genericError": "Đã có lỗi xảy ra, vui lòng thử lại.",
       "heading": "ĐỔI MẬT KHẨU",
+      "setHeading": "TẠO MẬT KHẨU",
       "success": "Đổi mật khẩu thành công. Các thiết bị khác đã bị đăng xuất.",
       "currentLabel": "Mật khẩu hiện tại",
       "currentPlaceholder": "Mật khẩu hiện tại",
@@ -284,8 +287,27 @@
       "confirmPlaceholder": "Nhập lại mật khẩu mới",
       "processing": "ĐANG XỬ LÝ...",
       "submit": "ĐỔI MẬT KHẨU",
+      "setSubmit": "TẠO MẬT KHẨU",
       "backToProfile": "Quay lại hồ sơ",
       "backHome": "Về trang chủ"
+    },
+    "OAuthErrors": {
+      "google_not_configured": "Đăng nhập Google hiện chưa được bật trên máy chủ.",
+      "google_unavailable": "Dịch vụ đăng nhập Google tạm thời không khả dụng, vui lòng thử lại sau.",
+      "google_cancelled": "Bạn đã hủy đăng nhập bằng Google.",
+      "google_email_unverified": "Tài khoản Google này chưa xác minh email.",
+      "google_invalid_state": "Phiên xác thực Google đã hết hạn hoặc không hợp lệ, vui lòng thử lại.",
+      "google_account_conflict": "Email này đã liên kết với một tài khoản Google khác.",
+      "account_banned": "Tài khoản của bạn đã bị khóa, vui lòng liên hệ quản trị viên.",
+      "google_failed": "Đăng nhập Google thất bại, vui lòng thử lại."
+    },
+    "Callback": {
+      "heading": "Đang hoàn tất đăng nhập",
+      "subtitle": "Hệ thống đang xác thực tài khoản Google của bạn...",
+      "errorHeading": "Đăng nhập Google chưa thành công",
+      "missingCode": "Thiếu mã xác thực từ Google, vui lòng thử lại.",
+      "genericError": "Không thể xác thực phiên đăng nhập Google, vui lòng thử lại.",
+      "backToLogin": "Quay lại đăng nhập"
     }
   },
   "Placement": {

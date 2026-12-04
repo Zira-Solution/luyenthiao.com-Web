@@ -1,5 +1,6 @@
 export * from './use-register'
 export * from './use-login'
+export * from './use-google-oauth'
 export * from './use-logout'
 export * from './use-account'
 export * from './use-change-password'

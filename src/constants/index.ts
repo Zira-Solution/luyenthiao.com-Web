@@ -19,6 +19,7 @@ export const ROUTES = {
   TEST_RESULT: '/testresult',
   LOGIN: '/login',
   SIGNUP: '/signup',
+  AUTH_CALLBACK: '/auth/callback',
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/reset-password',
   ACCOUNT: '/account',

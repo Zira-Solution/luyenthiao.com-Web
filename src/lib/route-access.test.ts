@@ -30,6 +30,7 @@ const PUBLIC = [
   '/challenges/result/res-123',
   '/write',
   '/speaking',
+  '/auth/callback',
 ]
 const PROTECTED = [
   '/admin/exam',

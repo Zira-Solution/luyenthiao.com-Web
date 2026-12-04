@@ -20,7 +20,7 @@ export const PUBLIC_PATHS = [
 ] as const
 
 /** Exact routes a guest may open without making their sub-paths public. */
-export const EXACT_PUBLIC_PATHS = ['/write', '/speaking'] as const
+export const EXACT_PUBLIC_PATHS = ['/write', '/speaking', '/auth/callback'] as const
 
 /** Sub-paths inside otherwise public roots that require an authenticated student session. */
 export const PROTECTED_SUBPATHS = ['/challenges/room'] as const

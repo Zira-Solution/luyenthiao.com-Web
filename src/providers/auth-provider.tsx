@@ -15,6 +15,14 @@ export function AuthProvider({ children }: AuthProviderProps): React.ReactElemen
   useEffect(() => {
     let cancelled = false
 
+    // Skip the bootstrap cookie refresh while exchanging a fresh Google OAuth code so an
+    // anonymous visitor returning from Google doesn't race a 401 refresh with the exchange POST.
+    if (typeof window !== 'undefined' && window.location.pathname === '/auth/callback') {
+      return () => {
+        cancelled = true
+      }
+    }
+
     // refreshSession() already updates the auth store internally (via
     // setSession on success) and dedupes concurrent calls via its
     // module-level refreshPromise — this is the same single-flight path

@@ -125,6 +125,11 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
             <div className="flex items-center gap-2 sm:col-span-2">
               <Mail className="h-4 w-4 shrink-0 text-sky-300" />
               <span className="truncate">{profile.email || t('emailMissing')}</span>
+              {profile.googleLinked && (
+                <span className="ml-auto shrink-0 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                  {t('googleLinked')}
+                </span>
+              )}
             </div>
           </div>
         )}
@@ -280,11 +285,17 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs font-bold">
           <Link
-            href={ROUTES.ACCOUNT_CHANGE_PASSWORD}
+            href={
+              profile?.hasPassword === false
+                ? `${ROUTES.ACCOUNT_CHANGE_PASSWORD}?mode=set`
+                : ROUTES.ACCOUNT_CHANGE_PASSWORD
+            }
             className="inline-flex items-center gap-1.5 text-amber-300 transition hover:text-amber-200"
           >
             <KeyRound className="h-3.5 w-3.5" />
-            <span>{t('changePassword')}</span>
+            <span>
+              {profile?.hasPassword === false ? t('setPassword') : t('changePassword')}
+            </span>
           </Link>
           <Link href={ROUTES.HOME} className="text-white/70 transition hover:text-white">
             {t('backHome')}
