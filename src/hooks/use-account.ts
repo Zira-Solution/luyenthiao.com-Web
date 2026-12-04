@@ -2,10 +2,16 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { getMyProfile, updateMyProfile, uploadAvatarFile } from '@/lib/api/account'
+import {
+  getMyProfile,
+  requestEmailVerification,
+  updateMyProfile,
+  uploadAvatarFile,
+  verifyMyEmail,
+} from '@/lib/api/account'
 import { retryTransient, useIsAuthenticated } from '@/lib/private-query'
 import { queryKeys } from '@/lib/query-keys'
-import type { UpdateProfileInput } from '@/schemas/account'
+import type { RequestEmailVerificationInput, UpdateProfileInput } from '@/schemas/account'
 import { useAuthStore } from '@/store/auth-store'
 
 export function useMyProfile() {
@@ -37,6 +43,30 @@ export function useUpdateProfile() {
           fullName: updated.fullName,
           schoolId: updated.schoolId,
           avatar: updated.avatar || undefined,
+        })
+      }
+      void queryClient.invalidateQueries({ queryKey: queryKeys.me() })
+    },
+  })
+}
+
+export function useRequestEmailVerification() {
+  return useMutation({
+    mutationFn: (input: RequestEmailVerificationInput) => requestEmailVerification(input),
+  })
+}
+
+export function useVerifyEmail() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (token: string) => verifyMyEmail(token),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.profile(), updated)
+      const { accessToken, user, setSession } = useAuthStore.getState()
+      if (accessToken && user) {
+        setSession(accessToken, {
+          ...user,
+          email: updated.email,
         })
       }
       void queryClient.invalidateQueries({ queryKey: queryKeys.me() })

@@ -1,6 +1,11 @@
 import { parseOrThrow } from '@/lib/api/parse'
 import { authFetch } from '@/lib/api-client'
-import { userProfileSchema, type UpdateProfileInput, type UserProfile } from '@/schemas/account'
+import {
+  userProfileSchema,
+  type RequestEmailVerificationInput,
+  type UpdateProfileInput,
+  type UserProfile,
+} from '@/schemas/account'
 import { uploadRecordingResultSchema } from '@/schemas/student-exam'
 
 export async function getMyProfile(): Promise<UserProfile> {
@@ -24,4 +29,21 @@ export async function uploadAvatarFile(file: File): Promise<{ url: string }> {
     body: form,
   })
   return parseOrThrow(uploadRecordingResultSchema, res, '/uploads/avatar')
+}
+
+export async function requestEmailVerification(
+  input: RequestEmailVerificationInput,
+): Promise<{ sentTo: string }> {
+  return authFetch<{ sentTo: string }>('/auth/request-email-verification', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function verifyMyEmail(token: string): Promise<UserProfile> {
+  const res = await authFetch<unknown>('/auth/verify-email', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  })
+  return parseOrThrow(userProfileSchema, res, '/auth/verify-email')
 }

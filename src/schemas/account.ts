@@ -30,6 +30,7 @@ export const userProfileSchema = z.object({
   school: userProfileSchoolSchema.nullable(),
   hasPassword: z.boolean().optional().default(true),
   googleLinked: z.boolean().optional().default(false),
+  emailVerified: z.boolean().optional().default(false),
   createdAt: z.string(),
 })
 
@@ -39,4 +40,9 @@ export interface UpdateProfileInput {
   fullName?: string
   schoolId?: number | null
   avatar?: string
+}
+
+export interface RequestEmailVerificationInput {
+  email?: string
+  currentPassword?: string
 }
