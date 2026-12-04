@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, Eye, Loader2, Lock, Search, Unlock } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Eye, Loader2, Lock, Search, Unlock } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
 import { UserDetailDialog } from './user-detail-dialog'
@@ -8,6 +8,7 @@ import { UserDetailDialog } from './user-detail-dialog'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import { useAdminSchools, useAdminUsers, useUpdateAdminUser } from '@/hooks/admin'
+import { downloadCsvFile } from '@/lib/csv-export'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
 import type { AdminUserRow } from '@/schemas/admin-users'
@@ -83,12 +84,53 @@ export function UsersAdminView(): ReactElement {
     }
   }
 
+  const handleExportCsv = () => {
+    downloadCsvFile(
+      `nguoi-dung-trang-${page}.csv`,
+      [
+        'ID',
+        'Username',
+        'Họ tên',
+        'Email',
+        'Vai trò',
+        'Trường',
+        'Trạng thái',
+        'Số bài thi',
+        'Số log điểm',
+        'Ngày tạo',
+      ],
+      items.map((u) => [
+        u.id,
+        u.username,
+        u.fullName,
+        u.email,
+        u.role,
+        u.school?.name ?? '',
+        u.isBanned ? 'Đã khóa' : 'Hoạt động',
+        u._count?.examAttempts ?? 0,
+        u._count?.pointLogs ?? 0,
+        u.createdAt,
+      ]),
+    )
+  }
+
   return (
     <>
       <AdminPageHeader
         title="Quản lý Người dùng"
         description="Tra cứu tài khoản, phân quyền USER/ADMIN, gán trường học và khóa/mở tài khoản kèm thu hồi phiên JWT."
         breadcrumbs={[{ label: 'Trang chủ', href: ROUTES.HOME }, { label: 'Người dùng' }]}
+        actions={
+          <button
+            type="button"
+            disabled={items.length === 0}
+            onClick={handleExportCsv}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Xuất CSV
+          </button>
+        }
       />
 
       {(error || actionError) && (

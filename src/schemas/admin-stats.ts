@@ -18,6 +18,15 @@ export const recentAttemptItemSchema = z.object({
   user: briefUserSchema.nullable().optional(),
 })
 
+export const dailyActivityPointSchema = z.object({
+  date: z.string(),
+  attemptsCount: z.number().default(0),
+  newUsersCount: z.number().default(0),
+  challengesCount: z.number().default(0),
+})
+
+export type DailyActivityPoint = z.output<typeof dailyActivityPointSchema>
+
 export const adminStatsSchema = z.object({
   usersTotal: z.number(),
   usersBanned: z.number(),
@@ -33,6 +42,7 @@ export const adminStatsSchema = z.object({
   tasksTotal: z.number(),
   schoolsTotal: z.number(),
   recentAttempts: z.array(recentAttemptItemSchema).default([]),
+  dailyActivity: z.array(dailyActivityPointSchema).default([]),
 })
 
 export const adminAttemptRowSchema = z.object({

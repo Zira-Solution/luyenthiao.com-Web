@@ -1,6 +1,6 @@
 'use client'
 
-import { CheckCircle2, Clock, FileText, Home, Loader2, Shield, Trophy } from 'lucide-react'
+import { CheckCircle2, Clock, FileText, Home, Loader2, Shield, Sparkles, Trophy } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -260,6 +260,7 @@ export function ExamResultView(): React.ReactElement {
               <div className="mt-4 w-full space-y-2.5 text-left">
                 {writingSubs.map((w, idx) => {
                   const fb = normalizeWritingFeedback(w.feedback)
+                  const aiFb = normalizeWritingFeedback(w.aiFeedback)
                   return (
                     <div
                       key={w.id}
@@ -269,16 +270,24 @@ export function ExamResultView(): React.ReactElement {
                         <span className="font-black uppercase">
                           {t('writingPartTitle', { n: idx + 1, words: w.wordCount })}
                         </span>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           {w.status === 'GRADED' ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-bold text-emerald-300">
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               {t('gradedScore', { score: w.score ?? 0 })}
                             </span>
                           ) : (
-                            <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-bold text-amber-300">
-                              {t('pendingTeacher')}
-                            </span>
+                            <>
+                              {w.aiScore != null && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/25 px-2.5 py-0.5 font-bold text-indigo-200">
+                                  <Sparkles className="h-3 w-3 text-amber-300" aria-hidden />
+                                  {t('aiPreliminaryBadge', { score: w.aiScore })}
+                                </span>
+                              )}
+                              <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-bold text-amber-300">
+                                {t('pendingTeacher')}
+                              </span>
+                            </>
                           )}
                           <Link
                             href={`/write/result/${encodeURIComponent(w.id)}`}
@@ -291,6 +300,11 @@ export function ExamResultView(): React.ReactElement {
                       {w.status === 'GRADED' && fb.comment && (
                         <p className="mt-1.5 text-white/80">
                           {t('teacherComment', { comment: fb.comment })}
+                        </p>
+                      )}
+                      {w.status === 'PENDING' && aiFb.comment && (
+                        <p className="mt-1.5 line-clamp-2 text-indigo-100/90">
+                          {t('aiPreviewComment', { comment: aiFb.comment })}
                         </p>
                       )}
                     </div>
@@ -306,16 +320,24 @@ export function ExamResultView(): React.ReactElement {
                       <span className="font-black uppercase">
                         {t('speakingPartTitle', { n: idx + 1 })}
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {s.status === 'GRADED' ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-bold text-emerald-300">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             {t('gradedScore', { score: s.manualScore ?? s.totalScore ?? 0 })}
                           </span>
                         ) : (
-                          <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-bold text-amber-300">
-                            {t('pendingTeacher')}
-                          </span>
+                          <>
+                            {s.aiScore != null && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/25 px-2.5 py-0.5 font-bold text-indigo-200">
+                                <Sparkles className="h-3 w-3 text-amber-300" aria-hidden />
+                                {t('aiPreliminaryBadge', { score: s.aiScore })}
+                              </span>
+                            )}
+                            <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-bold text-amber-300">
+                              {t('pendingTeacher')}
+                            </span>
+                          </>
                         )}
                         <Link
                           href={`/speaking/result/${encodeURIComponent(s.id)}`}
@@ -328,6 +350,11 @@ export function ExamResultView(): React.ReactElement {
                     {s.status === 'GRADED' && s.feedback && (
                       <p className="mt-1.5 text-white/80">
                         {t('teacherComment', { comment: s.feedback })}
+                      </p>
+                    )}
+                    {s.status === 'PENDING' && s.aiFeedback && (
+                      <p className="mt-1.5 line-clamp-2 text-indigo-100/90">
+                        {t('aiPreviewComment', { comment: s.aiFeedback })}
                       </p>
                     )}
                   </div>

@@ -1,11 +1,12 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, Loader2, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Loader2, Search } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import { useAdminAttempts, useAdminPlanets } from '@/hooks/admin'
+import { downloadCsvFile } from '@/lib/csv-export'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 const PAGE_LIMIT = 20
@@ -34,12 +35,59 @@ export function AttemptsAdminView(): ReactElement {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT))
 
+  const handleExportCsv = () => {
+    downloadCsvFile(
+      `lich-su-lam-bai-trang-${page}.csv`,
+      [
+        'ID',
+        'Học viên',
+        'Username',
+        'Đề thi',
+        'Cấp độ',
+        'Điểm',
+        'Tổng điểm',
+        'Trắc nghiệm đúng',
+        'Tổng câu trắc nghiệm',
+        'Writing',
+        'Speaking',
+        'Thời lượng (giây)',
+        'Thời gian nộp',
+      ],
+      items.map((a) => [
+        a.id,
+        a.user?.fullName || a.user?.username || '',
+        a.user?.username ?? '',
+        a.examTitle,
+        a.levelSlug,
+        a.score,
+        a.total,
+        a.correctCount,
+        a.totalQuestions,
+        a._count?.writingSubmissions ?? 0,
+        a._count?.speakingSubmissions ?? 0,
+        a.timeSpentSec,
+        a.createdAt,
+      ]),
+    )
+  }
+
   return (
     <>
       <AdminPageHeader
         title="Lịch sử làm bài (Exam Attempts)"
         description="Theo dõi toàn bộ lượt nộp bài thi của học viên, điểm số trắc nghiệm và phần tự luận đính kèm."
         breadcrumbs={[{ label: 'Trang chủ', href: ROUTES.HOME }, { label: 'Lịch sử làm bài' }]}
+        actions={
+          <button
+            type="button"
+            disabled={items.length === 0}
+            onClick={handleExportCsv}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Xuất CSV
+          </button>
+        }
       />
 
       {error && (

@@ -52,6 +52,14 @@ export function useExamAttempt(id: string, enabled = true) {
     queryKey: queryKeys.myExamAttempt(id),
     queryFn: () => fetchExamAttempt(id),
     enabled: Boolean(id) && enabled && authed,
+    refetchInterval: (query) => {
+      const attempt = query.state.data
+      if (!attempt || query.state.dataUpdateCount >= 4) return false
+      const awaitingAi =
+        attempt.writingSubmissions.some((w) => w.status === 'PENDING' && w.aiScore == null) ||
+        attempt.speakingSubmissions.some((s) => s.status === 'PENDING' && s.aiScore == null)
+      return awaitingAi ? 3000 : false
+    },
   })
 }
 

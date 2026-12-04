@@ -59,6 +59,15 @@ vi.mock('@/hooks/admin', () => ({
       tasksTotal: 8,
       schoolsTotal: 6,
       recentAttempts: [],
+      dailyActivity: [
+        { date: '2026-11-28', attemptsCount: 4, newUsersCount: 1, challengesCount: 0 },
+        { date: '2026-11-29', attemptsCount: 6, newUsersCount: 2, challengesCount: 1 },
+        { date: '2026-11-30', attemptsCount: 3, newUsersCount: 0, challengesCount: 2 },
+        { date: '2026-12-01', attemptsCount: 8, newUsersCount: 3, challengesCount: 1 },
+        { date: '2026-12-02', attemptsCount: 5, newUsersCount: 1, challengesCount: 0 },
+        { date: '2026-12-03', attemptsCount: 9, newUsersCount: 2, challengesCount: 3 },
+        { date: '2026-12-04', attemptsCount: 7, newUsersCount: 1, challengesCount: 2 },
+      ],
     },
     isLoading: false,
     error: null,
@@ -99,6 +108,7 @@ describe('AdminOverview', () => {
     expect(within(screen.getByTestId('kpi-attempts')).getByText('340')).toBeInTheDocument()
     expect(within(screen.getByTestId('kpi-challenges')).getByText('15')).toBeInTheDocument()
     expect(within(screen.getByTestId('card-redis-health')).getByText(/Hoạt động · 3 ms/)).toBeInTheDocument()
+    expect(within(screen.getByTestId('card-daily-activity')).getByText(/Tổng 7 ngày: 42 lượt thi · 10 học viên mới · 9 trận đấu trường/)).toBeInTheDocument()
   })
 
   it('renders recent exams and the updated CMS module readiness map', () => {

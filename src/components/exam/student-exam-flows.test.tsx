@@ -159,6 +159,50 @@ describe('Sub-project A student exam components', () => {
     expect(mocks.push).toHaveBeenCalledWith('/check-point/exam-99?attemptId=att-1&review=true')
   })
 
+  it('ExamResultView renders preliminary AI score and feedback preview when submission is pending', () => {
+    const prev = mocks.attempt
+    mocks.attempt = {
+      ...prev,
+      writingSubmissions: [
+        {
+          id: 'w-sub-pending',
+          partId: 'p-w',
+          answerText: 'Pending AI text',
+          wordCount: 3,
+          score: null,
+          status: 'PENDING' as const,
+          feedback: null,
+          aiScore: 4,
+          aiFeedback: { comment: 'Clear topic sentence!', errors: '', tips: '' },
+          submittedAt: '2026-11-26T10:00:00Z',
+        } as never,
+      ],
+      speakingSubmissions: [
+        {
+          id: 's-sub-pending',
+          partId: 'p-s',
+          answers: {},
+          status: 'PENDING' as const,
+          aiScore: 8,
+          aiFeedback: 'Good pronunciation and pacing.',
+          submittedAt: '2026-11-26T10:00:00Z',
+        } as never,
+      ],
+    }
+    useAuthStore.setState({
+      status: 'authenticated',
+      accessToken: 'tok',
+      user: { id: 9, role: 'USER', username: 'minhan', fullName: 'Minh An' } as never,
+    })
+
+    render(<ExamResultView />, { wrapper })
+    expect(screen.getByText('Gợi ý AI: 4 điểm')).toBeInTheDocument()
+    expect(screen.getByText('AI gợi ý: Clear topic sentence!')).toBeInTheDocument()
+    expect(screen.getByText('Gợi ý AI: 8 điểm')).toBeInTheDocument()
+    expect(screen.getByText('AI gợi ý: Good pronunciation and pacing.')).toBeInTheDocument()
+    mocks.attempt = prev
+  })
+
   it('computeManualMaxScore defaults speak parts to 10 and write parts to 5', () => {
     const score = computeManualMaxScore({
       id: 'ex-subj',

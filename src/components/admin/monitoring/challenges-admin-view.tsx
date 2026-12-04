@@ -1,11 +1,12 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, Coins, Loader2, Search, Swords, Trophy } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Coins, Download, Loader2, Search, Swords, Trophy } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import { useAdminChallengeResults, useAdminChallengeRooms, useAdminPoints } from '@/hooks/admin'
+import { downloadCsvFile } from '@/lib/csv-export'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
 
@@ -57,12 +58,66 @@ export function ChallengesAdminView(): ReactElement {
   const total = activeQuery.data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT))
 
+  const activeCount = activeQuery.data?.items?.length ?? 0
+
+  const handleExportCsv = () => {
+    if (tab === 'rooms') {
+      const list = roomsQuery.data?.items ?? []
+      downloadCsvFile(
+        `phong-dau-trang-${page}.csv`,
+        ['Mã phòng', 'Tiêu đề', 'Cấp độ', 'Trạng thái', 'Người chơi', 'Tạo lúc'],
+        list.map((r) => [
+          r.code,
+          r.title,
+          r.levelSlug,
+          r.status,
+          r.players.map((p) => `${p.name} (${p.score})`).join(', '),
+          r.createdAt,
+        ]),
+      )
+      return
+    }
+    if (tab === 'results') {
+      const list = resultsQuery.data?.items ?? []
+      downloadCsvFile(
+        `ket-qua-dau-truong-trang-${page}.csv`,
+        ['Mã trận', 'Đề', 'Cấp độ', 'Bảng điểm', 'Thời gian'],
+        list.map((r) => [r.code, r.title, r.levelSlug, formatPlayerList(r.players), r.playedAt]),
+      )
+      return
+    }
+    const list = pointsQuery.data?.items ?? []
+    downloadCsvFile(
+      `nhat-ky-diem-trang-${page}.csv`,
+      ['Học viên', 'Username', 'Nguồn', 'Điểm', 'Tham chiếu', 'Thời gian'],
+      list.map((p) => [
+        p.user?.fullName || p.user?.username || '',
+        p.user?.username ?? '',
+        p.source,
+        p.points,
+        p.refId,
+        p.createdAt,
+      ]),
+    )
+  }
+
   return (
     <>
       <AdminPageHeader
         title="Giám sát Đấu trường & Nhật ký điểm"
         description="Theo dõi phòng đấu trực tuyến, kết quả các trận Thách đấu và lịch sử cộng điểm học viên."
         breadcrumbs={[{ label: 'Trang chủ', href: ROUTES.HOME }, { label: 'Đấu trường & Điểm' }]}
+        actions={
+          <button
+            type="button"
+            disabled={activeCount === 0}
+            onClick={handleExportCsv}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Xuất CSV
+          </button>
+        }
       />
 
       {activeQuery.error && (

@@ -196,4 +196,28 @@ describe('Admin Phase 5 Views', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Nhật ký điểm/i }))
     expect(screen.getByText('+15')).toBeInTheDocument()
   })
+
+  it('cho phép xuất CSV từ bảng Người dùng, Lịch sử làm bài và Đấu trường', () => {
+    const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-csv')
+    const revokeObjectUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {})
+
+    render(<UsersAdminView />)
+    fireEvent.click(screen.getByRole('button', { name: /Xuất CSV/i }))
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1)
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-csv')
+    cleanup()
+
+    render(<AttemptsAdminView />)
+    fireEvent.click(screen.getByRole('button', { name: /Xuất CSV/i }))
+    expect(clickSpy).toHaveBeenCalledTimes(2)
+    cleanup()
+
+    render(<ChallengesAdminView />)
+    fireEvent.click(screen.getByRole('button', { name: /Xuất CSV/i }))
+    expect(clickSpy).toHaveBeenCalledTimes(3)
+  })
 })

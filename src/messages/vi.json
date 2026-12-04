@@ -680,6 +680,8 @@
     "writingPartTitle": "Phần Viết {n} · {words} từ",
     "speakingPartTitle": "Phần Nói {n}",
     "gradedScore": "Đã chấm: {score} điểm",
+    "aiPreliminaryBadge": "Gợi ý AI: {score} điểm",
+    "aiPreviewComment": "AI gợi ý: {comment}",
     "pendingTeacher": "Chờ giáo viên chấm",
     "detailsLink": "Chi tiết",
     "teacherComment": "Nhận xét: {comment}",

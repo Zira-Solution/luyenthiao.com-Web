@@ -680,6 +680,8 @@
     "writingPartTitle": "Writing Part {n} · {words} words",
     "speakingPartTitle": "Speaking Part {n}",
     "gradedScore": "Graded: {score} pts",
+    "aiPreliminaryBadge": "AI preview: {score} pts",
+    "aiPreviewComment": "AI suggestion: {comment}",
     "pendingTeacher": "Pending review",
     "detailsLink": "Details",
     "teacherComment": "Feedback: {comment}",
