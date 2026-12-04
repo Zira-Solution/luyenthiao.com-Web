@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
+import { GrammarLibraryView } from "./grammar-library-view";
+
 import { VocabLibraryView } from "@/components/vocab/vocab-library-view";
 import { useDeleteNotebookEntry, useMyNotebook, useUpdateNotebookEntry } from "@/hooks/use-notebook";
 import { LEVEL_OPTIONS, levelLabel } from "@/lib/level-label";
@@ -188,12 +190,7 @@ export function NotebookView(): React.ReactElement {
       {activeCategory === "library" ? (
         <VocabLibraryView embedded />
       ) : activeCategory === "grammar" ? (
-        /* GRAMMAR VIEW */
-        <div className="w-full bg-ranking-table-bg backdrop-blur-sm rounded-[2.2rem] p-8 border-3 border-ranking-table-border shadow-[0_15px_30px_rgba(0,0,0,0.5)] max-w-4xl text-shadow-game-title">
-          <p className="text-white font-black text-sm md:text-base text-center text-shadow-game-title">
-            {t("grammarSoon")}
-          </p>
-        </div>
+        <GrammarLibraryView />
       ) : isPending ? (
         <p className="w-full text-center text-blue-300 font-extrabold text-sm uppercase tracking-wider">
           {t("loading")}

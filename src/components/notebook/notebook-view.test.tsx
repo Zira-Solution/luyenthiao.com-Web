@@ -20,6 +20,30 @@ vi.mock('@/hooks/use-notebook', () => ({
   useDeleteNotebookEntry: () => ({ mutate: remove, isPending: false }),
 }))
 
+const sampleGrammarTopics = [
+  {
+    id: 1,
+    title: 'Present Simple (Thì hiện tại đơn)',
+    level: 'starters',
+    summary: 'Diễn tả thói quen hằng ngày.',
+    formula: 'S + V(s/es)',
+    explanation: 'Chia động từ theo chủ ngữ số ít hoặc số nhiều.',
+    examples: [{ en: 'She reads daily.', vi: 'Cô ấy đọc sách mỗi ngày.' }],
+    tips: 'Nhớ thêm s/es cho he/she/it.',
+    sortOrder: 1,
+    active: true,
+  },
+]
+
+vi.mock('@/hooks/use-grammar', () => ({
+  usePublicGrammar: () => ({
+    data: sampleGrammarTopics,
+    isPending: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+}))
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }))
@@ -38,10 +62,12 @@ describe('NotebookView', () => {
     for (const w of words) expect(screen.getAllByText(w.word).length).toBeGreaterThan(0)
   })
 
-  it('shows grammar as coming soon', () => {
+  it('renders interactive grammar topics inside grammar tab', () => {
     render(<NotebookView />)
     fireEvent.click(screen.getByText('Ngữ pháp'))
-    expect(screen.getByText('Ngữ pháp sắp có. Hãy quay lại sau nhé!')).toBeTruthy()
+    expect(screen.getByText('Present Simple (Thì hiện tại đơn)')).toBeInTheDocument()
+    expect(screen.getByText('S + V(s/es)')).toBeInTheDocument()
+    expect(screen.getByText('She reads daily.')).toBeInTheDocument()
   })
 
   it('deletes a word after confirmation', () => {
@@ -144,6 +170,7 @@ describe('NotebookView', () => {
     expect(screen.getByText('Vocabulary Notebook')).toBeInTheDocument()
     expect(screen.getByText('Word Bank')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Grammar'))
-    expect(screen.getByText('Grammar is coming soon. Check back later!')).toBeInTheDocument()
+    expect(screen.getByText('Usage & Explanation')).toBeInTheDocument()
+    expect(screen.getByText('Present Simple (Thì hiện tại đơn)')).toBeInTheDocument()
   })
 })
