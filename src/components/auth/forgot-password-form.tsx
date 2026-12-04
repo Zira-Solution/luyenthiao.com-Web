@@ -65,10 +65,19 @@ export function ForgotPasswordForm(): React.ReactElement {
 
         <form onSubmit={handleSubmit(onSubmit)} className="w-full flex flex-col gap-6">
           <div className="w-full">
-            <label className="block text-white/80 font-bold text-xs md:text-sm mb-2 ml-1 tracking-wide uppercase">
+            <label
+              htmlFor="forgot-email"
+              className="block text-white/80 font-bold text-xs md:text-sm mb-2 ml-1 tracking-wide uppercase"
+            >
               {t("emailLabel")}
             </label>
-            <GameInput type="email" placeholder={t("emailPlaceholder")} {...register("email")} />
+            <GameInput
+              id="forgot-email"
+              type="email"
+              autoComplete="email"
+              placeholder={t("emailPlaceholder")}
+              {...register("email")}
+            />
             {errors.email && (
               <p className="mt-1.5 ml-1 text-red-400 text-xs font-bold">{errors.email.message}</p>
             )}

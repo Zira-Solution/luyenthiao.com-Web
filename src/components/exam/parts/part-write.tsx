@@ -35,10 +35,17 @@ export function PartWrite({
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <p className="text-sm font-semibold text-slate-900">{prompt?.title || 'Đề bài viết'}</p>
-        <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line text-slate-700">
-          {prompt?.instruction || 'Chưa nhập hướng dẫn viết bài.'}
+        <p className="text-sm font-semibold text-slate-900">
+          {prompt?.title || part.title || 'Đề bài viết'}
         </p>
+        <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line text-slate-700">
+          {prompt?.instruction || prompt?.text || 'Chưa nhập hướng dẫn viết bài.'}
+        </p>
+        {prompt?.minWords != null && prompt.minWords > 0 && (
+          <p className="mt-1 text-xs font-medium text-slate-500">
+            Yêu cầu tối thiểu: {prompt.minWords} từ
+          </p>
+        )}
 
         {images.length > 0 && (
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">

@@ -27,7 +27,11 @@ export function LearningGardenScene(): React.ReactElement {
     '/assets/learning-garden/island/garden_island_diorama.webp',
   )
   const brandBadge = config.siteInfo.brandBadge.trim() || 'LUYỆN THI ẢO'
-  const tagline = config.siteInfo.tagline.trim() || 'Vương Quốc Luyện Thi Tiếng Anh Diệu Kỳ'
+  const rawTagline = config.siteInfo.tagline.trim()
+  const tagline =
+    !rawTagline || rawTagline === 'Vương Quốc Luyện Thi Tiếng Anh Diệu Kỳ'
+      ? t('defaultTagline')
+      : rawTagline
 
   return (
     <div className="flex w-full flex-col items-center select-none">

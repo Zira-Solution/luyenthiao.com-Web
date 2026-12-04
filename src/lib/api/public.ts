@@ -64,7 +64,7 @@ export function getStudentRanking(query: RankingQuery): Promise<PublicResult<Stu
   const period = toBackendPeriod(query.period)
   if (period) params.set('period', period)
   if (query.schoolId) params.set('schoolId', String(query.schoolId))
-  return getPublic(`/ranking?${params}`, studentRankingPageSchema)
+  return getPublic(`/ranking?${params}`, studentRankingPageSchema, { noStore: true })
 }
 
 export function getSchoolRanking(
@@ -73,11 +73,11 @@ export function getSchoolRanking(
   const params = new URLSearchParams({ page: String(query.page), limit: String(RANKING_PAGE_SIZE) })
   const period = toBackendPeriod(query.period)
   if (period) params.set('period', period)
-  return getPublic(`/ranking/schools?${params}`, schoolRankingPageSchema)
+  return getPublic(`/ranking/schools?${params}`, schoolRankingPageSchema, { noStore: true })
 }
 
 export function getPublicSchools(): Promise<PublicResult<PublicSchool[]>> {
-  return getPublic('/schools/public', publicSchoolsSchema)
+  return getPublic('/schools/public', publicSchoolsSchema, { noStore: true })
 }
 
 export function getPublicExams(

@@ -28,6 +28,16 @@ function questionSummary(item: AdminQuestion): string {
   if (typeof q.title === 'string' && q.title.trim()) return q.title
   if (typeof q.instruction === 'string' && q.instruction.trim()) return q.instruction
   if (typeof q.text === 'string' && q.text.trim()) return q.text
+  if (typeof q.prompt === 'string' && q.prompt.trim()) return q.prompt
+  if (
+    typeof q.prompt === 'object' &&
+    q.prompt !== null &&
+    'text' in q.prompt &&
+    typeof q.prompt.text === 'string' &&
+    q.prompt.text.trim()
+  ) {
+    return q.prompt.text
+  }
   if (typeof q.promptHtml === 'string' && q.promptHtml.trim()) return q.promptHtml
   return JSON.stringify(q).slice(0, 100)
 }

@@ -5,6 +5,12 @@ const LEVEL_LABELS: Record<string, string> = {
   movers: 'Movers (A1)',
   flyers: 'Flyers (A2)',
   toefl_primary: 'TOEFL Primary',
+  toefl_junior: 'TOEFL Junior',
+  ket: 'KET (A2)',
+  pet: 'PET (B1)',
+  arabian: 'SET Primary',
+  melody: 'SET Junior',
+  time_kingdom: 'Time Kingdom',
 }
 
 export const LEVEL_OPTIONS = Object.entries(LEVEL_LABELS).map(([value, label]) => ({

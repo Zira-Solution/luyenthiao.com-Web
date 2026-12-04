@@ -15,6 +15,7 @@ import {
   useUpdateAdminPlanet,
 } from '@/hooks/admin'
 import type { AdminPlanet, SaveAdminPlanetInput } from '@/schemas/admin-planet'
+import { upgradeLegacyPlanetImage } from '@/schemas/planet'
 
 export function PlanetsAdminView(): ReactElement {
   const { data: planets = [], isLoading, error } = useAdminPlanets()
@@ -144,7 +145,7 @@ export function PlanetsAdminView(): ReactElement {
                       {planet.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={planet.image}
+                          src={upgradeLegacyPlanetImage(planet.image)}
                           alt={planet.name}
                           className="size-11 rounded-lg border border-slate-200 bg-slate-50 object-contain p-0.5"
                         />

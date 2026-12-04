@@ -115,12 +115,12 @@
   --color-game-danger-hover-from: #fca5a5;
   --color-game-danger-hover-to: #b91c1c;
 
-  --color-game-input-bg: rgba(7, 36, 80, 0.1);
-  --color-game-input-hover-bg: rgba(9, 46, 98, 0.14);
-  --color-game-input-focus-bg: rgba(10, 57, 122, 0.18);
+  --color-game-input-bg: rgba(7, 36, 80, 0.78);
+  --color-game-input-hover-bg: rgba(9, 46, 98, 0.85);
+  --color-game-input-focus-bg: rgba(10, 57, 122, 0.9);
   --color-game-input-border: #1e3a8a;
   --color-game-input-focus-border: #3b82f6;
-  --color-game-input-focus-shadow: rgba(7, 36, 80, 0.1);
+  --color-game-input-focus-shadow: rgba(7, 36, 80, 0.8);
   --color-game-input-placeholder: #7bfafc;
 
   --color-topbar-blue-bg: #1e1f66;
@@ -167,8 +167,9 @@
   --color-onboarding-btn-shadow: #0048ff;
   --color-onboarding-card-shadow: #5eccf7;
 
-  --color-ranking-table-bg: rgba(10, 26, 58, 0.06);
+  --color-ranking-table-bg: rgba(10, 26, 58, 0.84);
   --color-ranking-table-border: #1e3a8a;
+  --color-placement-hover-bg: rgba(15, 42, 94, 0.92);
   /* Solid background for native <option> elements (rendered on white dropdown) */
   --color-dropdown-bg: #0a1a3a;
 

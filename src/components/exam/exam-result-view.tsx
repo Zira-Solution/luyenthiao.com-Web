@@ -4,6 +4,7 @@ import { CheckCircle2, Clock, FileText, Home, Loader2, Shield, Trophy } from 'lu
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 
 import { GameButton } from '@/components/ui/game-button'
 import { useExamAttempt } from '@/hooks/use-student-exams'
@@ -22,6 +23,7 @@ interface SessionUser {
 }
 
 export function ExamResultView(): React.ReactElement {
+  const t = useTranslations('TestResult')
   const router = useRouter()
   const searchParams = useSearchParams()
   const user = useAuthStore((s) => s.user) as SessionUser | null
@@ -33,7 +35,7 @@ export function ExamResultView(): React.ReactElement {
 
   const { data: attempt, isLoading, error } = useExamAttempt(attemptId, Boolean(attemptId))
 
-  const studentName = (user?.fullName || user?.username || 'Học viên').trim()
+  const studentName = (user?.fullName || user?.username || t('defaultStudent')).trim()
   const score = attempt ? attempt.score : parseInt(searchParams.get('score') || '0', 10)
   const total = attempt ? attempt.total : parseInt(searchParams.get('total') || '60', 10)
   const listening = parseInt(searchParams.get('listening') || '0', 10)
@@ -44,7 +46,7 @@ export function ExamResultView(): React.ReactElement {
     attempt?.examTitle ||
     attempt?.exam?.name ||
     queryTitle ||
-    `${levelSlug.toUpperCase()} - Kết quả bài thi`
+    t('fallbackTitle', { level: levelSlug.toUpperCase() })
 
   const ratio = total > 0 ? score / total : 0
   const toShields = (partRatio: number) => Math.max(1, Math.min(5, Math.ceil(partRatio * 5)))
@@ -105,7 +107,7 @@ export function ExamResultView(): React.ReactElement {
       <main className="bg-dashboard-bg flex min-h-[100dvh] w-full items-center justify-center text-white">
         <div className="flex items-center gap-3 text-sm font-bold">
           <Loader2 className="h-5 w-5 animate-spin" />
-          Đang tải kết quả bài thi từ máy chủ...
+          {t('loading')}
         </div>
       </main>
     )
@@ -123,7 +125,7 @@ export function ExamResultView(): React.ReactElement {
       <div className="relative z-10 w-full max-w-[650px]">
         {attemptId && error && (
           <div className="mb-4 rounded-2xl border border-rose-300/40 bg-rose-950/75 px-4 py-3 text-xs font-semibold text-rose-200">
-            {error instanceof Error ? error.message : 'Không tải được chi tiết bài thi.'}
+            {error instanceof Error ? error.message : t('loadError')}
           </div>
         )}
 
@@ -144,12 +146,12 @@ export function ExamResultView(): React.ReactElement {
           <button
             type="button"
             onClick={() => router.push(`/testlevels/${levelSlug || 'movers'}`)}
-            aria-label="Đóng"
+            aria-label={t('closeAria')}
             className="absolute top-4 right-4 z-20 h-10 w-10 cursor-pointer transition-transform hover:scale-105 active:scale-95"
           >
             <Image
               src="/clone-assets/exam/close.6f7d2509.webp"
-              alt="Close"
+              alt={t('closeAlt')}
               fill
               className="object-contain"
             />
@@ -165,14 +167,14 @@ export function ExamResultView(): React.ReactElement {
                 <>
                   <Clock className="text-cp-accent-yellow h-5 w-5" />
                   <span className="text-cp-accent-yellow text-sm font-black tracking-wider uppercase">
-                    Đã nộp · Chờ giáo viên chấm tự luận
+                    {t('pendingManualBadge')}
                   </span>
                 </>
               ) : (
                 <>
                   <Trophy className="text-cp-accent-yellow h-5 w-5 animate-bounce" />
                   <span className="text-cp-accent-yellow text-sm font-black tracking-wider uppercase">
-                    Hoàn thành bài thi
+                    {t('completedBadge')}
                   </span>
                 </>
               )}
@@ -183,19 +185,22 @@ export function ExamResultView(): React.ReactElement {
                 {score}
               </span>
               <span className="mt-1 border-t border-white/25 px-4 pt-1 text-sm font-bold text-white/60">
-                /{total} Điểm
+                {t('outOfPoints', { total })}
               </span>
             </div>
 
             <p className="mt-4 max-w-[320px] text-sm leading-relaxed font-semibold text-white">
-              Tỷ lệ hoàn thành hiện tại:{' '}
+              {t('completionRatePrefix')}{' '}
               <strong className="text-cp-accent-yellow text-base font-black">{percentage}%</strong>
               {attempt
                 ? attempt.totalQuestions > 0
-                  ? ` (${attempt.correctCount}/${attempt.totalQuestions} câu trắc nghiệm đúng)`
+                  ? t('objectiveCorrectCount', {
+                      correct: attempt.correctCount,
+                      total: attempt.totalQuestions,
+                    })
                   : hasPendingManual
-                    ? ' · Đang chờ giáo viên chấm điểm'
-                    : ' · Bài thi tự luận đã được chấm'
+                    ? t('waitingTeacherGrade')
+                    : t('subjectiveGraded')
                 : ''}
             </p>
 
@@ -210,7 +215,7 @@ export function ExamResultView(): React.ReactElement {
                   className="flex flex-col justify-between gap-2 border-b border-white/10 pb-3 sm:flex-row sm:items-center"
                 >
                   <span className="font-heading text-sm tracking-wider text-white uppercase">
-                    Đọc & Viết
+                    {t('readingWriting')}
                   </span>
                   <div className="flex gap-1.5">
                     {Array.from({ length: 5 }).map((_, idx) => (
@@ -232,7 +237,7 @@ export function ExamResultView(): React.ReactElement {
                   className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center"
                 >
                   <span className="font-heading text-sm tracking-wider text-white uppercase">
-                    Nghe
+                    {t('listening')}
                   </span>
                   <div className="flex gap-1.5">
                     {Array.from({ length: 5 }).map((_, idx) => (
@@ -262,29 +267,31 @@ export function ExamResultView(): React.ReactElement {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-black uppercase">
-                          Phần Viết {idx + 1} · {w.wordCount} từ
+                          {t('writingPartTitle', { n: idx + 1, words: w.wordCount })}
                         </span>
                         <div className="flex items-center gap-2">
                           {w.status === 'GRADED' ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-bold text-emerald-300">
                               <CheckCircle2 className="h-3.5 w-3.5" />
-                              Đã chấm: {w.score ?? 0} điểm
+                              {t('gradedScore', { score: w.score ?? 0 })}
                             </span>
                           ) : (
                             <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-bold text-amber-300">
-                              Chờ giáo viên chấm
+                              {t('pendingTeacher')}
                             </span>
                           )}
                           <Link
                             href={`/write/result/${encodeURIComponent(w.id)}`}
                             className="rounded-lg bg-white/15 px-2.5 py-1 font-bold text-white hover:bg-white/25"
                           >
-                            Chi tiết
+                            {t('detailsLink')}
                           </Link>
                         </div>
                       </div>
                       {w.status === 'GRADED' && fb.comment && (
-                        <p className="mt-1.5 text-white/80">Nhận xét: {fb.comment}</p>
+                        <p className="mt-1.5 text-white/80">
+                          {t('teacherComment', { comment: fb.comment })}
+                        </p>
                       )}
                     </div>
                   )
@@ -296,28 +303,32 @@ export function ExamResultView(): React.ReactElement {
                     className="rounded-2xl border border-white/15 bg-slate-950/55 px-4 py-3 text-xs text-white"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-black uppercase">Phần Nói {idx + 1}</span>
+                      <span className="font-black uppercase">
+                        {t('speakingPartTitle', { n: idx + 1 })}
+                      </span>
                       <div className="flex items-center gap-2">
                         {s.status === 'GRADED' ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-bold text-emerald-300">
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            Đã chấm: {s.manualScore ?? s.totalScore ?? 0} điểm
+                            {t('gradedScore', { score: s.manualScore ?? s.totalScore ?? 0 })}
                           </span>
                         ) : (
                           <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-bold text-amber-300">
-                            Chờ giáo viên chấm
+                            {t('pendingTeacher')}
                           </span>
                         )}
                         <Link
                           href={`/speaking/result/${encodeURIComponent(s.id)}`}
                           className="rounded-lg bg-white/15 px-2.5 py-1 font-bold text-white hover:bg-white/25"
                         >
-                          Chi tiết
+                          {t('detailsLink')}
                         </Link>
                       </div>
                     </div>
                     {s.status === 'GRADED' && s.feedback && (
-                      <p className="mt-1.5 text-white/80">Nhận xét: {s.feedback}</p>
+                      <p className="mt-1.5 text-white/80">
+                        {t('teacherComment', { comment: s.feedback })}
+                      </p>
                     )}
                   </div>
                 ))}
@@ -327,16 +338,16 @@ export function ExamResultView(): React.ReactElement {
             {/* Details & Comments Card */}
             <div className="bg-cp-card-bg/50 border-cp-card-border mt-4 w-full rounded-3xl border p-5 text-left">
               <span className="text-cp-accent-yellow font-heading mb-1 block text-xs uppercase">
-                Chi tiết & nhận xét
+                {t('detailsCardTitle')}
               </span>
               <p className="m-0 text-sm leading-relaxed font-medium text-white/90">
                 {hasPendingManual
-                  ? 'Phần tự luận Writing/Speaking của bạn đang nằm trong hàng đợi chấm bài của giáo viên. Khi có điểm, điểm tổng sẽ tự động cập nhật.'
+                  ? t('feedbackPending')
                   : ratio >= 0.8
-                    ? 'Tuyệt vời! Bạn hoàn thành xuất sắc bài thi thử. Hãy tiếp tục duy trì phong độ này để đạt điểm tối đa nhé!'
+                    ? t('feedbackExcellent')
                     : ratio >= 0.5
-                      ? 'Khá tốt! Bạn đã nắm chắc các kiến thức cơ bản. Rèn luyện thêm một chút ở phần từ vựng và ngữ pháp để cải thiện điểm số nhé.'
-                      : 'Cố lên! Hãy xem lại đáp án từng câu để rút kinh nghiệm và thử lại lần nữa nhé.'}
+                      ? t('feedbackGood')
+                      : t('feedbackKeepTrying')}
               </p>
             </div>
 
@@ -348,7 +359,7 @@ export function ExamResultView(): React.ReactElement {
               >
                 <div className="flex items-center gap-2">
                   <Home className="h-5 w-5 text-white" />
-                  <span>Về bản đồ</span>
+                  <span>{t('backToMap')}</span>
                 </div>
               </GameButton>
 
@@ -359,7 +370,7 @@ export function ExamResultView(): React.ReactElement {
               >
                 <div className="flex items-center gap-2">
                   <FileText className="h-5 w-5 text-white" />
-                  <span>Xem đáp án</span>
+                  <span>{t('viewAnswers')}</span>
                 </div>
               </GameButton>
             </div>

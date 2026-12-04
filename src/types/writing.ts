@@ -17,6 +17,10 @@ export interface WritingPrompt {
   images: WritingStoryImage[]
   /** Đáp án mẫu / bài gợi ý (Gợi ý). */
   sampleAnswer: string
+  /** Đề bài dạng ngắn (khi chưa có title/instruction chi tiết). */
+  text?: string
+  /** Số từ tối thiểu gợi ý. */
+  minWords?: number
 }
 
 export interface WritingFeedback {

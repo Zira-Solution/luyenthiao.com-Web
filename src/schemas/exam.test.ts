@@ -104,6 +104,29 @@ describe("normalizeExam", () => {
               maxScore: 5,
               prompt: { title: "Essay", instruction: "Write about today." },
             },
+            {
+              id: "p3",
+              kind: "write",
+              maxScore: 5,
+              prompt: { text: "Write about your school day.", minWords: 30 },
+            },
+            {
+              id: "p4",
+              kind: "speak",
+              speakKind: "choose",
+              maxScore: 5,
+              speakQuestions: [
+                {
+                  id: "sq-1",
+                  prompt: "Point to the cat",
+                  choices: [
+                    { id: "c1", label: "🐱" },
+                    { id: "c2", label: "🐶" },
+                  ],
+                  correctChoiceId: "c1",
+                },
+              ],
+            },
           ],
         },
       ],
@@ -111,5 +134,8 @@ describe("normalizeExam", () => {
     expect(parsed.structures[0]?.minutes).toBe(15)
     expect(parsed.structures[0]?.parts[0]?.questions[0]?.isExample).toBe(false)
     expect(parsed.structures[0]?.parts[1]?.prompt?.sampleAnswer).toBe("")
+    expect(parsed.structures[0]?.parts[2]?.prompt?.text).toBe("Write about your school day.")
+    expect(parsed.structures[0]?.parts[3]?.speakQuestions?.[0]?.kind).toBe("choose")
+    expect(parsed.structures[0]?.parts[3]?.speakQuestions?.[0]?.prompt).toBe("Point to the cat")
   })
 })

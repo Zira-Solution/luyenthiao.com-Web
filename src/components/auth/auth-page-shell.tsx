@@ -414,7 +414,7 @@ export function AuthPageShell({ children }: AuthPageShellProps): React.ReactElem
       <footer className="relative z-10 mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 rounded-full border border-white/70 bg-white/80 px-4 py-1.5 text-xs font-semibold text-slate-700 shadow-xs backdrop-blur-sm">
         {telHref && config.contact.hotline.trim() && (
           <a href={telHref} className="font-bold text-sky-700 hover:underline">
-            {t('hotlinePrefix')} {config.contact.hotline.trim()}
+            {`${t('hotlinePrefix')} ${config.contact.hotline.trim()}`}
           </a>
         )}
         <button

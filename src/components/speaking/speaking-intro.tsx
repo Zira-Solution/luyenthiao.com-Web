@@ -7,6 +7,8 @@ import { useSiteConfig } from '@/providers/site-config-provider'
 
 interface SpeakingIntroProps {
   name: string
+  timeLabel?: string
+  diamond?: number
   onStart: () => void
   onBack?: () => void
 }
@@ -43,7 +45,13 @@ function GuidelineRow({
 }
 
 /** Màn hướng dẫn chung trước khi bắt đầu ghi âm (copy + asset thật của Luyện Thi Ảo). */
-export function SpeakingIntro({ name, onStart, onBack }: SpeakingIntroProps): React.ReactElement {
+export function SpeakingIntro({
+  name,
+  timeLabel,
+  diamond,
+  onStart,
+  onBack,
+}: SpeakingIntroProps): React.ReactElement {
   const { config, resolveAsset } = useSiteConfig()
   const sa = config.speakingAssets
   const da = DEFAULT_SITE_CONFIG_CLIENT.speakingAssets
@@ -88,16 +96,21 @@ export function SpeakingIntro({ name, onStart, onBack }: SpeakingIntroProps): Re
             className="h-11 w-auto object-contain"
           />
         </button>
-        <div className="flex items-center gap-1">
-          <Image
-            src={timeBoxSrc}
-            alt=""
-            width={112}
-            height={44}
-            unoptimized
-            className="h-11 w-auto object-contain"
-          />
-        </div>
+        {timeLabel?.trim() && (
+          <div className="relative flex items-center justify-center">
+            <Image
+              src={timeBoxSrc}
+              alt=""
+              width={112}
+              height={44}
+              unoptimized
+              className="h-11 w-auto object-contain"
+            />
+            <span className="absolute inset-0 flex items-center justify-center pl-4 text-xs font-black text-slate-800">
+              {timeLabel}
+            </span>
+          </div>
+        )}
       </header>
 
       <div className="relative z-10 mt-8 w-full max-w-[680px] flex-1">
@@ -105,10 +118,10 @@ export function SpeakingIntro({ name, onStart, onBack }: SpeakingIntroProps): Re
           <span className="rounded-2xl bg-[#e63a2e] px-5 py-1.5 text-sm font-black tracking-wider text-white uppercase shadow">
             {name}
           </span>
-          <h1 className="mt-3 text-4xl font-black tracking-wide text-slate-900 drop-shadow-sm">
+          <h1 className="mt-3 text-4xl font-black tracking-wide text-white drop-shadow">
             Bài thi Nói
           </h1>
-          <p className="mt-2 text-sm font-bold tracking-widest text-amber-600 uppercase">
+          <p className="mt-2 text-sm font-bold tracking-widest text-amber-300 uppercase">
             Hướng dẫn chung
           </p>
         </div>
@@ -164,7 +177,7 @@ export function SpeakingIntro({ name, onStart, onBack }: SpeakingIntroProps): Re
               unoptimized
               className="h-6 w-auto"
             />
-            <span className="text-sm font-bold text-slate-600">0</span>
+            <span className="text-sm font-bold text-amber-200">{diamond ?? 0}</span>
           </div>
         </div>
       </div>

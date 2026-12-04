@@ -1,7 +1,9 @@
 import { render } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 
 import { PlanetDiorama } from '@/components/dashboard/planet-diorama'
+import enMessages from '@/messages/en.json'
 import planets from '@/schemas/__fixtures__/planets.json'
 import { planetsSchema, toPlanets, type Planet } from '@/schemas/planet'
 
@@ -101,5 +103,15 @@ describe('PlanetDiorama banner', () => {
     )
     expect(container.textContent).toContain('Tinh Cầu Hoa Tiên')
     expect(container.textContent).not.toContain('Ốc Đảo Thời Gian')
+  })
+
+  it('renders English planet subtitle when locale is en', () => {
+    const { container } = render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <PlanetDiorama planet={findPlanet('time_kingdom')} isActive={true} isVisible={true} />
+      </NextIntlClientProvider>,
+    )
+    expect(container.textContent).toContain('Time Kingdom')
+    expect(container.textContent).not.toContain('Vương Quốc Thời Gian')
   })
 })

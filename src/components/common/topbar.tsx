@@ -75,10 +75,10 @@ function GameNavButton({
         aria-label={label}
         className={cn(
           'group relative flex cursor-pointer flex-col items-center justify-end transition-all duration-200 select-none',
-          // Well-proportioned squircle dimensions (1:1 ratio matching reference)
-          'h-[54px] w-[54px] xl:h-[58px] xl:w-[58px] 2xl:h-[68px] 2xl:w-[68px]',
+          // Squircle base width that gently expands when localized labels exceed 1 word
+          'h-[54px] w-auto min-w-[56px] xl:h-[58px] xl:min-w-[56px] 2xl:h-[68px] 2xl:min-w-[68px]',
           'rounded-[13px] xl:rounded-[15px] 2xl:rounded-[18px]',
-          'px-0.5 pb-1 xl:pb-1.5 2xl:pb-2',
+          'px-1.5 pb-1 xl:px-1.5 xl:pb-1.5 2xl:px-2.5 2xl:pb-2',
           isOrange
             ? [
                 // Golden-orange 3D squircle button (Luyện tập)
@@ -454,7 +454,7 @@ export function Topbar() {
 
   return (
     <>
-      <header className="top-navbar pointer-events-auto absolute top-0 left-0 z-50 box-border w-full overflow-visible px-2 pt-[max(0.375rem,env(safe-area-inset-top))] select-none sm:px-3 sm:pt-2 md:px-4 md:pt-2.5 lg:px-6 xl:px-8 2xl:pt-3">
+      <header className="top-navbar pointer-events-auto absolute top-0 left-0 z-50 box-border w-full overflow-visible px-2 pt-[max(0.375rem,env(safe-area-inset-top))] select-none sm:px-3 sm:pt-2 md:px-4 md:pt-2.5 lg:px-6 xl:px-3 2xl:px-8 2xl:pt-3">
         {/* ================= MOBILE / TABLET COMPACT TOPBAR (< 1280px) ================= */}
         <div className="flex w-full items-center justify-between pt-1 pb-1 xl:hidden">
           {/* Left: LOGO + COIN & HẠNG */}
@@ -477,9 +477,9 @@ export function Topbar() {
         </div>
 
         {/* ================= DESKTOP FULL-WIDTH TOPBAR (>= 1280px) ================= */}
-        <div className="top-navbar-content no-scrollbar hidden w-full items-center justify-between gap-2 overflow-x-auto pt-2 pb-1.5 xl:flex xl:gap-3 2xl:gap-6 2xl:pt-3.5">
+        <div className="top-navbar-content no-scrollbar hidden w-full items-center justify-between gap-2 overflow-x-auto pt-2 pb-1.5 xl:flex xl:gap-1 2xl:gap-5 2xl:pt-3.5">
           {/* ================= LEFT GROUP (LOGO + 5 BUTTONS) ================= */}
-          <div className="flex shrink-0 items-center gap-1.5 xl:gap-2 2xl:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 xl:gap-1 2xl:gap-2.5">
             {logoSrc ? (
               <Link
                 href={ROUTES.HOME}
@@ -599,7 +599,7 @@ export function Topbar() {
           </div>
 
           {/* ================= CENTER GROUP (COIN - AUTH - HẠNG) ================= */}
-          <div className="flex shrink-0 -translate-y-1 items-center gap-1.5 sm:-translate-y-1.5 xl:gap-2.5 2xl:gap-4">
+          <div className="flex shrink-0 -translate-y-1 items-center gap-1.5 sm:-translate-y-1.5 xl:gap-1.5 2xl:gap-3.5">
             {/* 6. COIN Counter */}
             <NavCoinCard />
 
@@ -617,7 +617,7 @@ export function Topbar() {
           </div>
 
           {/* ================= RIGHT GROUP (5 BUTTONS) ================= */}
-          <div className="flex shrink-0 items-center gap-1.5 xl:gap-2 2xl:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 xl:gap-1 2xl:gap-2.5">
             {/* 9. XẾP HẠNG */}
             <GameNavButton
               label={t('ranking')}

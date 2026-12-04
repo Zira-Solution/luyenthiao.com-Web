@@ -1,7 +1,7 @@
 'use client'
 
 import { Sparkles } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { EmbedPlanetCanvas, type PlanetEmbedKind } from './embed-planet-canvas'
@@ -9,7 +9,7 @@ import { FairyGardenCanvas } from './fairy-garden-canvas'
 import { PlanetBanner } from './planet-banner'
 
 import { cn } from '@/lib/utils'
-import type { Planet } from '@/schemas/planet'
+import { localizePlanet, type Planet } from '@/schemas/planet'
 
 interface PlanetDioramaProps {
   planet: Planet
@@ -111,6 +111,8 @@ export function getPlanetLevelBadges(
  */
 export function PlanetDiorama({ planet, isActive, isVisible, onSelect }: PlanetDioramaProps) {
   const t = useTranslations('Dashboard')
+  const locale = useLocale()
+  const localizedName = localizePlanet(planet, locale).name
   const [isHovered, setIsHovered] = useState(false)
   const [useFallbackImage, setUseFallbackImage] = useState(false)
   const isInteracting = isActive || isHovered
@@ -242,7 +244,7 @@ export function PlanetDiorama({ planet, isActive, isVisible, onSelect }: PlanetD
           {showFairyGarden3D ? (
             <FairyGardenCanvas
               isVisible={isVisible}
-              label={planet.name}
+              label={localizedName}
               onFallback={() => setUseFallbackImage(true)}
               className="pointer-events-none absolute top-1/2 left-1/2 h-[142%] w-[142%] -translate-x-1/2 -translate-y-[52%] sm:h-[144%] sm:w-[144%] md:h-[144%] md:w-[144%] lg:h-[144%] lg:w-[144%]"
             />
@@ -250,7 +252,7 @@ export function PlanetDiorama({ planet, isActive, isVisible, onSelect }: PlanetD
             <EmbedPlanetCanvas
               kind={embedKind}
               isVisible={isVisible}
-              label={planet.name}
+              label={localizedName}
               onFallback={() => setUseFallbackImage(true)}
               className={cn(
                 'pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2',
@@ -260,7 +262,7 @@ export function PlanetDiorama({ planet, isActive, isVisible, onSelect }: PlanetD
           ) : (
             <img
               src={planet.image}
-              alt={planet.name}
+              alt={localizedName}
               loading={isActive ? 'eager' : 'lazy'}
               fetchPriority={isActive ? 'high' : 'auto'}
               decoding="async"

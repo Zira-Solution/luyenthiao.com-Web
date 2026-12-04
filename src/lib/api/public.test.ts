@@ -5,7 +5,9 @@ import ranking from '@/schemas/__fixtures__/ranking.json'
 
 vi.mock('server-only', () => ({}))
 
-const { getPlanets, getStudentRanking } = await import('@/lib/api/public')
+const { getPlanets, getPublicSchools, getSchoolRanking, getStudentRanking } = await import(
+  '@/lib/api/public'
+)
 
 function respond(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -36,12 +38,20 @@ describe('public API', () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal)
   })
 
-  it('builds the ranking query from validated values', async () => {
+  it('builds the ranking query from validated values with no-store cache', async () => {
     fetchMock.mockResolvedValue(respond(200, ranking))
     await getStudentRanking({ period: 'week', page: 2, schoolId: 4 })
-    expect(fetchMock.mock.calls[0]?.[0]).toMatch(
-      /\/ranking\?page=2&limit=50&period=WEEK&schoolId=4$/,
-    )
+    const [url, init] = fetchMock.mock.calls[0] ?? []
+    expect(url).toMatch(/\/ranking\?page=2&limit=50&period=WEEK&schoolId=4$/)
+    expect(init?.cache).toBe('no-store')
+
+    fetchMock.mockResolvedValue(respond(200, { items: [], total: 0, page: 1, totalPages: 1 }))
+    await getSchoolRanking({ period: 'all', page: 1 })
+    expect(fetchMock.mock.calls[1]?.[1]?.cache).toBe('no-store')
+
+    fetchMock.mockResolvedValue(respond(200, []))
+    await getPublicSchools()
+    expect(fetchMock.mock.calls[2]?.[1]?.cache).toBe('no-store')
   })
 
   it.each([

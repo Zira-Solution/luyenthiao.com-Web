@@ -55,7 +55,7 @@ export function MobileNavDrawer({
   const { config, language, setLanguage } = useSiteConfig()
   const logoSrc = safeExternalUrl(config.globalAssets.logo)
   const telHref = toTelHref(config.contact.hotline)
-  const siteTitle = config.siteInfo.siteName.trim() || 'Menu Tính Năng'
+  const siteTitle = config.siteInfo.siteName.trim() || t('menuTitle')
 
   // Close on route change or Escape
   useEffect(() => {
@@ -508,7 +508,7 @@ export function MobileNavDrawer({
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <UnreadBadge />
+                <UnreadBadge variant="inline" />
                 <ChevronRight className="h-4 w-4 text-[#8e6fd8]" />
               </div>
             </button>

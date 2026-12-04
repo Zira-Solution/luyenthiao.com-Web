@@ -236,12 +236,22 @@ export function toWritingTestFromExam(exam: Exam): WritingTest | null {
           badge: exam.levelName || exam.levelSlug || 'WRITING',
           maxScore: typeof p.maxScore === 'number' && p.maxScore > 0 ? p.maxScore : 5,
           score: 0,
-          prompt: p.prompt ?? {
-            title: p.title || 'Bài viết',
-            instruction: 'Viết bài trả lời theo yêu cầu đề thi.',
-            images: [],
-            sampleAnswer: '',
-          },
+          prompt: p.prompt
+            ? {
+                title: p.prompt.title || p.title || 'Bài viết',
+                instruction:
+                  p.prompt.instruction || p.prompt.text || 'Viết bài trả lời theo yêu cầu đề thi.',
+                images: p.prompt.images ?? [],
+                sampleAnswer: p.prompt.sampleAnswer || '',
+                text: p.prompt.text,
+                minWords: p.prompt.minWords,
+              }
+            : {
+                title: p.title || 'Bài viết',
+                instruction: 'Viết bài trả lời theo yêu cầu đề thi.',
+                images: [],
+                sampleAnswer: '',
+              },
           userAnswer: '',
           feedback: { comment: '', errors: '', tips: '' },
           minutes: s.minutes || 15,
@@ -275,7 +285,11 @@ export function toSpeakingTestFromExam(exam: Exam): import('@/types/speaking').S
               indexLabel: 'Speaking',
               title: p.title || 'Phần thi Nói',
               instruction: 'Nghe câu hỏi và trả lời bằng giọng nói hoặc chọn trên ảnh.',
-              questions: p.speakQuestions ?? [],
+              questions: (p.speakQuestions ?? []).map((q) => ({
+                ...q,
+                kind: q.kind || p.speakKind || 'choose',
+                text: q.text || q.prompt || '',
+              })),
             },
           ],
         },

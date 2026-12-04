@@ -3,7 +3,7 @@
 import { ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
@@ -12,15 +12,15 @@ import { ROUTES } from '@/constants'
 import { safeExternalUrl, toTelHref } from '@/lib/site-config'
 import { cn } from '@/lib/utils'
 import { useSiteConfig } from '@/providers/site-config-provider'
-import type { Planet } from '@/schemas/planet'
+import { localizePlanet, type Planet } from '@/schemas/planet'
 
 const BOTTOM_NAV_KEY_BY_ICON: Record<string, string> = {
-  'level-filter.337790ac.png': 'allLevels',
-  'map.30295c2a.png': 'placementTest',
-  'icon_target.87047c90.png': 'notebook',
-  'icon_trophy.32089636.png': 'activate',
-  'ic-challenge.9b2229cb.png': 'challenge',
-  'icon_bag.b6e8d7e3.png': 'inviteFriends',
+  'level-filter.337790ac.webp': 'allLevels',
+  'map.30295c2a.webp': 'placementTest',
+  'icon_target.87047c90.webp': 'notebook',
+  'icon_trophy.32089636.webp': 'activate',
+  'ic-challenge.9b2229cb.webp': 'challenge',
+  'icon_bag.b6e8d7e3.webp': 'inviteFriends',
 }
 
 type BottomNavTextKey =
@@ -126,7 +126,7 @@ const NAV_ITEMS_RIGHT: NavItemData[] = [
     href: ROUTES.CHALLENGES,
     line1Key: 'challengeLine1',
     line2Key: 'challengeLine2',
-    icon: 'ic-challenge.9b2229cb.png',
+    icon: 'ic-challenge.9b2229cb.webp',
     hideOnTablet: true,
     palette: {
       bg: 'bg-gradient-to-b from-[#f5f3ff] via-[#ede9fe] to-[#ddd6fe]',
@@ -141,7 +141,7 @@ const NAV_ITEMS_RIGHT: NavItemData[] = [
     href: ROUTES.RANKING,
     line1Key: 'rankingLine1',
     line2Key: 'rankingLine2',
-    icon: 'icon_trophy.32089636.png',
+    icon: 'icon_trophy.32089636.webp',
     palette: {
       bg: 'bg-gradient-to-b from-[#f0f9ff] via-[#e0f2fe] to-[#bae6fd]',
       border: 'border-t-white border-x-[#bae6fd]/80 border-b-[#0284c7]',
@@ -237,6 +237,7 @@ const NavButton = ({
   planets: Planet[]
 }) => {
   const t = useTranslations('BottomNav')
+  const locale = useLocale()
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const isActive = pathname === item.href
@@ -283,24 +284,27 @@ const NavButton = ({
             </p>
             <div className="mt-1 max-h-64 space-y-1 overflow-y-auto">
               {planets.length > 0 ? (
-                planets.map((planet) => (
-                  <Link
-                    key={planet.slug}
-                    href={planet.href}
-                    role="menuitem"
-                    onClick={() => setOpen(false)}
-                    className="flex flex-col rounded-xl px-2.5 py-1.5 transition-colors hover:bg-amber-50"
-                  >
-                    <span className="font-heading text-xs font-black text-slate-900 uppercase">
-                      {planet.name}
-                    </span>
-                    {planet.description && (
-                      <span className="text-[11px] font-medium text-slate-500">
-                        {planet.description}
+                planets.map((planet) => {
+                  const localized = localizePlanet(planet, locale)
+                  return (
+                    <Link
+                      key={planet.slug}
+                      href={planet.href}
+                      role="menuitem"
+                      onClick={() => setOpen(false)}
+                      className="flex flex-col rounded-xl px-2.5 py-1.5 transition-colors hover:bg-amber-50"
+                    >
+                      <span className="font-heading text-xs font-black text-slate-900 uppercase">
+                        {localized.name}
                       </span>
-                    )}
-                  </Link>
-                ))
+                      {localized.description && (
+                        <span className="text-[11px] font-medium text-slate-500">
+                          {localized.description}
+                        </span>
+                      )}
+                    </Link>
+                  )
+                })
               ) : (
                 <Link
                   href={ROUTES.HOME}

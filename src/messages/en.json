@@ -14,12 +14,16 @@
     "admin": "Administrator",
     "languageLabel": "Select language",
     "viLabel": "Tiếng Việt",
-    "enLabel": "English"
+    "enLabel": "English",
+    "hidePassword": "Hide password",
+    "showPassword": "Show password"
   },
   "Topbar": {
     "homeAria": "Home",
     "menu": "MENU",
     "openMenuAria": "Open menu",
+    "unreadAria": "{count} unread notifications",
+    "claimableTasksAria": "{count} claimable reward tasks",
     "challenge": "Challenges",
     "writing": "Writing",
     "practiceWriting": "Quick Writing",
@@ -63,6 +67,7 @@
     "hotlineAria": "Support hotline"
   },
   "Drawer": {
+    "menuTitle": "Feature Menu",
     "closeMenuAria": "Close menu",
     "changePasswordShort": "Password",
     "signupFull": "Create account",
@@ -178,6 +183,7 @@
     },
     "Garden": {
       "islandAlt": "Magical Learning Garden Island {brand}",
+      "defaultTagline": "Magical English Exam Kingdom",
       "greeting": "Hello little explorer!",
       "welcome": "Let's discover amazing English exam adventures together!",
       "badgeCambridge": "Cambridge & MOET Standards",
@@ -277,7 +283,9 @@
       "confirmLabel": "Confirm new password",
       "confirmPlaceholder": "Confirm new password",
       "processing": "PROCESSING...",
-      "submit": "CHANGE PASSWORD"
+      "submit": "CHANGE PASSWORD",
+      "backToProfile": "Back to profile",
+      "backHome": "Back to home"
     }
   },
   "Placement": {
@@ -490,6 +498,8 @@
     "markAll": "Mark all read",
     "allTab": "All",
     "unreadTab": "Unread",
+    "unreadCountSummary": "{count} unread notification(s)",
+    "allReadSummary": "You're all caught up",
     "loading": "Loading notifications…",
     "genericError": "Something went wrong, please try again.",
     "retry": "Retry",
@@ -604,5 +614,43 @@
   "NotFound": {
     "description": "The page you are looking for could not be found.",
     "backHome": "Back to home"
+  },
+  "Meta": {
+    "loginTitle": "Sign In",
+    "loginDescription": "Sign in to {siteName} to take practice exams and track your English learning progress.",
+    "signupTitle": "Sign Up",
+    "signupDescription": "Create a free {siteName} account to practice English exams and save your results.",
+    "forgotTitle": "Forgot Password",
+    "forgotDescription": "Reset your {siteName} account password via email."
+  },
+  "TestResult": {
+    "defaultStudent": "Student",
+    "fallbackTitle": "{level} - Exam Result",
+    "loading": "Loading exam result from server...",
+    "loadError": "Could not load exam details.",
+    "closeAria": "Close",
+    "closeAlt": "Close",
+    "pendingManualBadge": "Submitted · Waiting for teacher grading",
+    "completedBadge": "Exam Completed",
+    "outOfPoints": "/{total} Pts",
+    "completionRatePrefix": "Current completion score:",
+    "objectiveCorrectCount": " ({correct}/{total} multiple-choice correct)",
+    "waitingTeacherGrade": " · Waiting for teacher review",
+    "subjectiveGraded": " · Written/speaking work graded",
+    "readingWriting": "Reading & Writing",
+    "listening": "Listening",
+    "writingPartTitle": "Writing Part {n} · {words} words",
+    "speakingPartTitle": "Speaking Part {n}",
+    "gradedScore": "Graded: {score} pts",
+    "pendingTeacher": "Pending review",
+    "detailsLink": "Details",
+    "teacherComment": "Feedback: {comment}",
+    "detailsCardTitle": "Details & Feedback",
+    "feedbackPending": "Your Writing/Speaking answers are in the teacher grading queue. Your total score will update automatically once graded.",
+    "feedbackExcellent": "Awesome! You completed the mock exam with flying colors. Keep up the great work!",
+    "feedbackGood": "Pretty good! You have a solid grasp of the basics. Practice vocabulary and grammar a bit more to boost your score.",
+    "feedbackKeepTrying": "Keep going! Review the answers for each question to learn from mistakes and try again.",
+    "backToMap": "Back to map",
+    "viewAnswers": "Review answers"
   }
 }

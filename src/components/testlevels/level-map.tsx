@@ -84,7 +84,7 @@ export function LevelMap({ level, exams, levelSlug }: LevelMapProps): ReactEleme
   const isExternalBg = mapBg.startsWith('http://') || mapBg.startsWith('https://')
 
   return (
-    <div className="flex w-full flex-col">
+    <div className="flex w-full flex-col bg-[#071636] pt-24 sm:pt-28 md:pt-32">
       {segments.map((segmentIndex) => {
         // Calculate which level IDs belong to this segment
         const startLevel = segmentIndex * segmentSize + 1

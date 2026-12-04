@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ExamPlayer } from './exam-player'
 import { ExamResultView } from './exam-result-view'
 import { PartWrite } from './parts'
+import { PartGapfill } from './parts/part-gapfill'
+import { PartMatching } from './parts/part-matching'
 
 import { LevelMap } from '@/components/testlevels'
 import { computeManualMaxScore } from '@/lib/student-exam'
@@ -367,5 +369,72 @@ describe('Sub-project A student exam components', () => {
     fireEvent.click(screen.getByRole('button', { name: /Làm lại phần này/i }))
     expect(screen.queryByText('0/1 đúng')).toBeNull()
     expect(screen.getByRole('button', { name: /A\.\s*Hi there!/i })).not.toBeDisabled()
+  })
+
+  it('PartGapfill renders inline inputs by position when detail.label is empty', () => {
+    const onChange = vi.fn()
+    render(
+      <PartGapfill
+        part={{
+          id: 'p-gf',
+          kind: 'gapfill',
+          title: 'Fill blanks',
+          questions: [
+            {
+              id: 'q-gf',
+              isExample: false,
+              promptHtml: 'I go to {{1}} and study {{2}}.',
+              details: [
+                { id: 'd1', label: '', correctAnswers: ['school'] },
+                { id: 'd2', label: '', correctAnswers: ['English'] },
+              ],
+            },
+          ],
+        }}
+        structureName="Reading & Writing"
+        answers={{}}
+        onChange={onChange}
+      />,
+    )
+
+    const inputs = screen.getAllByRole('textbox')
+    expect(inputs).toHaveLength(2)
+    fireEvent.change(inputs[0]!, { target: { value: 'school' } })
+    expect(onChange).toHaveBeenCalledWith('p-gf', 'd1', 'school')
+  })
+
+  it('PartMatching renders per-detail options when wordBox is empty', () => {
+    const onChange = vi.fn()
+    render(
+      <PartMatching
+        part={{
+          id: 'p-mt',
+          kind: 'matching',
+          title: 'Match places',
+          questions: [
+            {
+              id: 'q-mt',
+              isExample: false,
+              details: [
+                {
+                  id: 'd-mt-1',
+                  label: 'Swim here',
+                  correctAnswers: ['Swimming pool'],
+                  options: ['Swimming pool', 'Library', 'Cinema'],
+                },
+              ],
+            },
+          ],
+        }}
+        structureName="Reading"
+        answers={{}}
+        onChange={onChange}
+      />,
+    )
+
+    const select = screen.getByRole('combobox')
+    expect(screen.getByRole('option', { name: 'Swimming pool' })).toBeInTheDocument()
+    fireEvent.change(select, { target: { value: 'Swimming pool' } })
+    expect(onChange).toHaveBeenCalledWith('p-mt', 'd-mt-1', 'Swimming pool')
   })
 })

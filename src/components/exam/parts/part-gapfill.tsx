@@ -154,9 +154,10 @@ function FormRowsLayout({
             }
             return (
               <div key={q.id} className="flex flex-col gap-2">
-                {q.details.map((d) => {
+                {q.details.map((d, dIdx) => {
                   const userVal = (partAnswers[d.id] as string | undefined) ?? ""
                   const textPrompt = q.promptHtml ?? ""
+                  const labelText = d.label || String(dIdx + 1)
                   const grade = review ? review.getGrade(d.id) : undefined
                   return (
                     <div
@@ -173,12 +174,12 @@ function FormRowsLayout({
                       )}
                     >
                       <span className="w-7 h-7 rounded-full bg-[#1985F6] text-white font-extrabold flex items-center justify-center text-xs shrink-0">
-                        {d.label}
+                        {labelText}
                       </span>
                       <div className="flex-1 flex items-center justify-between gap-4">
                         <SafeHtml
                           as="div"
-                          html={textPrompt.replace(`{{${d.label}}}`, "______")}
+                          html={textPrompt.replace(`{{${labelText}}}`, "______")}
                           className="text-xs font-bold text-slate-700"
                         />
                         <div className="flex items-center gap-2">
@@ -214,6 +215,13 @@ function FormRowsLayout({
   )
 }
 
+function findDetailForLabel(details: ExamDetail[], label: string): ExamDetail | undefined {
+  const exact = details.find((d) => d.label === label)
+  if (exact) return exact
+  const idx = Number.parseInt(label, 10) - 1
+  return Number.isInteger(idx) && idx >= 0 && idx < details.length ? details[idx] : undefined
+}
+
 /** Reading-Writing inline passage: left visuals, right passage + inline blanks */
 function InlinePassageLayout({
   part,
@@ -226,8 +234,13 @@ function InlinePassageLayout({
   const mainQuestion = part.questions.find((q) => !q.isExample)
   const exampleQuestions = part.questions.filter((q) => q.isExample)
   const placeholderLabels = mainQuestion ? referencedLabels(mainQuestion.promptHtml ?? "") : new Set<string>()
+  const referencedIds = new Set(
+    Array.from(placeholderLabels)
+      .map((label) => findDetailForLabel(mainQuestion?.details ?? [], label)?.id)
+      .filter((id): id is string => Boolean(id)),
+  )
   const unreferencedChoices = (mainQuestion?.details ?? []).filter(
-    (d) => d.options && d.options.length > 0 && !placeholderLabels.has(d.label),
+    (d) => d.options && d.options.length > 0 && !referencedIds.has(d.id),
   )
 
   return (
@@ -298,7 +311,7 @@ function InlinePassageLayout({
           <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm text-xs font-semibold text-slate-700 leading-loose">
             {splitPrompt(mainQuestion.promptHtml ?? "").map((seg, i) => {
               if (seg.label) {
-                const detail = mainQuestion.details.find((d) => d.label === seg.label)
+                const detail = findDetailForLabel(mainQuestion.details, seg.label)
                 if (!detail) return <span key={`${seg.label}-${i}`}>{seg.text}</span>
                 const userVal = (partAnswers[detail.id] as string | undefined) ?? ""
                 const grade = review ? review.getGrade(detail.id) : undefined
@@ -337,7 +350,7 @@ function TitleChoiceBlock({
   return (
     <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm flex flex-col gap-3">
       <h4 className="font-black text-xs text-slate-700">
-        ({detail.label}) Choose the best name:
+        {detail.label ? `(${detail.label}) ` : ''}Choose the best name:
       </h4>
       <div className="flex flex-col gap-2">
         {options.map((o) => {

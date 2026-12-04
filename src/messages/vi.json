@@ -14,12 +14,16 @@
     "admin": "Quản trị viên",
     "languageLabel": "Chọn ngôn ngữ",
     "viLabel": "Tiếng Việt",
-    "enLabel": "English"
+    "enLabel": "English",
+    "hidePassword": "Ẩn mật khẩu",
+    "showPassword": "Hiện mật khẩu"
   },
   "Topbar": {
     "homeAria": "Trang chủ",
     "menu": "MENU",
     "openMenuAria": "Mở menu",
+    "unreadAria": "{count} thông báo chưa đọc",
+    "claimableTasksAria": "{count} nhiệm vụ có thể nhận thưởng",
     "challenge": "Thách đấu",
     "writing": "Writing",
     "practiceWriting": "Luyện Viết Thử",
@@ -63,6 +67,7 @@
     "hotlineAria": "Hotline tư vấn"
   },
   "Drawer": {
+    "menuTitle": "Menu Tính Năng",
     "closeMenuAria": "Đóng menu",
     "changePasswordShort": "Đổi MK",
     "signupFull": "Đăng ký tài khoản",
@@ -178,6 +183,7 @@
     },
     "Garden": {
       "islandAlt": "Đảo Vườn Học Tập Diệu Kỳ {brand}",
+      "defaultTagline": "Vương Quốc Luyện Thi Tiếng Anh Diệu Kỳ",
       "greeting": "Xin chào bạn nhỏ!",
       "welcome": "Cùng tớ khám phá các hành trình luyện thi tiếng Anh kỳ thú nhé!",
       "badgeCambridge": "Chuẩn Cambridge & Bộ Giáo Dục",
@@ -277,7 +283,9 @@
       "confirmLabel": "Nhập lại mật khẩu mới",
       "confirmPlaceholder": "Nhập lại mật khẩu mới",
       "processing": "ĐANG XỬ LÝ...",
-      "submit": "ĐỔI MẬT KHẨU"
+      "submit": "ĐỔI MẬT KHẨU",
+      "backToProfile": "Quay lại hồ sơ",
+      "backHome": "Về trang chủ"
     }
   },
   "Placement": {
@@ -490,6 +498,8 @@
     "markAll": "Đánh dấu tất cả",
     "allTab": "Tất cả",
     "unreadTab": "Chưa đọc",
+    "unreadCountSummary": "{count} thông báo chưa đọc",
+    "allReadSummary": "Bạn đã đọc hết thông báo",
     "loading": "Đang tải thông báo…",
     "genericError": "Đã có lỗi xảy ra, vui lòng thử lại.",
     "retry": "Thử lại",
@@ -604,5 +614,43 @@
   "NotFound": {
     "description": "Không tìm thấy trang bạn yêu cầu.",
     "backHome": "Về trang chủ"
+  },
+  "Meta": {
+    "loginTitle": "Đăng nhập",
+    "loginDescription": "Đăng nhập tài khoản {siteName} để làm bài thi thử và theo dõi tiến độ luyện tiếng Anh.",
+    "signupTitle": "Đăng ký",
+    "signupDescription": "Tạo tài khoản {siteName} miễn phí để luyện thi tiếng Anh và lưu lại kết quả bài làm.",
+    "forgotTitle": "Quên mật khẩu",
+    "forgotDescription": "Đặt lại mật khẩu tài khoản {siteName} qua email."
+  },
+  "TestResult": {
+    "defaultStudent": "Học viên",
+    "fallbackTitle": "{level} - Kết quả bài thi",
+    "loading": "Đang tải kết quả bài thi từ máy chủ...",
+    "loadError": "Không tải được chi tiết bài thi.",
+    "closeAria": "Đóng",
+    "closeAlt": "Đóng",
+    "pendingManualBadge": "Đã nộp · Chờ giáo viên chấm tự luận",
+    "completedBadge": "Hoàn thành bài thi",
+    "outOfPoints": "/{total} Điểm",
+    "completionRatePrefix": "Tỷ lệ hoàn thành hiện tại:",
+    "objectiveCorrectCount": " ({correct}/{total} câu trắc nghiệm đúng)",
+    "waitingTeacherGrade": " · Đang chờ giáo viên chấm điểm",
+    "subjectiveGraded": " · Bài thi tự luận đã được chấm",
+    "readingWriting": "Đọc & Viết",
+    "listening": "Nghe",
+    "writingPartTitle": "Phần Viết {n} · {words} từ",
+    "speakingPartTitle": "Phần Nói {n}",
+    "gradedScore": "Đã chấm: {score} điểm",
+    "pendingTeacher": "Chờ giáo viên chấm",
+    "detailsLink": "Chi tiết",
+    "teacherComment": "Nhận xét: {comment}",
+    "detailsCardTitle": "Chi tiết & nhận xét",
+    "feedbackPending": "Phần tự luận Writing/Speaking của bạn đang nằm trong hàng đợi chấm bài của giáo viên. Khi có điểm, điểm tổng sẽ tự động cập nhật.",
+    "feedbackExcellent": "Tuyệt vời! Bạn hoàn thành xuất sắc bài thi thử. Hãy tiếp tục duy trì phong độ này để đạt điểm tối đa nhé!",
+    "feedbackGood": "Khá tốt! Bạn đã nắm chắc các kiến thức cơ bản. Rèn luyện thêm một chút ở phần từ vựng và ngữ pháp để cải thiện điểm số nhé.",
+    "feedbackKeepTrying": "Cố lên! Hãy xem lại đáp án từng câu để rút kinh nghiệm và thử lại lần nữa nhé.",
+    "backToMap": "Về bản đồ",
+    "viewAnswers": "Xem đáp án"
   }
 }

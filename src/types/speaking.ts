@@ -6,6 +6,7 @@
 
 /** Dạng thao tác (phần tương tác không cần ghi âm). */
 export type SpeakingSlideKind =
+  | 'choose' // Dạng chọn đáp án thẻ chữ/emoji đơn giản.
   | 'scene-mark' // Phần 1a (find_object_1): bấm vào đúng vật trong bức tranh cảnh.
   | 'choose-object' // Phần 1b (find_object_2): chọn đúng ảnh trong các lựa chọn.
   | 'drag-object' // Phần 1c (move_object): kéo đồ vật thả vào đúng vị trí trong cảnh.
@@ -15,14 +16,14 @@ export type SpeakingRecordKind = 'mic-answer' | 'mic-zoom' | 'mic-plain'
 
 export type SpeakingQuestionKind = SpeakingSlideKind | SpeakingRecordKind
 
-/** Một lựa chọn ảnh (Phần 1b). */
+/** Một lựa chọn ảnh (Phần 1b) hoặc chữ/emoji. */
 export interface SpeakingChoice {
   /** Id ảnh thật từ API (imageId). */
   id: string
   /** Đường dẫn asset đã thu hoạch. */
-  src: string
+  src?: string
   label: string
-  correct: boolean
+  correct?: boolean
 }
 
 /** Một vật (ô trả lời) nằm trong bức tranh cảnh (Phần 1a/1c). */
@@ -64,6 +65,8 @@ export interface SpeakingQuestion {
   partTitle?: string
   /** Câu tiếng Anh (real: audioSubtitle of the examiner). */
   text: string
+  /** Lời thoại câu hỏi rút gọn nếu chưa tách `text`. */
+  prompt?: string
   /** Nhãn tiếng Việt ngắn dưới câu (nếu có). */
   vi?: string
   /** Nền bức tranh cảnh (scene image). */

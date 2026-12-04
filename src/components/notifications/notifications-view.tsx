@@ -99,7 +99,7 @@ export function NotificationsView(): React.ReactElement {
         </div>
         <span className="hidden sm:flex items-center gap-2 text-blue-300 font-extrabold text-xs uppercase tracking-wider">
           <Bell className="w-4 h-4" />
-          {unreadCount > 0 ? `${unreadCount} thông báo chưa đọc` : "Bạn đã đọc hết thông báo"}
+          {unreadCount > 0 ? t("unreadCountSummary", { count: unreadCount }) : t("allReadSummary")}
         </span>
       </div>
 

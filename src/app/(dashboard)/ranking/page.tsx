@@ -6,6 +6,8 @@ import { getPublicSchools, getStudentRanking } from '@/lib/api/public'
 import { parseRankingQuery } from '@/lib/ranking-params'
 import { fetchPageSiteMetadata } from '@/lib/site-metadata'
 
+export const dynamic = 'force-dynamic'
+
 export function generateMetadata(): Promise<Metadata> {
   return fetchPageSiteMetadata({
     title: 'Bảng xếp hạng',

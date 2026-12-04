@@ -58,7 +58,7 @@ export function PartSpeak({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-slate-500">
-                    Câu {idx + 1} · {q.kind}
+                    Câu {idx + 1} · {q.kind || part.speakKind || 'speaking'}
                   </span>
                   {recordedBlob && (
                     <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
@@ -67,7 +67,7 @@ export function PartSpeak({
                   )}
                 </div>
                 <p className="mt-1 text-sm font-medium text-slate-900">
-                  {q.text || '(Chưa nhập lời thoại câu hỏi)'}
+                  {q.text || q.prompt || '(Chưa nhập lời thoại câu hỏi)'}
                 </p>
                 {q.vi && <p className="mt-0.5 text-xs text-slate-500">{q.vi}</p>}
                 {mediaSrc && (

@@ -271,7 +271,7 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
             <GameButton
               type="submit"
               disabled={profileQuery.isLoading || updateProfile.isPending}
-              className="w-full py-3.5 text-base md:text-lg"
+              className="w-full text-base md:text-lg"
             >
               {updateProfile.isPending ? t('saving') : t('saveChanges')}
             </GameButton>

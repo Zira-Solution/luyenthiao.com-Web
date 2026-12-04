@@ -44,9 +44,12 @@ export const writingPromptSchema = z.object({
   instruction: z.string().default(''),
   images: z.array(writingStoryImageSchema).default([]),
   sampleAnswer: z.string().default(''),
+  text: z.string().optional(),
+  minWords: z.number().int().min(0).optional(),
 })
 
 export const speakingKindSchema = z.enum([
+  'choose',
   'scene-mark',
   'choose-object',
   'drag-object',
@@ -57,9 +60,10 @@ export const speakingKindSchema = z.enum([
 
 export const speakingQuestionSchema = z.object({
   id: z.string(),
-  kind: speakingKindSchema,
+  kind: speakingKindSchema.default('choose'),
   partTitle: z.string().optional(),
-  text: z.string(),
+  text: z.string().default(''),
+  prompt: z.string().optional(),
   vi: z.string().optional(),
   sceneBg: z.string().optional(),
   scene: z
@@ -91,9 +95,9 @@ export const speakingQuestionSchema = z.object({
     .array(
       z.object({
         id: z.string(),
-        src: z.string(),
+        src: z.string().optional(),
         label: z.string(),
-        correct: z.boolean(),
+        correct: z.boolean().optional(),
       }),
     )
     .optional(),

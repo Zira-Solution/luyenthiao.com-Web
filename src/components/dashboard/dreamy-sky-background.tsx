@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { useTranslations } from 'next-intl'
 import { useEffect, useRef } from 'react'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
@@ -16,6 +17,7 @@ import { useSiteConfig } from '@/providers/site-config-provider'
  * - Delicate upward-drifting golden fairy motes Canvas (60fps, GPU-accelerated, pauses on reduced motion)
  */
 export function DreamySkyBackground(): React.ReactElement {
+  const t = useTranslations('Auth.Shell')
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const { config, resolveAsset } = useSiteConfig()
   const bgSrc = resolveAsset(
@@ -94,7 +96,7 @@ export function DreamySkyBackground(): React.ReactElement {
       {/* Semi-Realistic High-Resolution Fantasy Daytime Sky Artwork */}
       <Image
         src={bgSrc}
-        alt={`Bầu trời diệu kỳ ${brandBadge}`}
+        alt={t('skyAlt', { brand: brandBadge })}
         fill
         unoptimized
         priority

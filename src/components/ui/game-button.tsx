@@ -42,7 +42,7 @@ export const GameButton = React.forwardRef<HTMLButtonElement, GameButtonProps>(
         ref={ref}
         {...props}
         className={cn(
-          'group relative w-full cursor-pointer rounded-2xl transition-all duration-150 outline-none active:translate-y-[3px] active:shadow-none',
+          'group relative isolate w-full cursor-pointer rounded-2xl p-0 transition-all duration-150 outline-none active:translate-y-[3px] active:shadow-none',
           'select-none disabled:pointer-events-none disabled:opacity-50',
           className,
         )}
@@ -50,7 +50,7 @@ export const GameButton = React.forwardRef<HTMLButtonElement, GameButtonProps>(
         {/* 3D shadow layer underneath */}
         <div
           className={cn(
-            'absolute inset-x-0 -bottom-1 -z-10 h-full rounded-2xl shadow-lg transition-all group-active:bottom-0',
+            'absolute inset-0 -z-10 translate-y-1 rounded-2xl shadow-lg transition-all group-active:translate-y-0',
             themeStyles.shadow,
           )}
         />

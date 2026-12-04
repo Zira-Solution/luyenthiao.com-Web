@@ -23,6 +23,12 @@ const VOCAB_LEVELS = [
   'ioe',
 ]
 
+function formatTopicLabel(topic: string): string {
+  const trimmed = topic.trim()
+  if (!trimmed) return trimmed
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+}
+
 interface VocabLibraryViewProps {
   embedded?: boolean
 }
@@ -144,7 +150,7 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
           </div>
           <Link
             href="/notebook"
-            className="inline-flex items-center gap-2 rounded-2xl border-2 border-amber-300/60 bg-amber-400/20 px-4 py-2.5 text-sm font-extrabold text-amber-100 backdrop-blur-sm transition-colors hover:bg-amber-400/30"
+            className="inline-flex items-center gap-2 rounded-2xl border-2 border-amber-300/60 bg-amber-950/75 px-4 py-2.5 text-sm font-extrabold text-amber-100 backdrop-blur-sm transition-colors hover:bg-amber-900/85"
           >
             <BookOpen className="h-4 w-4" />
             <span>{t('openNotebook')}</span>
@@ -197,7 +203,7 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
             </option>
             {topicOptions.map((tp) => (
               <option key={tp} value={tp} className="bg-game-dropdown-bg text-white">
-                {tp}
+                {formatTopicLabel(tp)}
               </option>
             ))}
           </select>
@@ -299,7 +305,7 @@ export function VocabLibraryView({ embedded = false }: VocabLibraryViewProps): R
                     </span>
                     {word.topic && (
                       <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-bold text-amber-200">
-                        {word.topic}
+                        {formatTopicLabel(word.topic)}
                       </span>
                     )}
                   </div>

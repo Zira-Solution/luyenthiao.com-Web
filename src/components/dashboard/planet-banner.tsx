@@ -1,7 +1,8 @@
+import { useLocale } from 'next-intl'
 import { useId } from 'react'
 
 import { cn } from '@/lib/utils'
-import type { Planet } from '@/schemas/planet'
+import { localizePlanet, type Planet } from '@/schemas/planet'
 
 /** Theme colours of one planet's banner. Layout, typography and title colour are shared by all. */
 interface BannerTheme {
@@ -108,16 +109,18 @@ interface PlanetBannerProps {
 
 export function PlanetBanner({ planet, levels }: PlanetBannerProps): React.ReactElement {
   const uid = useId()
+  const locale = useLocale()
   const arcId = `${uid}-arc`
   const fillId = `${uid}-fill`
   const shadowId = `${uid}-shadow`
   const colours = THEMES[planet.slug.toLowerCase()] ?? DEFAULT_THEME
-  const title = planet.name.toUpperCase()
+  const localized = localizePlanet(planet, locale)
+  const title = localized.name.toUpperCase()
   const tooWide = title.length * TITLE_SIZE * GLYPH_RATIO > TITLE_ROOM
 
   return (
     <div className="flex flex-col items-center select-none">
-      <h2 className="sr-only">{planet.name}</h2>
+      <h2 className="sr-only">{localized.name}</h2>
       <svg
         data-planet-banner="pearl"
         data-planet-theme={colours.name}
@@ -183,7 +186,7 @@ export function PlanetBanner({ planet, levels }: PlanetBannerProps): React.React
           colours.subtitle,
         )}
       >
-        {planet.description}
+        {localized.description}
       </p>
 
       {levels.length > 0 && (

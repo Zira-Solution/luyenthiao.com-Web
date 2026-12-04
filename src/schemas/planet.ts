@@ -4,7 +4,9 @@ import { z } from '@/lib/zod'
 const planetSchema = z.object({
   slug: z.string(),
   name: z.string(),
+  nameEn: z.string().optional(),
   subtitle: z.string(),
+  subtitleEn: z.string().optional(),
   image: z.string(),
   linkUrl: z.string(),
   glowColor: z.string(),
@@ -20,7 +22,9 @@ export const planetsSchema = z.array(planetSchema)
 export interface Planet {
   slug: string
   name: string
+  nameEn?: string
   description: string
+  descriptionEn?: string
   image: string
   glowColor: string
   ribbonFrom: string
@@ -31,6 +35,17 @@ export interface Planet {
   href: string
   /** True while the target route does not exist yet (`/challenges`: sub-project 5). */
   comingSoon: boolean
+}
+
+export function localizePlanet(
+  planet: Planet,
+  locale: string,
+): { name: string; description: string } {
+  const isEn = locale === 'en'
+  return {
+    name: isEn && planet.nameEn?.trim() ? planet.nameEn : planet.name,
+    description: isEn && planet.descriptionEn?.trim() ? planet.descriptionEn : planet.description,
+  }
 }
 
 /**
@@ -158,6 +173,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     slug: 'toefl_junior',
     name: 'TOEFL JUNIOR',
     description: 'Tinh Cầu Hoa Tiên',
+    descriptionEn: 'Fairy Flower Planet',
     image: '/assets/planets/planet_time_oasis.webp',
     glowColor: '#eab308',
     ribbonFrom: '#f59e0b',
@@ -169,6 +185,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     slug: 'ket',
     name: 'KET',
     description: 'Vương Quốc Băng Giá',
+    descriptionEn: 'Frosty Wonderland',
     image: '/assets/planets/planet_frosty_wonderland.webp',
     glowColor: '#38bdf8',
     ribbonFrom: '#7dd3fc',
@@ -180,6 +197,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     slug: 'pet',
     name: 'PET',
     description: 'Xứ Sở San Hô',
+    descriptionEn: 'Coral Wonderland',
     image: '/assets/planets/planet_coral_wonderland.webp',
     glowColor: '#06b6d4',
     ribbonFrom: '#22d3ee',
@@ -191,6 +209,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     slug: 'ioe',
     name: 'IOE',
     description: 'Đấu Trường Cổ Tích',
+    descriptionEn: 'Fairy Tale Arena',
     image: '/clone-assets/media/planet_ioe.webp',
     glowColor: '#3b82f6',
     ribbonFrom: '#3b82f6',
@@ -202,6 +221,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     slug: 'arabian',
     name: 'SET PRIMARY',
     description: 'Ốc Đảo Nghìn Lẻ Một Đêm',
+    descriptionEn: 'Arabian Nights Oasis',
     image: '/assets/planets/planet_arabian_nights.webp',
     glowColor: '#f59e0b',
     ribbonFrom: '#fbbf24',
@@ -213,6 +233,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     slug: 'melody',
     name: 'SET JUNIOR',
     description: 'Hòn Đảo Giai Điệu',
+    descriptionEn: 'Melody Island',
     image: '/assets/planets/planet_melody_island.webp',
     glowColor: '#ec4899',
     ribbonFrom: '#f472b6',
@@ -224,6 +245,7 @@ export const ADVENTURE_WORLDS: readonly Planet[] = [
     slug: 'time_kingdom',
     name: 'TIME KINGDOM',
     description: 'Vương Quốc Thời Gian',
+    descriptionEn: 'Time Kingdom',
     image: '/planets/clock_kingdom/poster.webp',
     glowColor: '#f59e0b',
     ribbonFrom: '#fbbf24',
@@ -255,7 +277,7 @@ const LEGACY_PLANET_IMAGE_UPGRADES: Record<string, string> = {
   '/assets/planets/planet_melody_island.png': '/assets/planets/planet_melody_island.webp',
 }
 
-function upgradeLegacyPlanetImage(url: string): string {
+export function upgradeLegacyPlanetImage(url: string): string {
   return LEGACY_PLANET_IMAGE_UPGRADES[url] ?? url
 }
 
@@ -313,6 +335,9 @@ export function toPlanets(rows: z.output<typeof planetsSchema>): Planet[] {
           : `/testlevels/${row.slug}`
       const description = formatWorldSubtitle(row.subtitle, row.slug)
       const name = row.name.trim() || override?.name || row.slug
+      const nameEn = row.nameEn?.trim() || undefined
+      const fallbackDescEn = ADVENTURE_WORLDS.find((w) => w.slug === row.slug)?.descriptionEn
+      const descriptionEn = row.subtitleEn?.trim() || fallbackDescEn || undefined
       const rawImage = row.image.trim()
       const image = rawImage
         ? upgradeLegacyPlanetImage(rawImage)
@@ -320,7 +345,9 @@ export function toPlanets(rows: z.output<typeof planetsSchema>): Planet[] {
       return {
         slug: row.slug,
         name,
+        ...(nameEn ? { nameEn } : {}),
         description,
+        ...(descriptionEn ? { descriptionEn } : {}),
         image,
         glowColor: row.glowColor,
         ribbonFrom: row.ribbonFrom,

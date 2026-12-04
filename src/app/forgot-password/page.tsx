@@ -1,13 +1,15 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
+import { getTranslations } from 'next-intl/server'
 
 import { ForgotPasswordForm } from '@/components/auth'
 import { fetchPageSiteMetadata } from '@/lib/site-metadata'
 
-export function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Meta')
   return fetchPageSiteMetadata({
-    title: 'Quên mật khẩu',
-    description: 'Đặt lại mật khẩu tài khoản {siteName} qua email.',
+    title: t('forgotTitle'),
+    description: t('forgotDescription', { siteName: '{siteName}' }),
     keywords: ['quên mật khẩu', 'đặt lại mật khẩu', '{siteName}'],
     canonical: '/forgot-password',
   })

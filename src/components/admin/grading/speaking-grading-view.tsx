@@ -235,15 +235,15 @@ function SpeakingGradingWorkspace({ sub }: { sub: AdminSpeakingSubmission }): Re
                         )}
                       </div>
 
-                      {question?.text && (
+                      {(question?.text || question?.prompt) && (
                         <div className="mt-2 flex items-start gap-2 text-sm text-slate-900">
                           <Volume2
                             className="mt-0.5 size-4 shrink-0 text-blue-600"
                             aria-hidden="true"
                           />
                           <div>
-                            <p className="font-medium">{question.text}</p>
-                            {question.vi && <p className="text-xs text-slate-500">{question.vi}</p>}
+                            <p className="font-medium">{question?.text || question?.prompt}</p>
+                            {question?.vi && <p className="text-xs text-slate-500">{question.vi}</p>}
                           </div>
                         </div>
                       )}
@@ -389,7 +389,7 @@ function SpeakingGradingWorkspace({ sub }: { sub: AdminSpeakingSubmission }): Re
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
                 />
                 <p className="mt-1 text-[11px] text-slate-500">
-                  Sau khi lưu, điểm tổng bài thi (`ExamAttempt`) sẽ tự động tính lại ngay.
+                  Sau khi lưu, điểm tổng bài thi sẽ tự động tính lại ngay.
                 </p>
               </div>
 

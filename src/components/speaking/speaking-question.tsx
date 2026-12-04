@@ -84,14 +84,18 @@ function SelectableChoices({
           }
           aria-label={c.label}
         >
-          <Image
-            src={c.src}
-            alt={c.label}
-            width={0}
-            height={0}
-            sizes="100vw"
-            className="h-auto max-h-full w-auto rounded-xl"
-          />
+          {c.src ? (
+            <Image
+              src={c.src}
+              alt={c.label}
+              width={0}
+              height={0}
+              sizes="100vw"
+              className="h-auto max-h-full w-auto rounded-xl"
+            />
+          ) : (
+            <span className="text-3xl font-bold text-slate-800 sm:text-4xl">{c.label}</span>
+          )}
         </button>
       ))}
     </div>
@@ -253,7 +257,7 @@ export function SpeakingQuestion({
         />
       )}
 
-      {question.kind === 'choose-object' && (
+      {(question.kind === 'choose-object' || question.kind === 'choose') && (
         <SelectableChoices
           question={question}
           selected={local.selected}

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import planets from '@/schemas/__fixtures__/planets.json'
 import {
   formatWorldSubtitle,
+  localizePlanet,
   onlyAnimatedPlanets,
   planetsSchema,
   toPlanets,
@@ -47,7 +48,9 @@ describe('planets', () => {
     expect(result[0]).toEqual({
       slug: 'starters',
       name: 'STARTERS',
+      nameEn: 'STARTERS',
       description: 'Đấu Trường Tri Thức',
+      descriptionEn: 'Sweet Candy Island',
       image: '/assets/planets/planet_candy_wonderland.webp',
       mapBackground: '/clone-assets/exam/bg-map.73c46437.jpg',
       mapTotal: 200,
@@ -165,5 +168,18 @@ describe('planets', () => {
     const [mappedCurrent] = toPlanets([{ ...toeflJunior, subtitle: 'Tinh Cầu Hoa Tiên' }])
     expect(mappedLegacy?.description).toBe('Tinh Cầu Hoa Tiên')
     expect(mappedCurrent?.description).toBe('Tinh Cầu Hoa Tiên')
+  })
+
+  it('localizePlanet picks English nameEn and descriptionEn when locale is en', () => {
+    const result = toPlanets(planetsSchema.parse(planets))
+    const timeKingdom = result.find((p) => p.slug === 'time_kingdom')!
+    expect(localizePlanet(timeKingdom, 'vi')).toEqual({
+      name: 'TIME KINGDOM',
+      description: 'Vương Quốc Thời Gian',
+    })
+    expect(localizePlanet(timeKingdom, 'en')).toEqual({
+      name: 'TIME KINGDOM',
+      description: 'Time Kingdom',
+    })
   })
 })

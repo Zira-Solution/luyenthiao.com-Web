@@ -142,5 +142,13 @@ export function SpeakingFlow({
     return <SpeakingMicCheck onSkip={() => setPhase('take')} onDone={() => setPhase('take')} />
   }
 
-  return <SpeakingIntro name={test.name} onStart={() => setPhase('miccheck')} onBack={handleExit} />
+  return (
+    <SpeakingIntro
+      name={test.name}
+      timeLabel={test.attempt.time}
+      diamond={test.attempt.diamond}
+      onStart={() => setPhase('miccheck')}
+      onBack={handleExit}
+    />
+  )
 }

@@ -1,12 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 
 import { GameButton } from "@/components/ui/game-button";
 import { GameInput } from "@/components/ui/game-input";
+import { ROUTES } from "@/constants";
 import { useChangePassword } from "@/hooks";
 import { ApiError } from "@/lib/api-client";
 import { z } from "@/lib/zod";
@@ -72,10 +74,19 @@ export function ChangePasswordForm(): React.ReactElement {
 
         <form onSubmit={handleSubmit(onSubmit)} className="w-full flex flex-col gap-5">
           <div className="w-full">
-            <label className="block text-white/80 font-bold text-xs md:text-sm mb-2 ml-1 tracking-wide uppercase">
+            <label
+              htmlFor="cp-current-password"
+              className="block text-white/80 font-bold text-xs md:text-sm mb-2 ml-1 tracking-wide uppercase"
+            >
               {t("currentLabel")}
             </label>
-            <GameInput type="password" placeholder={t("currentPlaceholder")} {...register("currentPassword")} />
+            <GameInput
+              id="cp-current-password"
+              type="password"
+              autoComplete="current-password"
+              placeholder={t("currentPlaceholder")}
+              {...register("currentPassword")}
+            />
             {errors.currentPassword && (
               <p className="mt-1.5 ml-1 text-red-400 text-xs font-bold">
                 {errors.currentPassword.message}
@@ -84,21 +95,35 @@ export function ChangePasswordForm(): React.ReactElement {
           </div>
 
           <div className="w-full">
-            <label className="block text-white/80 font-bold text-xs md:text-sm mb-2 ml-1 tracking-wide uppercase">
+            <label
+              htmlFor="cp-new-password"
+              className="block text-white/80 font-bold text-xs md:text-sm mb-2 ml-1 tracking-wide uppercase"
+            >
               {t("newPasswordLabel")}
             </label>
-            <GameInput type="password" placeholder={t("newPasswordPlaceholder")} {...register("newPassword")} />
+            <GameInput
+              id="cp-new-password"
+              type="password"
+              autoComplete="new-password"
+              placeholder={t("newPasswordPlaceholder")}
+              {...register("newPassword")}
+            />
             {errors.newPassword && (
               <p className="mt-1.5 ml-1 text-red-400 text-xs font-bold">{errors.newPassword.message}</p>
             )}
           </div>
 
           <div className="w-full">
-            <label className="block text-white/80 font-bold text-xs md:text-sm mb-2 ml-1 tracking-wide uppercase">
+            <label
+              htmlFor="cp-confirm-password"
+              className="block text-white/80 font-bold text-xs md:text-sm mb-2 ml-1 tracking-wide uppercase"
+            >
               {t("confirmLabel")}
             </label>
             <GameInput
+              id="cp-confirm-password"
               type="password"
+              autoComplete="new-password"
               placeholder={t("confirmPlaceholder")}
               {...register("confirmNewPassword")}
             />
@@ -120,6 +145,15 @@ export function ChangePasswordForm(): React.ReactElement {
             </GameButton>
           </div>
         </form>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs font-bold">
+          <Link href={ROUTES.ACCOUNT} className="text-amber-300 transition hover:text-amber-200">
+            {t("backToProfile")}
+          </Link>
+          <Link href={ROUTES.HOME} className="text-white/70 transition hover:text-white">
+            {t("backHome")}
+          </Link>
+        </div>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import React, { forwardRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -12,9 +13,11 @@ export interface GameInputProps extends React.InputHTMLAttributes<HTMLInputEleme
 
 export const GameInput = forwardRef<HTMLInputElement, GameInputProps>(
   ({ className, type, variant = "clay", ...props }, ref) => {
+    const tc = useTranslations("Common");
     const [showPassword, setShowPassword] = useState(false);
     const isPassword = type === "password";
     const actualType = isPassword && showPassword ? "text" : type;
+    const toggleAriaLabel = showPassword ? tc("hidePassword") : tc("showPassword");
 
     if (variant === "image") {
       return (
@@ -37,6 +40,7 @@ export const GameInput = forwardRef<HTMLInputElement, GameInputProps>(
                 <button 
                   type="button" 
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={toggleAriaLabel}
                   className="text-white hover:text-white/80 transition-colors focus:outline-none cursor-pointer"
                 >
                   {showPassword ? <EyeOff size={24} /> : <Eye size={24} />}
@@ -98,6 +102,7 @@ export const GameInput = forwardRef<HTMLInputElement, GameInputProps>(
               <button 
                 type="button" 
                 onClick={() => setShowPassword(!showPassword)}
+                aria-label={toggleAriaLabel}
                 className="text-blue-300 hover:text-white transition-colors focus:outline-none cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}

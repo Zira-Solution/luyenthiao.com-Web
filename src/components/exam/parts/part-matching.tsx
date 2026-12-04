@@ -18,11 +18,12 @@ export function PartMatching({
 }: PartRendererProps): ReactElement {
   const partAnswers = answers[part.id] ?? {}
   const letterOptions = (part.wordBox ?? []).map((w) => w.label).filter(Boolean)
+  const hasWordBox = (part.wordBox ?? []).length > 0
   const items = part.questions.filter((q) => !q.isExample)
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-5 h-full overflow-hidden">
-      <div className="md:col-span-6 flex flex-col gap-3 overflow-y-auto pr-1">
+      <div className={cn("flex flex-col gap-3 overflow-y-auto pr-1", hasWordBox ? "md:col-span-6" : "md:col-span-12")}>
         <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl mb-2 shadow-sm shrink-0">
           <span className="px-2 py-0.5 bg-violet-600 text-white font-extrabold text-[9px] uppercase rounded tracking-wider">
             {structureName}
@@ -39,6 +40,8 @@ export function PartMatching({
         {items.map((q) => {
           const detail = q.details[0]
           if (!detail) return null
+          const rowOptions =
+            detail.options && detail.options.length > 0 ? detail.options : letterOptions
           const userLetter = (partAnswers[detail.id] as string | undefined) ?? ""
           const grade = review ? review.getGrade(detail.id) : undefined
 
@@ -46,7 +49,7 @@ export function PartMatching({
             <div
               key={q.id}
               className={cn(
-                "flex items-center justify-between p-2.5 rounded-xl shadow-sm",
+                "flex items-center justify-between gap-3 p-2.5 rounded-xl shadow-sm",
                 review
                   ? grade?.status === "correct"
                     ? "border-2 border-emerald-500 bg-emerald-50"
@@ -68,13 +71,13 @@ export function PartMatching({
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <select
                   value={userLetter}
                   disabled={Boolean(review)}
                   onChange={(e) => onChange(part.id, detail.id, e.target.value || null)}
                   className={cn(
-                    "w-14 h-9 rounded-lg border-2 bg-white text-center font-black text-xs text-slate-700 focus:outline-none",
+                    "min-w-14 w-auto max-w-[210px] px-2 h-9 rounded-lg border-2 bg-white text-center font-black text-xs text-slate-700 focus:outline-none",
                     review
                       ? "pointer-events-none"
                       : "border-slate-200 focus:border-[#1985F6]",
@@ -83,7 +86,7 @@ export function PartMatching({
                   )}
                 >
                   <option value="">-</option>
-                  {letterOptions.map((l) => (
+                  {rowOptions.map((l) => (
                     <option key={l} value={l}>
                       {l}
                     </option>
@@ -95,25 +98,27 @@ export function PartMatching({
         })}
       </div>
 
-      <div className="md:col-span-6 bg-slate-100/60 border border-slate-200/50 p-4 rounded-2xl h-full overflow-y-auto">
-        <div className="grid grid-cols-2 gap-3.5">
-          {(part.wordBox ?? []).map((img) => (
-            <div
-              key={img.label}
-              className="bg-white p-2 rounded-xl border border-slate-200 flex flex-col items-center gap-1 shadow-sm relative"
-            >
-              <div className="relative w-full aspect-square rounded-lg overflow-hidden border border-slate-100 bg-slate-50">
-                {img.imageId && (
-                  <Image src={img.imageId} alt="" fill className="object-contain p-1" />
-                )}
+      {hasWordBox && (
+        <div className="md:col-span-6 bg-slate-100/60 border border-slate-200/50 p-4 rounded-2xl h-full overflow-y-auto">
+          <div className="grid grid-cols-2 gap-3.5">
+            {(part.wordBox ?? []).map((img) => (
+              <div
+                key={img.label}
+                className="bg-white p-2 rounded-xl border border-slate-200 flex flex-col items-center gap-1 shadow-sm relative"
+              >
+                <div className="relative w-full aspect-square rounded-lg overflow-hidden border border-slate-100 bg-slate-50">
+                  {img.imageId && (
+                    <Image src={img.imageId} alt="" fill className="object-contain p-1" />
+                  )}
+                </div>
+                <span className="w-5 h-5 rounded-full bg-[#1985F6] text-white text-[10px] font-black flex items-center justify-center shadow">
+                  {img.label}
+                </span>
               </div>
-              <span className="w-5 h-5 rounded-full bg-[#1985F6] text-white text-[10px] font-black flex items-center justify-center shadow">
-                {img.label}
-              </span>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }
