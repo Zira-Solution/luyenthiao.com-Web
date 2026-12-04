@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
@@ -14,11 +14,38 @@ import { useAuthStore } from '@/store/auth-store'
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   replace: vi.fn(),
+  socketHandlers: new Map<string, Set<(...args: unknown[]) => void>>(),
+  socketEmit: vi.fn(),
+  socketConnected: false,
 }))
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push, replace: mocks.replace }),
 }))
+
+vi.mock('@/lib/challenge-socket', () => {
+  const fakeSocket = {
+    get connected() {
+      return mocks.socketConnected
+    },
+    emit: (...args: unknown[]) => mocks.socketEmit(...args),
+    on: (event: string, cb: (...args: unknown[]) => void) => {
+      if (!mocks.socketHandlers.has(event)) mocks.socketHandlers.set(event, new Set())
+      mocks.socketHandlers.get(event)!.add(cb)
+    },
+    off: (event: string, cb: (...args: unknown[]) => void) => {
+      mocks.socketHandlers.get(event)?.delete(cb)
+    },
+    disconnect: vi.fn(),
+    connect: vi.fn(),
+    auth: {},
+  }
+  return {
+    getSharedChallengeSocket: () => fakeSocket,
+    updateChallengeSocketToken: vi.fn(),
+    createChallengeSocket: () => fakeSocket,
+  }
+})
 
 vi.mock('@/hooks', () => ({
   usePublicExams: () => ({
@@ -84,6 +111,9 @@ describe('Challenge UI views', () => {
   beforeEach(() => {
     mocks.push.mockReset()
     mocks.replace.mockReset()
+    mocks.socketEmit.mockReset()
+    mocks.socketHandlers.clear()
+    mocks.socketConnected = false
     useAuthStore.setState({
       status: 'authenticated',
       accessToken: 'jwt',
@@ -226,7 +256,69 @@ describe('Challenge UI views', () => {
     expect(screen.getByText('5 pts')).toBeInTheDocument()
   })
 
-  it('renders ChallengeRoomView waiting state in English when locale is en', () => {
+  it('ChallengeLobbyView requires 6-character code and supports level aliases', () => {
+    render(<ChallengeLobbyView planets={[]} initialSlug="candy" />)
+    fireEvent.change(screen.getByLabelText('Mã phòng thi đấu'), {
+      target: { value: 'AB1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Tham Gia Ngay/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent('6')
+    expect(mocks.push).not.toHaveBeenCalled()
+  })
+
+  it('ChallengeQuestionCard renders media, gapfill select options, and spatial color dragdrop', () => {
+    const onChangeDetail = vi.fn()
+    const dd: ClientQuestion = {
+      id: 'q-dd',
+      kind: 'dragdrop',
+      title: 'Kéo thả màu',
+      promptHtml: '/clone-assets/test/scene.png',
+      audioUrl: '/clone-assets/test/audio.mp3',
+      wordBox: [{ label: '#ff0000' }, { label: 'Ben' }],
+      details: [
+        { id: 'slot1', box: { left: '10%', top: '20%', width: '20%', height: '10%' } },
+        { id: 'slot2', box: { left: '50%', top: '20%', width: '20%', height: '10%' } },
+      ],
+    }
+    const { rerender } = render(
+      <ChallengeQuestionCard
+        question={dd}
+        index={0}
+        total={2}
+        answers={{ slot1: '#ff0000' }}
+        onChangeDetail={onChangeDetail}
+      />,
+    )
+    expect(screen.getByLabelText('Audio câu hỏi')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Red' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ben' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Vị trí 2:' }))
+    expect(onChangeDetail).toHaveBeenCalledWith('slot2', 'Ben')
+
+    const gfSelect: ClientQuestion = {
+      id: 'q-gf-select',
+      kind: 'gapfill',
+      title: 'Chọn từ',
+      promptHtml: '<p>There {{1}} a dog.</p>',
+      details: [{ id: 'g1', label: '1', options: ['is', 'are'] }],
+    }
+    rerender(
+      <ChallengeQuestionCard
+        question={gfSelect}
+        index={1}
+        total={2}
+        answers={{}}
+        onChangeDetail={onChangeDetail}
+      />,
+    )
+    fireEvent.change(screen.getByRole('combobox', { name: 'Ô trống 1' }), {
+      target: { value: 'is' },
+    })
+    expect(onChangeDetail).toHaveBeenCalledWith('g1', 'is')
+  })
+
+  it('renders ChallengeRoomView loading & waiting state with start guard in English when locale is en', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(
       <QueryClientProvider client={qc}>
@@ -235,8 +327,25 @@ describe('Challenge UI views', () => {
         </SiteConfigProvider>
       </QueryClientProvider>,
     )
-    expect(screen.getByText(/Waiting Room/i)).toBeInTheDocument()
+    expect(screen.getByText(/Loading battle room/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Leave room/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Copy code/i })).toBeInTheDocument()
+
+    act(() => {
+      for (const cb of mocks.socketHandlers.get('room:state') ?? []) {
+        cb({
+          code: 'AB12CD',
+          status: 'waiting',
+          levelSlug: 'flyers',
+          examId: 'ex-1',
+          title: 'Flyers Clash',
+          maxPlayers: 4,
+          totalQuestions: 5,
+          players: [{ id: 'p1', userId: 99, name: 'Minh', isBot: false, isHost: true, score: 0 }],
+        })
+      }
+    })
+    expect(screen.getByText(/Waiting Room \(1\/4\)/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Start Match/i })).toBeDisabled()
   })
 })

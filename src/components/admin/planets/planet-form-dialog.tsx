@@ -4,6 +4,7 @@ import { Loader2, X } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
 import { MediaPickerField } from '@/components/admin/media'
+import { useEscapeKey } from '@/lib/use-escape-key'
 import type { AdminPlanet, SaveAdminPlanetInput } from '@/schemas/admin-planet'
 
 export interface PlanetFormDialogProps {
@@ -43,6 +44,10 @@ function PlanetFormDialogInner({
   const [ribbonTo, setRibbonTo] = useState(() => editing?.ribbonTo || '#f43f5e')
   const [visible, setVisible] = useState(() => editing?.visible ?? true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  useEscapeKey(true, () => {
+    if (!submitting) onClose()
+  })
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -101,6 +106,9 @@ function PlanetFormDialogInner({
       role="dialog"
       aria-modal="true"
       aria-label={editing ? 'Chỉnh sửa hành tinh' : 'Thêm hành tinh mới'}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) onClose()
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-800/40 p-4"
     >
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
@@ -139,6 +147,7 @@ function PlanetFormDialogInner({
               <input
                 id="planet-slug"
                 type="text"
+                maxLength={64}
                 value={slug}
                 disabled={Boolean(editing)}
                 onChange={(e) => setSlug(e.target.value)}
@@ -157,6 +166,7 @@ function PlanetFormDialogInner({
               <input
                 id="planet-level"
                 type="text"
+                maxLength={64}
                 value={level}
                 onChange={(e) => setLevel(e.target.value)}
                 placeholder="VD: Pre A1, A1, B1..."
@@ -174,6 +184,7 @@ function PlanetFormDialogInner({
               <input
                 id="planet-name"
                 type="text"
+                maxLength={120}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="VD: STARTERS"
@@ -191,6 +202,7 @@ function PlanetFormDialogInner({
               <input
                 id="planet-name-en"
                 type="text"
+                maxLength={120}
                 value={nameEn}
                 onChange={(e) => setNameEn(e.target.value)}
                 placeholder="VD: STARTERS"
@@ -208,6 +220,7 @@ function PlanetFormDialogInner({
               <input
                 id="planet-sub"
                 type="text"
+                maxLength={160}
                 value={subtitle}
                 onChange={(e) => setSubtitle(e.target.value)}
                 placeholder="VD: Hòn Đảo Kẹo Ngọt"
@@ -225,6 +238,7 @@ function PlanetFormDialogInner({
               <input
                 id="planet-sub-en"
                 type="text"
+                maxLength={160}
                 value={subtitleEn}
                 onChange={(e) => setSubtitleEn(e.target.value)}
                 placeholder="VD: Sweet Candy Island"
@@ -242,6 +256,7 @@ function PlanetFormDialogInner({
               <input
                 id="planet-link"
                 type="text"
+                maxLength={300}
                 value={linkUrl}
                 onChange={(e) => setLinkUrl(e.target.value)}
                 placeholder="Để trống để dùng /testlevels/<slug>"

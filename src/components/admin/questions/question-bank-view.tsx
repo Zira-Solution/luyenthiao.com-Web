@@ -14,6 +14,7 @@ import {
   useDeleteAdminQuestion,
   useUpdateAdminQuestion,
 } from '@/hooks/admin'
+import { useDebouncedValue } from '@/lib/use-debounced-value'
 import {
   QUESTION_KINDS,
   SKILL_TAGS,
@@ -44,6 +45,7 @@ function questionSummary(item: AdminQuestion): string {
 
 export function QuestionBankView(): ReactElement {
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search, 300)
   const [level, setLevel] = useState('')
   const [skill, setSkill] = useState('')
   const [kind, setKind] = useState('')
@@ -57,7 +59,7 @@ export function QuestionBankView(): ReactElement {
     level: level || undefined,
     skill: skill || undefined,
     kind: kind || undefined,
-    q: search.trim() || undefined,
+    q: debouncedSearch.trim() || undefined,
     page,
     limit: PAGE_LIMIT,
   })

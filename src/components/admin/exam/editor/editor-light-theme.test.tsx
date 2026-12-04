@@ -173,6 +173,7 @@ describe('exam editor light theme & API persistence', () => {
     })
 
     it('creates a new exam via API mutation and updates an existing one', async () => {
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
       mocks.createMutateAsync.mockResolvedValueOnce(makeExam())
       const first = render(<ExamEditor examId="new" />)
       fireEvent.change(screen.getByPlaceholderText('VD: Movers Practice Test 1'), {
@@ -196,6 +197,11 @@ describe('exam editor light theme & API persistence', () => {
           exam: expect.objectContaining({ name: 'Movers Practice Test 1' }),
         })
       })
+
+      confirmSpy.mockReturnValueOnce(false)
+      fireEvent.click(screen.getByRole('button', { name: /Lưu đề/ }))
+      expect(mocks.updateMutateAsync).toHaveBeenCalledTimes(1)
+      confirmSpy.mockRestore()
     })
 
     it('keeps the back button working in the header actions', () => {

@@ -8,13 +8,17 @@ import {
   listAdminVocab,
   updateAdminVocab,
 } from '@/lib/api/admin/vocab'
+import { retryTransient, useIsAuthenticated } from '@/lib/private-query'
 import { queryKeys, type AdminVocabQueryParams } from '@/lib/query-keys'
 import type { SaveAdminVocabInput } from '@/schemas/admin-vocab'
 
 export function useAdminVocab(params?: AdminVocabQueryParams) {
+  const enabled = useIsAuthenticated()
   return useQuery({
     queryKey: queryKeys.adminVocab(params),
     queryFn: () => listAdminVocab(params),
+    enabled,
+    retry: retryTransient,
   })
 }
 

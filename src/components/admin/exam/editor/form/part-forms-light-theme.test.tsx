@@ -269,8 +269,11 @@ describe('part forms light theme', () => {
       fireEvent.change(selects[0] as HTMLElement, { target: { value: 'B' } })
       expect(storedPart().questions[0]?.details[0]?.correctAnswers).toEqual(['B'])
 
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
       fireEvent.click(screen.getAllByRole('button', { name: 'Xóa vật phẩm' })[1] as HTMLElement)
+      expect(confirmSpy).toHaveBeenCalledTimes(1)
       expect(storedPart().questions).toHaveLength(1)
+      confirmSpy.mockRestore()
     })
   })
 

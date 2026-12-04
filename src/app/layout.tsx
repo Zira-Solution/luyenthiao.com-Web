@@ -3,7 +3,7 @@ import { getLocale } from 'next-intl/server'
 
 import { ThemeProvider } from '@/components/common'
 import { fetchPublicSiteConfigSsr } from '@/lib/api/public-site-config'
-import { baloo2, inter, nunito } from '@/lib/fonts'
+import { baloo2, nunito } from '@/lib/fonts'
 import { parseSiteLocale } from '@/lib/i18n-messages'
 import { buildRootMetadata } from '@/lib/site-metadata'
 import { AuthProvider } from '@/providers/auth-provider'
@@ -34,7 +34,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${baloo2.variable} ${nunito.variable} ${inter.variable}`}
+      className={`${baloo2.variable} ${nunito.variable}`}
     >
       <body className="font-sans antialiased">
         <ThemeProvider

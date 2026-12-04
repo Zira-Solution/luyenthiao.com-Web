@@ -8,13 +8,17 @@ import {
   listAdminSchools,
   updateAdminSchool,
 } from '@/lib/api/admin/schools'
+import { retryTransient, useIsAuthenticated } from '@/lib/private-query'
 import { queryKeys } from '@/lib/query-keys'
 import type { SaveAdminSchoolInput } from '@/schemas/admin-school'
 
 export function useAdminSchools() {
+  const enabled = useIsAuthenticated()
   return useQuery({
     queryKey: queryKeys.adminSchools(),
     queryFn: listAdminSchools,
+    enabled,
+    retry: retryTransient,
   })
 }
 

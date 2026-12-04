@@ -111,6 +111,10 @@ describe('admin media components light theme', () => {
     expectNoDarkMarkers(dialog.className)
     expectNoDarkMarkers(dialog.innerHTML)
 
+    const fileInput = dialog.querySelector('input[type="file"]') as HTMLInputElement
+    expect(fileInput.accept).toContain('.ico')
+    expect(screen.getByRole('button', { name: 'Xóa hero.png' })).not.toHaveClass('hidden')
+
     // Tab Kho R2 (Cloud) là mặc định khi R2 configured: chọn item R2
     fireEvent.click(screen.getByRole('button', { name: 'hero.png' }))
     expect(onSelect).toHaveBeenCalledWith('https://pub-123.r2.dev/hero.png')

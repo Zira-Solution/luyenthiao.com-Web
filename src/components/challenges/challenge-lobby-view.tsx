@@ -4,13 +4,17 @@ import { ArrowRight, History, PlusCircle, Swords, Trophy, Users } from 'lucide-r
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { ChallengeCustomBackdrop } from './challenge-backdrop'
 
 import { useChallengeHistory, usePublicExams } from '@/hooks'
 import { getSharedChallengeSocket } from '@/lib/challenge-socket'
-import { levelLabel } from '@/lib/level-label'
+import {
+  isSameChallengeLevel,
+  levelLabel,
+  normalizeChallengeLevelSlug,
+} from '@/lib/level-label'
 import { cn } from '@/lib/utils'
 import type { Planet } from '@/schemas/planet'
 import { useAuthStore } from '@/store/auth-store'
@@ -29,6 +33,9 @@ const DEFAULT_LEVEL_OPTIONS = [
   'toefl_primary',
   'toefl_junior',
   'ioe',
+  'arabian',
+  'melody',
+  'time_kingdom',
 ]
 
 function isObjectiveChallengeExam(skills: string[]): boolean {
@@ -50,16 +57,25 @@ export function ChallengeLobbyView({
   const authed = authStatus === 'authenticated' && Boolean(accessToken)
 
   const levelChoices = useMemo(() => {
-    const slugs = new Set<string>()
-    for (const p of planets) {
-      if (p.slug) slugs.add(p.slug)
+    const byCanonical = new Map<string, string>()
+    const addSlug = (raw: string) => {
+      if (!raw) return
+      const canonical = normalizeChallengeLevelSlug(raw)
+      if (!byCanonical.has(canonical)) byCanonical.set(canonical, canonical)
     }
-    for (const s of DEFAULT_LEVEL_OPTIONS) slugs.add(s)
-    return Array.from(slugs)
+    for (const p of planets) {
+      if (p.slug) addSlug(p.slug)
+    }
+    for (const s of DEFAULT_LEVEL_OPTIONS) addSlug(s)
+    return Array.from(byCanonical.values())
   }, [planets])
 
   const defaultLevel =
-    initialSlug && levelChoices.includes(initialSlug) ? initialSlug : (levelChoices[0] ?? 'starters')
+    initialSlug
+      ? (levelChoices.find((slug) => isSameChallengeLevel(slug, initialSlug)) ??
+        levelChoices[0] ??
+        'starters')
+      : (levelChoices[0] ?? 'starters')
 
   const [levelSlug, setLevelSlug] = useState(defaultLevel)
   const [selectedExamId, setSelectedExamId] = useState('')
@@ -69,24 +85,37 @@ export function ChallengeLobbyView({
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const socketRef = useRef<ReturnType<typeof getSharedChallengeSocket> | null>(null)
+  const createCleanupRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    return () => {
+      createCleanupRef.current?.()
+    }
+  }, [])
 
   const { data: allExams = [], isPending: examsLoading } = usePublicExams()
   const { data: history = [], isPending: historyLoading } = useChallengeHistory()
 
   const filteredExams = useMemo(
     () =>
-      allExams.filter((e) => e.levelSlug === levelSlug && isObjectiveChallengeExam(e.skills)),
+      allExams.filter(
+        (e) => isSameChallengeLevel(e.levelSlug, levelSlug) && isObjectiveChallengeExam(e.skills),
+      ),
     [allExams, levelSlug],
   )
 
   const alternativeLevels = useMemo(() => {
-    const slugs = new Set<string>()
+    const seen = new Set<string>()
     for (const e of allExams) {
-      if (e.levelSlug && e.levelSlug !== levelSlug && isObjectiveChallengeExam(e.skills)) {
-        slugs.add(e.levelSlug)
+      if (
+        e.levelSlug &&
+        !isSameChallengeLevel(e.levelSlug, levelSlug) &&
+        isObjectiveChallengeExam(e.skills)
+      ) {
+        seen.add(normalizeChallengeLevelSlug(e.levelSlug))
       }
     }
-    return Array.from(slugs)
+    return Array.from(seen)
   }, [allExams, levelSlug])
 
   const effectiveExamId =
@@ -94,11 +123,15 @@ export function ChallengeLobbyView({
       ? selectedExamId
       : (filteredExams[0]?.id ?? '')
 
+  const lobbyRedirectTarget = initialSlug
+    ? `/challenges/${encodeURIComponent(initialSlug)}`
+    : '/challenges'
+
   const handleCreateRoom = (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg(null)
     if (!authed) {
-      router.push(`/login?redirect=${encodeURIComponent('/challenges')}`)
+      router.push(`/login?redirect=${encodeURIComponent(lobbyRedirectTarget)}`)
       return
     }
     if (!effectiveExamId) {
@@ -106,6 +139,7 @@ export function ChallengeLobbyView({
       return
     }
 
+    createCleanupRef.current?.()
     setIsCreating(true)
     const socket = getSharedChallengeSocket(useAuthStore.getState().accessToken)
     socketRef.current = socket
@@ -119,9 +153,14 @@ export function ChallengeLobbyView({
       })
     }
 
-    const onCreated = (payload: { code?: string }) => {
+    const cleanupCreate = () => {
       clearTimeout(timeout)
       detach()
+      createCleanupRef.current = null
+    }
+
+    const onCreated = (payload: { code?: string }) => {
+      cleanupCreate()
       setIsCreating(false)
       if (payload?.code) {
         router.push(`/challenges/room/${payload.code}`)
@@ -129,15 +168,13 @@ export function ChallengeLobbyView({
     }
 
     const onRoomError = (payload: { message?: string }) => {
-      clearTimeout(timeout)
-      detach()
+      cleanupCreate()
       setIsCreating(false)
       setErrorMsg(payload?.message || t('createRoomFailed'))
     }
 
     const onConnectError = () => {
-      clearTimeout(timeout)
-      detach()
+      cleanupCreate()
       setIsCreating(false)
       setErrorMsg(t('socketConnectFailed'))
     }
@@ -150,10 +187,15 @@ export function ChallengeLobbyView({
     }
 
     const timeout = setTimeout(() => {
-      detach()
+      cleanupCreate()
       setIsCreating(false)
       setErrorMsg(t('serverTimeout'))
     }, 8000)
+
+    createCleanupRef.current = () => {
+      clearTimeout(timeout)
+      detach()
+    }
 
     socket.on('room:created', onCreated)
     socket.on('room:error', onRoomError)
@@ -169,7 +211,7 @@ export function ChallengeLobbyView({
     e.preventDefault()
     setErrorMsg(null)
     const cleaned = joinCode.trim().toUpperCase()
-    if (cleaned.length < 4) {
+    if (!/^[A-Z0-9]{6}$/.test(cleaned)) {
       setErrorMsg(t('invalidJoinCode'))
       return
     }
@@ -181,7 +223,7 @@ export function ChallengeLobbyView({
   }
 
   return (
-    <div className="relative isolate min-h-screen px-4 pt-28 pb-32 md:px-8">
+    <div className="relative isolate min-h-screen px-4 pt-8 pb-24 md:px-8 md:pt-10">
       <ChallengeCustomBackdrop assetKey="background" />
       <div className="mx-auto max-w-6xl space-y-8">
         {/* Hero Header */}
@@ -201,7 +243,7 @@ export function ChallengeLobbyView({
             </div>
             {!authed && (
               <Link
-                href="/login?redirect=%2Fchallenges"
+                href={`/login?redirect=${encodeURIComponent(lobbyRedirectTarget)}`}
                 className="rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 px-5 py-3 text-sm font-black text-slate-950 uppercase shadow-lg hover:brightness-105"
               >
                 {t('loginToCompete')}
@@ -329,7 +371,7 @@ export function ChallengeLobbyView({
                 type="text"
                 value={roomTitle}
                 onChange={(e) => setRoomTitle(e.target.value)}
-                maxLength={60}
+                maxLength={100}
                 placeholder={t('roomTitlePlaceholder')}
                 className="rounded-xl border-2 border-white/15 bg-slate-950/80 px-3.5 py-2.5 text-sm font-bold text-white outline-none focus:border-amber-300"
               />
@@ -368,7 +410,7 @@ export function ChallengeLobbyView({
                 type="text"
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                maxLength={8}
+                maxLength={6}
                 placeholder={t('joinCodePlaceholder')}
                 aria-label={t('joinCodeAria')}
                 className="w-full rounded-2xl border-2 border-white/20 bg-slate-950/90 px-4 py-3.5 text-center font-mono text-2xl font-black tracking-[0.35em] text-amber-300 uppercase outline-none focus:border-sky-400"

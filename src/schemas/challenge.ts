@@ -18,7 +18,15 @@ export const sanitizedDetailSchema = z.object({
   id: z.string(),
   label: z.string().optional(),
   options: z.array(z.string()).optional(),
+  imageUrl: z.string().nullable().optional(),
   box: detailBoxSchema.nullable().optional(),
+})
+
+export type SanitizedDetail = z.output<typeof sanitizedDetailSchema>
+
+export const wordBoxItemSchema = z.object({
+  label: z.string(),
+  imageId: z.string().nullable().optional(),
 })
 
 export const clientQuestionSchema = z.object({
@@ -26,7 +34,10 @@ export const clientQuestionSchema = z.object({
   kind: challengeKindSchema,
   title: z.string().nullable().optional(),
   promptHtml: z.string().nullable().optional(),
-  wordBox: z.array(z.object({ label: z.string() })).nullable().optional(),
+  imageUrl: z.string().nullable().optional(),
+  audioUrl: z.string().nullable().optional(),
+  optionImages: z.record(z.string(), z.string()).optional(),
+  wordBox: z.array(wordBoxItemSchema).nullable().optional(),
   details: z.array(sanitizedDetailSchema),
 })
 
@@ -63,6 +74,7 @@ export const gameBeginSchema = z.object({
   total: z.number(),
   totalMs: z.number(),
   startedAt: z.number(),
+  serverNow: z.number().optional(),
   answers: z.record(z.string(), z.record(z.string(), z.string())).optional(),
   submitted: z.boolean().optional(),
 })

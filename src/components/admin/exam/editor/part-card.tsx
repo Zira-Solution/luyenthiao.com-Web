@@ -49,8 +49,10 @@ export function PartCard({ structIdx, partIdx }: PartCardProps): ReactElement {
       .setJsonText(newPart.id, JSON.stringify(newPart.questions ?? [], null, 2))
   }
 
-  const removePart = () =>
+  const removePart = () => {
+    if (!window.confirm(`Xóa phần "${part.title || PART_KIND_LABEL[part.kind]}"?`)) return
     patchStruct(structIdx, (s) => ({ ...s, parts: s.parts.filter((p) => p.id !== part.id) }))
+  }
 
   const insertObjectiveQuestion = (q: ExamQuestion) => {
     patchPart(structIdx, partIdx, (p) => {

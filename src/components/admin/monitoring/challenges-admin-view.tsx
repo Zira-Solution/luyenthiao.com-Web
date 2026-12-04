@@ -6,6 +6,7 @@ import { useState, type ReactElement } from 'react'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import { useAdminChallengeResults, useAdminChallengeRooms, useAdminPoints } from '@/hooks/admin'
+import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
 
 const PAGE_LIMIT = 20
@@ -29,24 +30,25 @@ function formatPlayerList(raw: unknown): string {
 export function ChallengesAdminView(): ReactElement {
   const [tab, setTab] = useState<MonitorTab>('rooms')
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search, 300)
   const [statusFilter, setStatusFilter] = useState('all')
   const [sourceFilter, setSourceFilter] = useState('all')
   const [page, setPage] = useState(1)
 
   const roomsQuery = useAdminChallengeRooms({
     status: statusFilter === 'all' ? undefined : statusFilter,
-    q: search.trim() || undefined,
+    q: debouncedSearch.trim() || undefined,
     page: tab === 'rooms' ? page : 1,
     limit: PAGE_LIMIT,
   })
   const resultsQuery = useAdminChallengeResults({
-    q: search.trim() || undefined,
+    q: debouncedSearch.trim() || undefined,
     page: tab === 'results' ? page : 1,
     limit: PAGE_LIMIT,
   })
   const pointsQuery = useAdminPoints({
     source: sourceFilter === 'all' ? undefined : sourceFilter,
-    q: search.trim() || undefined,
+    q: debouncedSearch.trim() || undefined,
     page: tab === 'points' ? page : 1,
     limit: PAGE_LIMIT,
   })

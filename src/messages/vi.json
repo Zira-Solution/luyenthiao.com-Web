@@ -400,7 +400,11 @@
       "slotLabel": "Vị trí {n}:",
       "placeWord": "Đặt \"{word}\"",
       "emptySlot": "Trống",
-      "clearSlotAria": "Xóa ô {n}"
+      "clearSlotAria": "Xóa ô {n}",
+      "audioAria": "Audio câu hỏi",
+      "selectPlaceholder": "Chọn...",
+      "sceneAlt": "Hình minh họa câu hỏi",
+      "optionAlt": "Đáp án {option}"
     },
     "Room": {
       "roomErrorFallback": "Có lỗi xảy ra trong phòng đấu.",
@@ -432,7 +436,13 @@
       "nextQuestion": "Câu tiếp",
       "liveProgress": "Tiến Độ Trực Tiếp",
       "submittedShort": "Đã nộp",
-      "reactAria": "Thả {emoji}"
+      "reactAria": "Thả {emoji}",
+      "loadingRoom": "Đang tải thông tin phòng đấu...",
+      "connectionLost": "Mất kết nối máy chủ. Đang thử kết nối lại...",
+      "connectError": "Không thể kết nối máy chủ phòng đấu.",
+      "needTwoPlayers": "Cần ít nhất 2 người chơi hoặc thêm Bot AI để bắt đầu.",
+      "timeUpNotice": "Hết giờ! Hệ thống đang tổng kết điểm...",
+      "botShort": "BOT"
     }
   },
   "History": {
@@ -621,7 +631,13 @@
     "signupTitle": "Đăng ký",
     "signupDescription": "Tạo tài khoản {siteName} miễn phí để luyện thi tiếng Anh và lưu lại kết quả bài làm.",
     "forgotTitle": "Quên mật khẩu",
-    "forgotDescription": "Đặt lại mật khẩu tài khoản {siteName} qua email."
+    "forgotDescription": "Đặt lại mật khẩu tài khoản {siteName} qua email.",
+    "challengesTitle": "Đấu Trường",
+    "challengesDescription": "Thách đấu tiếng Anh theo thời gian thực cùng bạn bè hoặc Bot AI.",
+    "challengeRoomTitle": "Phòng Thách Đấu",
+    "challengeRoomDescription": "Tham gia phòng thi đấu tiếng Anh trực tiếp trên {siteName}.",
+    "challengeResultTitle": "Kết Quả Đấu Trường",
+    "challengeResultDescription": "Bảng xếp hạng kết quả trận thách đấu trên {siteName}."
   },
   "TestResult": {
     "defaultStudent": "Học viên",

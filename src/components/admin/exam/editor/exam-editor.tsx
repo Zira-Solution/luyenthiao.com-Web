@@ -17,6 +17,7 @@ import {
   useUpdateAdminExam,
 } from '@/hooks/admin'
 import { clearDraft, loadDraft, saveDraft } from '@/lib/admin-draft'
+import { validateExam } from '@/lib/admin-validate'
 import { examSchema, type Exam, type ExamPart, type ExamStructure } from '@/lib/exam'
 import { blankExam, blankPart, blankStructure, structurePartCount } from '@/lib/exam-blank'
 import { selectDirty, useExamEditorStore } from '@/store/exam-editor-store'
@@ -117,8 +118,13 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
       structures: [...d.structures, blankStructure(d.structures.length)],
     }))
 
-  const removeStructure = (idx: number) =>
+  const removeStructure = (idx: number) => {
+    const struct = draft.structures[idx]
+    if (!window.confirm(`Xóa cấu trúc "${struct?.name || `#${idx + 1}`}" và toàn bộ phần bên trong?`)) {
+      return
+    }
     patchExam((d) => ({ ...d, structures: d.structures.filter((_, i) => i !== idx) }))
+  }
 
   const addPart = (structIdx: number) =>
     patchStruct(structIdx, (s) => ({ ...s, parts: [...s.parts, blankPart('gapfill')] }))
@@ -173,6 +179,17 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
       const first = result.error.issues[0]
       setSaveError(`Dữ liệu không hợp lệ: ${first?.path.join('.')} ${first?.message}`)
       return
+    }
+    const issues = validateExam(result.data)
+    if (issues.length > 0) {
+      const preview = issues
+        .slice(0, 3)
+        .map((i) => `• ${i.message}`)
+        .join('\n')
+      if (!window.confirm(`Đề thi còn ${issues.length} vấn đề chưa hoàn thiện:\n${preview}\n\nBạn vẫn muốn lưu đề thi này?`)) {
+        setSaveError(issues[0]?.message ?? 'Đề thi chưa hoàn thiện.')
+        return
+      }
     }
 
     try {

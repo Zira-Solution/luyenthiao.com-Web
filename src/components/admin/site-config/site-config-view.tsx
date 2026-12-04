@@ -10,6 +10,7 @@ import { MediaPickerField } from '@/components/admin/media'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import { useAdminSiteConfig, useSaveAdminSiteConfig } from '@/hooks/admin'
+import { getSiteConfigRevalidateWarning } from '@/lib/api/admin/site-config'
 import { mergeSiteConfig } from '@/lib/site-config'
 import { cn } from '@/lib/utils'
 import type { AdminSiteConfig } from '@/schemas/admin-site-config'
@@ -163,8 +164,13 @@ function SiteConfigEditor({
       }
     }
     try {
-      await saveMutation.mutateAsync(payload)
-      setNotice('Đã lưu cấu hình hệ thống lên máy chủ.')
+      const saved = await saveMutation.mutateAsync(payload)
+      const revalidateWarn = getSiteConfigRevalidateWarning(saved)
+      setNotice(
+        revalidateWarn
+          ? `Đã lưu cấu hình lên máy chủ, nhưng làm mới cache SSR chưa thành công (${revalidateWarn}).`
+          : 'Đã lưu cấu hình hệ thống lên máy chủ.',
+      )
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Không lưu được cấu hình.')
     }

@@ -2,6 +2,8 @@
 
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   FileDown,
   FileUp,
@@ -29,6 +31,7 @@ import { cn } from '@/lib/utils'
 import type { Exam } from '@/types/exam'
 
 const LEGACY_STORAGE_KEY = 'ela.exams.v1'
+const PAGE_LIMIT = 20
 
 function readLegacyExamsFromStorage(): Exam[] {
   if (typeof window === 'undefined') return []
@@ -57,6 +60,7 @@ export function ExamListTable(): ReactElement {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [query, setQuery] = useState('')
   const [levelFilter, setLevelFilter] = useState('')
+  const [page, setPage] = useState(1)
   const [actionError, setActionError] = useState<string | null>(null)
   const [importNotice, setImportNotice] = useState<string | null>(null)
   const [syncingLegacy, setSyncingLegacy] = useState(false)
@@ -88,6 +92,9 @@ export function ExamListTable(): ReactElement {
       level.includes(normalizedQuery)
     )
   })
+  const totalPages = Math.max(1, Math.ceil(filteredExams.length / PAGE_LIMIT))
+  const currentPage = Math.min(page, totalPages)
+  const pagedExams = filteredExams.slice((currentPage - 1) * PAGE_LIMIT, currentPage * PAGE_LIMIT)
 
   const handleRemove = async (id: string, name: string) => {
     if (!window.confirm(`Xóa đề thi "${name}"?`)) return
@@ -278,7 +285,10 @@ export function ExamListTable(): ReactElement {
                 />
                 <input
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    setQuery(e.target.value)
+                    setPage(1)
+                  }}
                   placeholder="Tìm theo tên đề, ID hoặc cấp độ…"
                   className="focus:border-brand-primary focus:ring-brand-primary/20 w-full rounded-lg border border-slate-300 bg-white py-1.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-500 focus:ring-2 focus:outline-none"
                 />
@@ -286,7 +296,10 @@ export function ExamListTable(): ReactElement {
               <select
                 aria-label="Lọc theo hành tinh"
                 value={levelFilter}
-                onChange={(e) => setLevelFilter(e.target.value)}
+                onChange={(e) => {
+                  setLevelFilter(e.target.value)
+                  setPage(1)
+                }}
                 className="focus:border-brand-primary focus:ring-brand-primary/20 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:ring-2 focus:outline-none"
               >
                 <option value="">Tất cả hành tinh</option>
@@ -319,7 +332,7 @@ export function ExamListTable(): ReactElement {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {filteredExams.map((exam) => {
+                  {pagedExams.map((exam) => {
                     const partCount = exam.structures.reduce((a, s) => a + s.parts.length, 0)
                     return (
                       <tr key={exam.id} className="transition-colors hover:bg-slate-50/80">
@@ -415,6 +428,33 @@ export function ExamListTable(): ReactElement {
                   })}
                 </tbody>
               </table>
+            </div>
+          )}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+              <span>
+                Trang {currentPage} / {totalPages} ({filteredExams.length} đề)
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-45"
+                >
+                  <ChevronLeft className="size-3.5" aria-hidden="true" />
+                  Trước
+                </button>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-45"
+                >
+                  Sau
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           )}
         </div>

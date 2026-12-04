@@ -47,7 +47,7 @@ const CMS_MODULES: readonly CmsModuleStatus[] = [
   {
     name: 'Thư viện Media & Cloudflare R2',
     endpoint: '/api/uploads',
-    href: ROUTES.ADMIN_EXAM,
+    href: ROUTES.ADMIN_SITE_CONFIG,
     statusLabel: 'Đã kết nối API',
     description:
       'Tải ảnh/âm thanh lên R2, duyệt & xóa file trên Cloud và fallback mượt tài nguyên có sẵn.',
@@ -80,10 +80,11 @@ const CMS_MODULES: readonly CmsModuleStatus[] = [
 export function AdminOverview(): ReactElement {
   const { config } = useSiteConfig()
   const siteName = config.siteInfo.siteName.trim() || 'Luyenthiao'
-  const { data: exams = [] } = useAdminExams()
-  const { data: questionsData } = useAdminQuestions({ page: 1, limit: 1 })
-  const { data: stats } = useAdminStats()
+  const { data: exams = [], error: examsError } = useAdminExams()
+  const { data: questionsData, error: questionsError } = useAdminQuestions({ page: 1, limit: 1 })
+  const { data: stats, error: statsError } = useAdminStats()
   const { data: redisHealth, error: redisError } = useRedisHealth()
+  const loadError = examsError || questionsError || statsError
 
   const totalParts = exams.reduce(
     (sum, exam) => sum + exam.structures.reduce((partSum, st) => partSum + st.parts.length, 0),
@@ -112,6 +113,15 @@ export function AdminOverview(): ReactElement {
           </Link>
         }
       />
+
+      {loadError && (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+        >
+          {loadError instanceof Error ? loadError.message : 'Không tải được đầy đủ dữ liệu tổng quan từ máy chủ.'}
+        </div>
+      )}
 
       {/* Row 1: Content & Catalog KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -277,9 +287,9 @@ export function AdminOverview(): ReactElement {
                 : !redisHealth
                   ? 'Đang kiểm tra kết nối Redis...'
                   : redisHealth.status === 'ok'
-                    ? `Hoạt động · ${redisHealth.latencyMs} ms${redisHealth.redis?.usedMemoryHuman ? ` · RAM: ${redisHealth.redis.usedMemoryHuman}` : ''}${typeof redisHealth.redis?.totalKeysEstimated === 'number' ? ` · Keys: ${redisHealth.redis.totalKeysEstimated}` : ''}`
+                    ? `Hoạt động${typeof redisHealth.latencyMs === 'number' ? ` · ${redisHealth.latencyMs} ms` : ''}${redisHealth.redis?.usedMemoryHuman ? ` · RAM: ${redisHealth.redis.usedMemoryHuman}` : ''}${typeof redisHealth.redis?.totalKeysEstimated === 'number' ? ` · Keys: ${redisHealth.redis.totalKeysEstimated}` : ''}`
                     : redisHealth.status === 'degraded'
-                      ? `Suy giảm (${redisHealth.redis?.status ?? 'chậm'}) · ${redisHealth.latencyMs} ms`
+                      ? `Suy giảm (${redisHealth.redis?.status ?? 'chậm'})${typeof redisHealth.latencyMs === 'number' ? ` · ${redisHealth.latencyMs} ms` : ''}`
                       : `Ngừng kết nối${redisHealth.error ? `: ${redisHealth.error}` : ''}`}
             </p>
           </div>

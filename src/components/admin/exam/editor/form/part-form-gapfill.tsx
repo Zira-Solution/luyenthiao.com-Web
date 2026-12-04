@@ -48,6 +48,13 @@ export function PartFormGapfill({ structIdx, partIdx }: PartFormGapfillProps): R
               questions: p.questions.map((it, i) => (i === qi ? { ...it, ...patch } : it)),
             }))
           }
+          onRemove={() => {
+            if (!window.confirm(`Xóa câu điền từ #${qi + 1}?`)) return
+            patchPart(structIdx, partIdx, (p) => ({
+              ...p,
+              questions: p.questions.filter((_, i) => i !== qi),
+            }))
+          }}
         />
       ))}
 
@@ -65,9 +72,11 @@ export function PartFormGapfill({ structIdx, partIdx }: PartFormGapfillProps): R
 function GapfillQuestionCard({
   q,
   onPatch,
+  onRemove,
 }: {
   q: ExamQuestion
   onPatch: (patch: Partial<ExamQuestion>) => void
+  onRemove: () => void
 }): ReactElement {
   const prompt = q.promptHtml ?? ''
   const referenced = new Set(Array.from(prompt.matchAll(/\{\{(\d+)\}\}/g), (m) => m[1] as string))
@@ -118,14 +127,27 @@ function GapfillQuestionCard({
           />
           Là ví dụ — không chấm điểm
         </label>
-        <button
-          type="button"
-          onClick={() => onPatch({ details: [] })}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100"
-        >
-          <Trash2 className="size-3" aria-hidden="true" />
-          Bỏ ô trống
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (!window.confirm('Xóa toàn bộ ô trống của câu hỏi này?')) return
+              onPatch({ details: [] })
+            }}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
+          >
+            Bỏ ô trống
+          </button>
+          <button
+            type="button"
+            onClick={onRemove}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100"
+            aria-label="Xóa câu điền từ"
+          >
+            <Trash2 className="size-3" aria-hidden="true" />
+            Xóa câu
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 p-3.5">

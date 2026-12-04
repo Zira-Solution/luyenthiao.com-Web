@@ -52,6 +52,13 @@ export function PartFormMultichoice({
               questions: p.questions.map((it, i) => (i === qi ? { ...it, ...patch } : it)),
             }))
           }
+          onRemove={() => {
+            if (!window.confirm(`Xóa câu trắc nghiệm #${qi + 1}?`)) return
+            patchPart(structIdx, partIdx, (p) => ({
+              ...p,
+              questions: p.questions.filter((_, i) => i !== qi),
+            }))
+          }}
         />
       ))}
 
@@ -69,9 +76,11 @@ export function PartFormMultichoice({
 function MultichoiceQuestionCard({
   q,
   onPatch,
+  onRemove,
 }: {
   q: ExamQuestion
   onPatch: (patch: Partial<ExamQuestion>) => void
+  onRemove: () => void
 }): ReactElement {
   const used = q.details.map((d) => d.label).filter(Boolean) as string[]
 
@@ -104,6 +113,15 @@ function MultichoiceQuestionCard({
           />
           Là ví dụ (hiện đáp án, không chấm)
         </label>
+        <button
+          type="button"
+          onClick={onRemove}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100"
+          aria-label="Xóa câu trắc nghiệm"
+        >
+          <Trash2 className="size-3" aria-hidden="true" />
+          Xóa câu
+        </button>
       </div>
 
       <div className="flex flex-col gap-3 p-3.5">

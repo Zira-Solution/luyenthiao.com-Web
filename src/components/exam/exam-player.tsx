@@ -167,12 +167,17 @@ export function ExamPlayer({
       if (!isDemo && authStatus === 'authenticated') {
         const uploadedAudioByKey: Record<string, string> = {}
         const entries = Object.entries(speakingBlobs)
-        for (const [key, rec] of entries) {
-          const uploaded = await uploadRecordingAudio(
-            rec.blob,
-            `${key.replace(/[^a-zA-Z0-9_-]/g, '_')}.webm`,
-          )
-          uploadedAudioByKey[key] = uploaded.url
+        const uploadedPairs = await Promise.all(
+          entries.map(async ([key, rec]) => {
+            const uploaded = await uploadRecordingAudio(
+              rec.blob,
+              `${key.replace(/[^a-zA-Z0-9_-]/g, '_')}.webm`,
+            )
+            return [key, uploaded.url] as const
+          }),
+        )
+        for (const [key, url] of uploadedPairs) {
+          uploadedAudioByKey[key] = url
         }
 
         const { writes, speaks } = buildSubjectivePayloads(exam, answers, uploadedAudioByKey)
@@ -214,6 +219,11 @@ export function ExamPlayer({
     }
   }, [exam, answers, isDemo, authStatus, speakingBlobs, submitAttemptMutation, router])
 
+  const handleSubmitRef = useRef(handleSubmitExam)
+  useEffect(() => {
+    handleSubmitRef.current = handleSubmitExam
+  }, [handleSubmitExam])
+
   // Countdown timer – only runs in timed exam mode
   useEffect(() => {
     if (mode !== 'exam' || practiceMode) return
@@ -226,7 +236,7 @@ export function ExamPlayer({
               setActiveStructIdx(1)
               setActivePartIdx(0)
             } else {
-              void handleSubmitExam()
+              void handleSubmitRef.current()
             }
             return 0
           }
@@ -236,7 +246,7 @@ export function ExamPlayer({
         setRwTimer((prev) => {
           if (prev <= 1) {
             clearInterval(interval)
-            void handleSubmitExam()
+            void handleSubmitRef.current()
             return 0
           }
           return prev - 1
@@ -244,7 +254,7 @@ export function ExamPlayer({
       }
     }, 1000)
     return () => clearInterval(interval)
-  }, [activeStructIdx, mode, practiceMode, structures.length, handleSubmitExam])
+  }, [activeStructIdx, mode, practiceMode, structures.length])
 
   // Audio loading & control
   useEffect(() => {

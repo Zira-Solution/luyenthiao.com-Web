@@ -400,7 +400,11 @@
       "slotLabel": "Slot {n}:",
       "placeWord": "Place \"{word}\"",
       "emptySlot": "Empty",
-      "clearSlotAria": "Clear slot {n}"
+      "clearSlotAria": "Clear slot {n}",
+      "audioAria": "Question audio",
+      "selectPlaceholder": "Select...",
+      "sceneAlt": "Question illustration",
+      "optionAlt": "Option {option}"
     },
     "Room": {
       "roomErrorFallback": "Something went wrong in the battle room.",
@@ -432,7 +436,13 @@
       "nextQuestion": "Next",
       "liveProgress": "Live Progress",
       "submittedShort": "Done",
-      "reactAria": "React {emoji}"
+      "reactAria": "React {emoji}",
+      "loadingRoom": "Loading battle room...",
+      "connectionLost": "Connection lost. Reconnecting...",
+      "connectError": "Unable to connect to the challenge server.",
+      "needTwoPlayers": "At least 2 players or an AI Bot are required to start.",
+      "timeUpNotice": "Time is up! Finalizing match results...",
+      "botShort": "BOT"
     }
   },
   "History": {
@@ -621,7 +631,13 @@
     "signupTitle": "Sign Up",
     "signupDescription": "Create a free {siteName} account to practice English exams and save your results.",
     "forgotTitle": "Forgot Password",
-    "forgotDescription": "Reset your {siteName} account password via email."
+    "forgotDescription": "Reset your {siteName} account password via email.",
+    "challengesTitle": "Arena",
+    "challengesDescription": "Real-time English challenge battles against friends or AI Bots.",
+    "challengeRoomTitle": "Challenge Room",
+    "challengeRoomDescription": "Join a live English challenge battle room on {siteName}.",
+    "challengeResultTitle": "Arena Results",
+    "challengeResultDescription": "Leaderboard and results from your challenge match on {siteName}."
   },
   "TestResult": {
     "defaultStudent": "Student",

@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
 
 import { ChallengeLobbyView } from '@/components/challenges'
 import { getPlanets } from '@/lib/api/public'
+import { levelLabel } from '@/lib/level-label'
 import { fetchPageSiteMetadata } from '@/lib/site-metadata'
 import fixturePlanets from '@/schemas/__fixtures__/planets.json'
 import { toPlanets } from '@/schemas/planet'
@@ -13,11 +15,12 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
-  const { slug } = await params
+  const [{ slug }, t] = await Promise.all([params, getTranslations('Meta')])
+  const levelName = levelLabel(slug)
   return fetchPageSiteMetadata({
-    title: 'Đấu trường theo cấp độ',
-    description: 'Chọn đề thi và mở phòng thách đấu tiếng Anh trực tuyến trên {siteName}.',
-    keywords: ['đấu trường', slug, 'thách đấu tiếng anh'],
+    title: `${t('challengesTitle')} - ${levelName}`,
+    description: t('challengesDescription', { siteName: '{siteName}' }),
+    keywords: ['đấu trường', slug, levelName, 'thách đấu tiếng anh'],
     canonical: `/challenges/${slug}`,
   })
 }

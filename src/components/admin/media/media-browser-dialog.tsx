@@ -200,7 +200,7 @@ export function MediaBrowserDialog({
                 type="file"
                 accept={
                   kind === 'image'
-                    ? 'image/png,image/jpeg,image/webp'
+                    ? 'image/png,image/jpeg,image/webp,image/x-icon,.ico'
                     : 'audio/mpeg,audio/ogg,audio/wav,audio/mp4,audio/webm'
                 }
                 onChange={handleUpload}
@@ -300,7 +300,7 @@ export function MediaBrowserDialog({
                         disabled={deleteMutation.isPending}
                         aria-label={`Xóa ${item.name}`}
                         title="Xóa trên R2"
-                        className="absolute bottom-1.5 left-1.5 hidden cursor-pointer rounded-md border border-rose-200 bg-white p-1 text-rose-700 shadow-xs transition-colors group-hover:flex hover:bg-rose-50 disabled:opacity-50"
+                        className="focus-visible:ring-brand-primary absolute bottom-1.5 left-1.5 flex cursor-pointer rounded-md border border-rose-200 bg-white p-1 text-rose-700 shadow-xs transition-opacity hover:bg-rose-50 focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                       >
                         <Trash2 className="size-3.5" aria-hidden="true" />
                       </button>

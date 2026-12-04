@@ -133,7 +133,7 @@ export const pagedAdminPointsSchema = z.object({
 
 export const redisHealthSchema = z.object({
   status: z.enum(['ok', 'degraded', 'down']),
-  latencyMs: z.number(),
+  latencyMs: z.number().optional(),
   redis: z
     .object({
       status: z.string(),

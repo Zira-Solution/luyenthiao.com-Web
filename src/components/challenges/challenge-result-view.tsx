@@ -3,7 +3,7 @@
 import { ArrowLeft, Bot, Check, Copy, Medal, RotateCcw, Trophy } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { ChallengeCustomBackdrop } from './challenge-backdrop'
 
@@ -21,12 +21,20 @@ export function ChallengeResultView({ id }: ChallengeResultViewProps): React.Rea
   const user = useAuthStore((s) => s.user)
   const { data: result, isPending, error } = useChallengeResult(id)
   const [copied, setCopied] = useState(false)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    }
+  }, [])
 
   const handleCopyShare = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href)
       setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => setCopied(false), 1800)
     } catch {
       // ignore in headless browsers
     }
@@ -101,6 +109,9 @@ export function ChallengeResultView({ id }: ChallengeResultViewProps): React.Rea
 
           <div className="mt-6 space-y-3 text-left">
             {result.players.map((p, idx) => {
+              const topScore = result.players[0]?.score ?? 0
+              const isWinner = topScore > 0 ? p.score === topScore : idx === 0
+              const displayRank = isWinner ? 1 : idx + 1
               const isViewer =
                 (user?.id != null && p.userId === user.id) ||
                 (!p.userId && viewerName.length > 0 && p.name.trim().toLowerCase() === viewerName)
@@ -109,7 +120,7 @@ export function ChallengeResultView({ id }: ChallengeResultViewProps): React.Rea
                   key={p.id}
                   className={cn(
                     'flex items-center justify-between rounded-2xl border px-5 py-3.5',
-                    idx === 0
+                    isWinner
                       ? 'border-amber-300/70 bg-amber-400/20'
                       : isViewer
                         ? 'border-sky-400/70 bg-sky-500/20'
@@ -118,7 +129,11 @@ export function ChallengeResultView({ id }: ChallengeResultViewProps): React.Rea
                 >
                   <div className="flex items-center gap-3">
                     <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 font-mono text-sm font-black">
-                      {idx === 0 ? <Medal className="h-5 w-5 text-amber-300" /> : `#${idx + 1}`}
+                      {isWinner ? (
+                        <Medal className="h-5 w-5 text-amber-300" />
+                      ) : (
+                        `#${displayRank}`
+                      )}
                     </span>
                     <div>
                       <div className="flex items-center gap-2">

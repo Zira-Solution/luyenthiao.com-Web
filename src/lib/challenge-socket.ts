@@ -23,8 +23,24 @@ export function createChallengeSocket(token: string | null): Socket {
  * Shared Socket.IO client for /challenge across Lobby -> Room transitions so creating
  * a room and navigating to /challenges/room/[code] keeps the host socket unbroken.
  */
+/**
+ * Update the cached auth token on the active challenge socket without tearing down
+ * an established socket when an access token is silently refreshed.
+ */
+export function updateChallengeSocketToken(token: string | null): void {
+  sharedToken = token
+  if (sharedSocket) {
+    sharedSocket.auth = token ? { token } : {}
+  }
+}
+
 export function getSharedChallengeSocket(token: string | null): Socket {
   if (sharedSocket && sharedToken === token) {
+    if (!sharedSocket.connected) sharedSocket.connect()
+    return sharedSocket
+  }
+  if (sharedSocket && sharedToken !== null && token !== null) {
+    updateChallengeSocketToken(token)
     if (!sharedSocket.connected) sharedSocket.connect()
     return sharedSocket
   }

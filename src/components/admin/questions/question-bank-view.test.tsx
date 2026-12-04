@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { QuestionBankView } from './question-bank-view'
@@ -97,19 +97,28 @@ describe('QuestionBankView', () => {
   })
 
   it('forwards filters and search queries to useAdminQuestions', () => {
-    render(<QuestionBankView />)
-    fireEvent.change(screen.getByLabelText('Lọc hành tinh'), { target: { value: 'flyers' } })
-    fireEvent.change(screen.getByLabelText('Lọc kỹ năng'), { target: { value: 'speaking' } })
-    fireEvent.change(screen.getByPlaceholderText('Tìm nội dung câu hỏi…'), {
-      target: { value: 'cat' },
-    })
+    vi.useFakeTimers()
+    try {
+      render(<QuestionBankView />)
+      fireEvent.change(screen.getByLabelText('Lọc hành tinh'), { target: { value: 'flyers' } })
+      fireEvent.change(screen.getByLabelText('Lọc kỹ năng'), { target: { value: 'speaking' } })
+      fireEvent.change(screen.getByPlaceholderText('Tìm nội dung câu hỏi…'), {
+        target: { value: 'cat' },
+      })
 
-    expect(mocks.lastQuery).toMatchObject({
-      level: 'flyers',
-      skill: 'speaking',
-      q: 'cat',
-      page: 1,
-    })
+      act(() => {
+        vi.advanceTimersByTime(350)
+      })
+
+      expect(mocks.lastQuery).toMatchObject({
+        level: 'flyers',
+        skill: 'speaking',
+        q: 'cat',
+        page: 1,
+      })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('creates, updates and deletes a question via mutations', async () => {

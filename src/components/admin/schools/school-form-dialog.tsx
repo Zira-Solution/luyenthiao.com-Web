@@ -3,6 +3,7 @@
 import { Loader2, X } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
+import { useEscapeKey } from '@/lib/use-escape-key'
 import type { AdminSchool, SaveAdminSchoolInput } from '@/schemas/admin-school'
 
 export interface SchoolFormDialogProps {
@@ -28,6 +29,10 @@ function SchoolFormDialogInner({
   const [city, setCity] = useState(() => editing?.city || '')
   const [active, setActive] = useState(() => editing?.active ?? true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  useEscapeKey(true, () => {
+    if (!submitting) onClose()
+  })
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -55,6 +60,9 @@ function SchoolFormDialogInner({
       role="dialog"
       aria-modal="true"
       aria-label={editing ? 'Sửa trường học' : 'Thêm trường học'}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) onClose()
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-800/40 p-4"
     >
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
@@ -92,6 +100,7 @@ function SchoolFormDialogInner({
             <input
               id="school-name"
               type="text"
+              maxLength={120}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="VD: Tiểu học Kim Liên"
@@ -109,6 +118,7 @@ function SchoolFormDialogInner({
             <input
               id="school-city"
               type="text"
+              maxLength={100}
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="VD: Hà Nội"

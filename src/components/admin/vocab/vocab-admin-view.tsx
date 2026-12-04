@@ -23,14 +23,17 @@ import {
   useDeleteAdminVocab,
   useUpdateAdminVocab,
 } from '@/hooks/admin'
+import { useDebouncedValue } from '@/lib/use-debounced-value'
 import type { AdminVocabWord, SaveAdminVocabInput } from '@/schemas/admin-vocab'
 
 const PAGE_LIMIT = 20
 
 export function VocabAdminView(): ReactElement {
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search, 300)
   const [level, setLevel] = useState('all')
   const [topic, setTopic] = useState('')
+  const debouncedTopic = useDebouncedValue(topic, 300)
   const [activeFilter, setActiveFilter] = useState<'all' | 'true' | 'false'>('all')
   const [page, setPage] = useState(1)
 
@@ -40,9 +43,9 @@ export function VocabAdminView(): ReactElement {
 
   const { data, isLoading, error } = useAdminVocab({
     level: level === 'all' ? undefined : level,
-    topic: topic.trim() || undefined,
+    topic: debouncedTopic.trim() || undefined,
     active: activeFilter === 'all' ? undefined : activeFilter === 'true',
-    q: search.trim() || undefined,
+    q: debouncedSearch.trim() || undefined,
     page,
     limit: PAGE_LIMIT,
   })

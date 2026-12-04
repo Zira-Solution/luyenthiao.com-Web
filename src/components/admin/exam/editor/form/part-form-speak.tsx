@@ -7,6 +7,8 @@ import { Field, NumberInput, TextAreaInput, TextInput } from '../editor-field'
 
 import { MediaPickerField } from '@/components/admin/media'
 import { blankSpeakQuestion } from '@/lib/exam-blank'
+import { z } from '@/lib/zod'
+import { speakingQuestionSchema } from '@/schemas/exam'
 import { useExamEditorStore } from '@/store/exam-editor-store'
 import type { SpeakingQuestion, SpeakingQuestionKind } from '@/types/speaking'
 
@@ -45,7 +47,10 @@ export function PartFormSpeak({ structIdx, partIdx }: PartFormSpeakProps): React
   const patchQuestion = (qi: number, patch: Partial<SpeakingQuestion>) =>
     updateQuestions(questions.map((q, idx) => (idx === qi ? { ...q, ...patch } : q)))
 
-  const removeQuestion = (qi: number) => updateQuestions(questions.filter((_, idx) => idx !== qi))
+  const removeQuestion = (qi: number) => {
+    if (!window.confirm(`Xóa câu nói #${qi + 1}?`)) return
+    updateQuestions(questions.filter((_, idx) => idx !== qi))
+  }
 
   const toggleJson = () => {
     if (!jsonOpen) {
@@ -61,12 +66,14 @@ export function PartFormSpeak({ structIdx, partIdx }: PartFormSpeakProps): React
     setJsonDraft(raw)
     try {
       const parsed = JSON.parse(raw) as unknown
-      if (!Array.isArray(parsed)) {
-        setJsonError('speakQuestions phải là mảng JSON.')
+      const checked = z.array(speakingQuestionSchema).safeParse(parsed)
+      if (!checked.success) {
+        const first = checked.error.issues[0]
+        setJsonError(`JSON không đúng cấu trúc Speaking: ${first?.path.join('.')} ${first?.message}`)
         return
       }
       setJsonError(null)
-      updateQuestions(parsed as SpeakingQuestion[])
+      updateQuestions(checked.data as SpeakingQuestion[])
     } catch {
       setJsonError('JSON chưa hợp lệ — form vẫn giữ dữ liệu cũ.')
     }

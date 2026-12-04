@@ -75,4 +75,45 @@ describe('validateExam (write & speak)', () => {
     })
     expect(validateExam(valid)).toEqual([])
   })
+
+  it('flags missing multichoice answers and incomplete gapfill blanks', () => {
+    const invalidMc = baseExam()
+    invalidMc.structures[0]?.parts.push({
+      id: 'pmc',
+      kind: 'multichoice',
+      title: 'Trắc nghiệm',
+      imageUrl: '/clone-assets/x.png',
+      questions: [
+        {
+          id: 'q1',
+          isExample: false,
+          title: 'Pick one',
+          correctLabel: 'Z',
+          details: [{ id: 'd1', label: 'A', correctAnswers: [] }],
+        },
+      ],
+    })
+    const mcIssues = validateExam(invalidMc)
+    expect(mcIssues.some((i) => i.key === 'pmc.q_q1.details')).toBe(true)
+    expect(mcIssues.some((i) => i.key === 'pmc.q_q1.correctLabel')).toBe(true)
+
+    const invalidGf = baseExam()
+    invalidGf.structures[0]?.parts.push({
+      id: 'pgf',
+      kind: 'gapfill',
+      title: 'Điền từ',
+      imageUrl: '/clone-assets/y.png',
+      questions: [
+        {
+          id: 'q2',
+          isExample: false,
+          promptHtml: 'Hello {{1}} {{2}}',
+          details: [{ id: 'b1', label: '1', correctAnswers: [] }],
+        },
+      ],
+    })
+    const gfIssues = validateExam(invalidGf)
+    expect(gfIssues.some((i) => i.key === 'pgf.q_q2.markers')).toBe(true)
+    expect(gfIssues.some((i) => i.key === 'pgf.d_b1')).toBe(true)
+  })
 })

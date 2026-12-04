@@ -11,6 +11,9 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/admin/exam',
   useRouter: () => ({ push: vi.fn(), replace: mocks.replace }),
 }))
+vi.mock('next/font/google', () => ({
+  Inter: () => ({ variable: '--font-admin-sans' }),
+}))
 vi.mock('@/hooks', () => ({ useLogout: () => ({ mutate: vi.fn() }) }))
 vi.mock('@/lib/api/public-site-config', () => ({
   fetchPublicSiteConfigSsr: vi.fn(),

@@ -1,5 +1,5 @@
 import { parseOrThrow } from '@/lib/api/parse'
-import { apiFetch, authFetch } from '@/lib/api-client'
+import { authFetch } from '@/lib/api-client'
 import type {
   AdminAttemptQueryParams,
   AdminChallengeQueryParams,
@@ -32,7 +32,7 @@ export async function getAdminStats(): Promise<AdminStats> {
 }
 
 export async function getRedisHealth(): Promise<RedisHealth> {
-  const res = await apiFetch<unknown>('/health/redis')
+  const res = await authFetch<unknown>('/health/redis')
   return parseOrThrow(redisHealthSchema, res, '/health/redis')
 }
 

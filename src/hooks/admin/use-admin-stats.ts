@@ -40,29 +40,41 @@ export function useRedisHealth() {
 }
 
 export function useAdminAttempts(params?: AdminAttemptQueryParams) {
+  const enabled = useIsAuthenticated()
   return useQuery({
     queryKey: queryKeys.adminAttempts(params),
     queryFn: () => listAdminAttempts(params),
+    enabled,
+    retry: retryTransient,
   })
 }
 
 export function useAdminChallengeRooms(params?: AdminChallengeQueryParams) {
+  const enabled = useIsAuthenticated()
   return useQuery({
     queryKey: queryKeys.adminChallengeRooms(params),
     queryFn: () => listAdminChallengeRooms(params),
+    enabled,
+    retry: retryTransient,
   })
 }
 
 export function useAdminChallengeResults(params?: AdminChallengeQueryParams) {
+  const enabled = useIsAuthenticated()
   return useQuery({
     queryKey: queryKeys.adminChallengeResults(params),
     queryFn: () => listAdminChallengeResults(params),
+    enabled,
+    retry: retryTransient,
   })
 }
 
 export function useAdminPoints(params?: AdminPointQueryParams) {
+  const enabled = useIsAuthenticated()
   return useQuery({
     queryKey: queryKeys.adminPoints(params),
     queryFn: () => listAdminPoints(params),
+    enabled,
+    retry: retryTransient,
   })
 }

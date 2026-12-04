@@ -7,13 +7,17 @@ import {
   deleteAdminNotification,
   listAdminNotifications,
 } from '@/lib/api/admin/notifications'
+import { retryTransient, useIsAuthenticated } from '@/lib/private-query'
 import { queryKeys, type AdminNotificationQueryParams } from '@/lib/query-keys'
 import type { CreateAdminNotificationInput } from '@/schemas/admin-notification'
 
 export function useAdminNotifications(params?: AdminNotificationQueryParams) {
+  const enabled = useIsAuthenticated()
   return useQuery({
     queryKey: queryKeys.adminNotifications(params),
     queryFn: () => listAdminNotifications(params),
+    enabled,
+    retry: retryTransient,
   })
 }
 

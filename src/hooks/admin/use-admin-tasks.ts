@@ -8,13 +8,17 @@ import {
   listAdminTasks,
   updateAdminTask,
 } from '@/lib/api/admin/tasks'
+import { retryTransient, useIsAuthenticated } from '@/lib/private-query'
 import { queryKeys } from '@/lib/query-keys'
 import type { SaveAdminTaskInput } from '@/schemas/admin-task'
 
 export function useAdminTasks() {
+  const enabled = useIsAuthenticated()
   return useQuery({
     queryKey: queryKeys.adminTasks(),
     queryFn: listAdminTasks,
+    enabled,
+    retry: retryTransient,
   })
 }
 

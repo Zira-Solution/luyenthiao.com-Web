@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { AdminShell } from '@/components/admin'
 import { RequireAdmin, RequireAuth } from '@/components/auth'
+import { inter } from '@/lib/admin-font'
 import { fetchPublicSiteConfigSsr } from '@/lib/api/public-site-config'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,10 +23,12 @@ export default function AdminLayout({
   children: React.ReactNode
 }): React.ReactElement {
   return (
-    <RequireAuth>
-      <RequireAdmin>
-        <AdminShell>{children}</AdminShell>
-      </RequireAdmin>
-    </RequireAuth>
+    <div className={inter.variable}>
+      <RequireAuth>
+        <RequireAdmin>
+          <AdminShell>{children}</AdminShell>
+        </RequireAdmin>
+      </RequireAuth>
+    </div>
   )
 }

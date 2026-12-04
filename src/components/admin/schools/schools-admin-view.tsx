@@ -1,7 +1,7 @@
 'use client'
 
-import { Loader2, Pencil, Plus, Trash2, Users } from 'lucide-react'
-import { useState, type ReactElement } from 'react'
+import { ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
+import { useMemo, useState, type ReactElement } from 'react'
 
 import { SchoolFormDialog } from './school-form-dialog'
 
@@ -15,15 +15,34 @@ import {
 } from '@/hooks/admin'
 import type { AdminSchool, SaveAdminSchoolInput } from '@/schemas/admin-school'
 
+const PAGE_LIMIT = 20
+
 export function SchoolsAdminView(): ReactElement {
   const { data: schools = [], isLoading, error } = useAdminSchools()
   const createSchool = useCreateAdminSchool()
   const updateSchool = useUpdateAdminSchool()
   const deleteSchool = useDeleteAdminSchool()
 
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<AdminSchool | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+
+  const filteredSchools = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return schools
+    return schools.filter(
+      (s) => s.name.toLowerCase().includes(q) || (s.city ?? '').toLowerCase().includes(q),
+    )
+  }, [schools, search])
+
+  const totalPages = Math.max(1, Math.ceil(filteredSchools.length / PAGE_LIMIT))
+  const currentPage = Math.min(page, totalPages)
+  const pagedSchools = filteredSchools.slice(
+    (currentPage - 1) * PAGE_LIMIT,
+    currentPage * PAGE_LIMIT,
+  )
 
   const handleSave = async (input: SaveAdminSchoolInput, editingId?: number) => {
     if (editingId) {
@@ -82,14 +101,39 @@ export function SchoolsAdminView(): ReactElement {
       )}
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-slate-50 px-4 py-3">
+          <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(1)
+              }}
+              placeholder="Tìm tên trường hoặc thành phố..."
+              className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-500"
+            />
+          </div>
+          <span className="text-xs font-medium text-slate-500">
+            {filteredSchools.length} trường
+          </span>
+        </div>
+
         {isLoading ? (
           <div className="flex items-center justify-center gap-2 py-14 text-sm text-slate-500">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             Đang tải danh sách trường...
           </div>
-        ) : schools.length === 0 ? (
-          <div className="py-14 text-center text-sm text-slate-500">Chưa có trường học nào.</div>
+        ) : filteredSchools.length === 0 ? (
+          <div className="py-14 text-center text-sm text-slate-500">
+            {schools.length === 0 ? 'Chưa có trường học nào.' : 'Không tìm thấy trường phù hợp.'}
+          </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left text-sm">
               <thead>
@@ -103,7 +147,7 @@ export function SchoolsAdminView(): ReactElement {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {schools.map((school) => {
+                {pagedSchools.map((school) => {
                   const userCount = school._count?.users ?? 0
                   return (
                     <tr key={school.id} className="hover:bg-slate-50">
@@ -166,6 +210,34 @@ export function SchoolsAdminView(): ReactElement {
               </tbody>
             </table>
           </div>
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+              <span>
+                Trang {currentPage} / {totalPages}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-45"
+                >
+                  <ChevronLeft className="size-3.5" aria-hidden="true" />
+                  Trước
+                </button>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-45"
+                >
+                  Sau
+                  <ChevronRight className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+          </>
         )}
       </div>
 

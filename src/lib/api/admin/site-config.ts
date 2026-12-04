@@ -17,19 +17,41 @@ export async function getAdminSiteConfig(): Promise<AdminSiteConfig> {
   return mergeSiteConfig(parseOrThrow(siteConfigSchema, json, '/site-config/public'))
 }
 
+const REVALIDATE_WARNING = Symbol('revalidateWarning')
+
+export function getSiteConfigRevalidateWarning(value: unknown): string | null {
+  if (!value || typeof value !== 'object') return null
+  const warning = (value as Record<symbol, unknown>)[REVALIDATE_WARNING]
+  return typeof warning === 'string' && warning.length > 0 ? warning : null
+}
+
 export async function saveAdminSiteConfig(input: AdminSiteConfig): Promise<AdminSiteConfig> {
   await authFetch<unknown>('/site-config', {
     method: 'PUT',
     body: JSON.stringify(input),
   })
+  let revalidateWarning: string | null = null
   if (typeof window !== 'undefined') {
     const token = useAuthStore.getState().accessToken
     if (token) {
-      await fetch('/api/admin/site-config/revalidate', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => undefined)
+      try {
+        const res = await fetch('/api/admin/site-config/revalidate', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (!res.ok) {
+          revalidateWarning = `HTTP ${res.status}`
+        }
+      } catch (err) {
+        revalidateWarning = err instanceof Error ? err.message : 'Lỗi kết nối'
+      }
     }
   }
-  return input
+  if (!revalidateWarning) return input
+  const copy = { ...input }
+  Object.defineProperty(copy, REVALIDATE_WARNING, {
+    value: revalidateWarning,
+    enumerable: false,
+  })
+  return copy
 }

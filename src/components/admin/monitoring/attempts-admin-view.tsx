@@ -6,6 +6,7 @@ import { useState, type ReactElement } from 'react'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import { useAdminAttempts, useAdminPlanets } from '@/hooks/admin'
+import { useDebouncedValue } from '@/lib/use-debounced-value'
 
 const PAGE_LIMIT = 20
 
@@ -17,11 +18,12 @@ function formatDuration(sec: number): string {
 
 export function AttemptsAdminView(): ReactElement {
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search, 300)
   const [level, setLevel] = useState('all')
   const [page, setPage] = useState(1)
 
   const { data, isLoading, error } = useAdminAttempts({
-    q: search.trim() || undefined,
+    q: debouncedSearch.trim() || undefined,
     level: level === 'all' ? undefined : level,
     page,
     limit: PAGE_LIMIT,

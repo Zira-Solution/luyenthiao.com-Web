@@ -56,7 +56,7 @@ export const AdminTopbar = forwardRef<HTMLButtonElement, AdminTopbarProps>(funct
 
       <div className="flex shrink-0 items-center gap-2">
         <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 sm:inline-flex">
-          Lưu cục bộ
+          Đồng bộ API
         </span>
       </div>
     </header>

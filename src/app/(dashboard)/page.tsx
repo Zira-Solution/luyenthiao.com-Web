@@ -1,12 +1,16 @@
 import type { Metadata } from 'next'
+import dynamic from 'next/dynamic'
 
-import { DashboardView } from '@/components/dashboard'
 import { ROUTES } from '@/constants'
 import { getPlanets } from '@/lib/api/public'
 import { fetchPublicSiteConfigSsr } from '@/lib/api/public-site-config'
 import { buildRootMetadata } from '@/lib/site-metadata'
 import fixturePlanets from '@/schemas/__fixtures__/planets.json'
 import { onlyAnimatedPlanets, toPlanets } from '@/schemas/planet'
+
+const DashboardView = dynamic(() =>
+  import('@/components/dashboard').then((mod) => mod.DashboardView),
+)
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteConfig = await fetchPublicSiteConfigSsr()

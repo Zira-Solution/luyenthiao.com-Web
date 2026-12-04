@@ -3,6 +3,7 @@
 import { Loader2, X } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
+import { useEscapeKey } from '@/lib/use-escape-key'
 import {
   TASK_ACTION_TYPES,
   TASK_CATEGORIES,
@@ -42,6 +43,10 @@ function TaskFormDialogInner({
   const [sortOrder, setSortOrder] = useState(() => String(editing?.sortOrder ?? 0))
   const [active, setActive] = useState(() => editing?.active ?? true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  useEscapeKey(true, () => {
+    if (!submitting) onClose()
+  })
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -86,6 +91,9 @@ function TaskFormDialogInner({
       role="dialog"
       aria-modal="true"
       aria-label={editing ? 'Sửa nhiệm vụ' : 'Tạo nhiệm vụ mới'}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) onClose()
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-800/40 p-4"
     >
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
@@ -120,6 +128,7 @@ function TaskFormDialogInner({
             <input
               id="task-title"
               type="text"
+              maxLength={120}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="VD: Hoàn thành 1 bài luyện thi"
@@ -134,6 +143,7 @@ function TaskFormDialogInner({
             <textarea
               id="task-desc"
               rows={2}
+              maxLength={500}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"

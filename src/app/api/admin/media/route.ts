@@ -1,9 +1,15 @@
 import { promises as fs } from "node:fs"
 import path from "node:path"
 
-import { NextResponse } from "next/server"
+import { NextResponse } from 'next/server'
 
-export const dynamic = "force-dynamic"
+import { env } from '@/lib/env'
+
+export const dynamic = 'force-dynamic'
+
+interface AuthMePayload {
+  role?: string
+}
 
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "webp", "gif", "svg"])
 const AUDIO_EXTS = new Set(["mp3", "wav", "ogg", "m4a"])
@@ -52,12 +58,42 @@ async function listAll(): Promise<Entry[]> {
 }
 
 export async function GET(request: Request): Promise<NextResponse> {
-  const type = new URL(request.url).searchParams.get("type") ?? "image"
-  const allowed = type === "audio" ? AUDIO_EXTS : IMAGE_EXTS
+  const authHeader = request.headers.get('authorization')?.trim() ?? ''
+  if (!authHeader.startsWith('Bearer ') || authHeader.length <= 'Bearer '.length) {
+    return NextResponse.json({ message: 'Chưa xác thực.' }, { status: 401 })
+  }
+
+  try {
+    const meResponse = await fetch(`${env.API_URL}/auth/me`, {
+      headers: {
+        Accept: 'application/json',
+        Authorization: authHeader,
+      },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000),
+    })
+
+    if (!meResponse.ok) {
+      return NextResponse.json({ message: 'Phiên đăng nhập không hợp lệ.' }, { status: 401 })
+    }
+
+    const me = (await meResponse.json()) as AuthMePayload
+    if (me.role !== 'ADMIN') {
+      return NextResponse.json({ message: 'Không có quyền quản trị.' }, { status: 403 })
+    }
+  } catch {
+    return NextResponse.json(
+      { message: 'Không thể xác minh quyền quản trị với máy chủ.' },
+      { status: 502 },
+    )
+  }
+
+  const type = new URL(request.url).searchParams.get('type') ?? 'image'
+  const allowed = type === 'audio' ? AUDIO_EXTS : IMAGE_EXTS
   const entries = await listAll()
   const items = entries.filter((e) => allowed.has(e.ext as never))
   return NextResponse.json(
     { items },
-    { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" } },
+    { headers: { 'Cache-Control': 'private, no-store' } },
   )
 }

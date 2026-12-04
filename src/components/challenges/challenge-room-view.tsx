@@ -21,7 +21,7 @@ import type { Socket } from 'socket.io-client'
 import { ChallengeCustomBackdrop } from './challenge-backdrop'
 import { ChallengeQuestionCard } from './challenge-question-card'
 
-import { getSharedChallengeSocket } from '@/lib/challenge-socket'
+import { getSharedChallengeSocket, updateChallengeSocketToken } from '@/lib/challenge-socket'
 import { levelLabel } from '@/lib/level-label'
 import { cn } from '@/lib/utils'
 import {
@@ -71,11 +71,14 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
   const [reactions, setReactions] = useState<ChallengeReaction[]>([])
   const [remainingMs, setRemainingMs] = useState(0)
   const [reactionCooling, setReactionCooling] = useState(false)
+  const [connState, setConnState] = useState<'connected' | 'reconnecting' | 'error'>('connected')
 
   const socketRef = useRef<Socket | null>(null)
   const lastSyncRef = useRef(0)
+  const serverOffsetRef = useRef(0)
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reactionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const upperCode = code.toUpperCase()
 
@@ -86,16 +89,23 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
   }, [authStatus, router, upperCode])
 
   useEffect(() => {
-    if (authStatus !== 'authenticated' || !accessToken) return
+    if (accessToken) updateChallengeSocketToken(accessToken)
+  }, [accessToken])
 
-    const socket = getSharedChallengeSocket(accessToken)
+  useEffect(() => {
+    const token = useAuthStore.getState().accessToken
+    if (authStatus !== 'authenticated' || !token) return
+
+    const socket = getSharedChallengeSocket(token)
     socketRef.current = socket
 
     const emitJoin = () => {
+      setConnState('connected')
       setErrorMsg(null)
       socket.emit('room:join', { code: upperCode })
     }
     const onState = (state: ChallengeRoomState) => {
+      setConnState('connected')
       setRoomState(state)
       setLeaderboard(state.players)
     }
@@ -105,9 +115,11 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
     const onBegin = (begin: ChallengeGameBegin) => {
       setCountdown(null)
       setGameData(begin)
+      serverOffsetRef.current =
+        typeof begin.serverNow === 'number' ? begin.serverNow - Date.now() : 0
       if (begin.answers) setAnswers(begin.answers)
       if (begin.submitted) setSubmitted(true)
-      const left = begin.startedAt + begin.totalMs - Date.now()
+      const left = begin.startedAt + begin.totalMs - (Date.now() + serverOffsetRef.current)
       setRemainingMs(Math.max(0, left))
     }
     const onLeaderboard = (payload: { players?: ChallengeRoomPlayer[] }) => {
@@ -123,14 +135,26 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
     }
     const onEnd = (payload: { resultId?: string }) => {
       if (payload?.resultId) {
-        router.push(`/challenges/result/${payload.resultId}`)
+        router.replace(`/challenges/result/${payload.resultId}`)
       }
     }
     const onError = (payload: { message?: string }) => {
+      setCountdown(null)
       setErrorMsg(payload?.message || tRef.current('roomErrorFallback'))
+    }
+    const onDisconnect = (reason: string) => {
+      if (reason !== 'io client disconnect') {
+        setConnState('reconnecting')
+      }
+    }
+    const onConnectError = () => {
+      setConnState('error')
+      setErrorMsg(tRef.current('connectError'))
     }
 
     socket.on('connect', emitJoin)
+    socket.on('disconnect', onDisconnect)
+    socket.on('connect_error', onConnectError)
     socket.on('room:state', onState)
     socket.on('game:countdown', onCountdown)
     socket.on('game:begin', onBegin)
@@ -146,7 +170,10 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
     return () => {
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current)
       if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
       socket.off('connect', emitJoin)
+      socket.off('disconnect', onDisconnect)
+      socket.off('connect_error', onConnectError)
       socket.off('room:state', onState)
       socket.off('game:countdown', onCountdown)
       socket.off('game:begin', onBegin)
@@ -156,13 +183,13 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
       socket.off('room:error', onError)
       socketRef.current = null
     }
-  }, [authStatus, accessToken, upperCode, router])
+  }, [authStatus, upperCode, router])
 
-  // Countdown tick (3..2..1)
+  // Countdown tick (3..2..1); keeps 1 on screen until `game:begin` arrives so no blank flash occurs.
   useEffect(() => {
-    if (countdown == null || countdown <= 0) return
+    if (countdown == null || countdown <= 1) return
     const timer = setTimeout(() => {
-      setCountdown((c) => (c != null && c > 1 ? c - 1 : null))
+      setCountdown((c) => (c != null && c > 1 ? c - 1 : 1))
     }, 1000)
     return () => clearTimeout(timer)
   }, [countdown])
@@ -171,7 +198,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
   useEffect(() => {
     if (!gameData) return
     const tick = () => {
-      const left = gameData.startedAt + gameData.totalMs - Date.now()
+      const left = gameData.startedAt + gameData.totalMs - (Date.now() + serverOffsetRef.current)
       setRemainingMs(Math.max(0, left))
     }
     const timer = setInterval(tick, 1000)
@@ -215,7 +242,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
   )
 
   const handleAnswerChange = (questionId: string, detailId: string, value: string) => {
-    if (submitted) return
+    if (submitted || remainingMs <= 0) return
     setAnswers((prev) => {
       const next: ChallengeAnswers = {
         ...prev,
@@ -234,6 +261,10 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
   }
 
   const handleStartGame = () => {
+    if ((roomState?.players.length ?? 0) < 2) {
+      setErrorMsg(t('needTwoPlayers'))
+      return
+    }
     socketRef.current?.emit('game:start', { code: upperCode })
   }
 
@@ -265,7 +296,8 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
     try {
       await navigator.clipboard.writeText(upperCode)
       setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => setCopied(false), 1800)
     } catch {
       // clipboard blocked in headless test
     }
@@ -359,6 +391,15 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
           </div>
         </header>
 
+        {connState === 'reconnecting' && (
+          <div
+            role="status"
+            className="rounded-2xl border border-amber-300/50 bg-amber-950/80 px-4 py-3 text-sm font-bold text-amber-100"
+          >
+            {t('connectionLost')}
+          </div>
+        )}
+
         {errorMsg && (
           <div
             role="alert"
@@ -368,8 +409,14 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
           </div>
         )}
 
-        {/* WAITING ROOM vs LIVE RACE */}
-        {!gameData ? (
+        {/* LOADING vs WAITING ROOM vs LIVE RACE */}
+        {!gameData && !roomState ? (
+          <section className="rounded-[2rem] border border-white/15 bg-white/10 p-10 text-center backdrop-blur">
+            <p className="font-heading text-base font-bold text-indigo-100">
+              {t('loadingRoom')}
+            </p>
+          </section>
+        ) : !gameData && roomState ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <section className="space-y-5 rounded-[2rem] border border-white/15 bg-white/10 p-6 backdrop-blur lg:col-span-8">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
@@ -377,18 +424,18 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                   <Users className="h-5 w-5 text-amber-300" />
                   <span>
                     {t('waitingRoomTitle', {
-                      current: roomState?.players.length ?? 0,
-                      max: roomState?.maxPlayers ?? 4,
+                      current: roomState.players.length,
+                      max: roomState.maxPlayers,
                     })}
                   </span>
                 </h1>
                 <span className="rounded-full bg-indigo-500/30 px-3 py-1 text-xs font-extrabold text-indigo-100">
-                  {t('questionsCount', { count: roomState?.totalQuestions ?? 0 })}
+                  {t('questionsCount', { count: roomState.totalQuestions })}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {(roomState?.players ?? []).map((p) => (
+                {roomState.players.map((p) => (
                   <div
                     key={p.id}
                     className="flex items-center justify-between rounded-2xl border border-white/15 bg-slate-950/60 p-4"
@@ -414,31 +461,37 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                 ))}
               </div>
 
-              <div className="flex flex-wrap gap-3 pt-2">
-                {isHost ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={handleAddBot}
-                      disabled={(roomState?.players.length ?? 0) >= (roomState?.maxPlayers ?? 4)}
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-sky-300/40 bg-sky-500/25 px-5 py-3 text-sm font-black text-sky-100 uppercase hover:bg-sky-500/40 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <Bot className="h-4 w-4" />
-                      <span>{t('addBot')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleStartGame}
-                      className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 px-6 py-3 text-sm font-black text-white uppercase shadow-lg hover:brightness-105"
-                    >
-                      <Play className="h-4 w-4" />
-                      <span>{t('startMatch')}</span>
-                    </button>
-                  </>
-                ) : (
-                  <p className="rounded-2xl bg-white/10 px-4 py-3 text-sm font-bold text-indigo-100">
-                    {t('waitingHost')}
-                  </p>
+              <div className="space-y-2 pt-2">
+                <div className="flex flex-wrap gap-3">
+                  {isHost ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleAddBot}
+                        disabled={roomState.players.length >= roomState.maxPlayers}
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-sky-300/40 bg-sky-500/25 px-5 py-3 text-sm font-black text-sky-100 uppercase hover:bg-sky-500/40 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Bot className="h-4 w-4" />
+                        <span>{t('addBot')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleStartGame}
+                        disabled={roomState.players.length < 2}
+                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 px-6 py-3 text-sm font-black text-white uppercase shadow-lg hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Play className="h-4 w-4" />
+                        <span>{t('startMatch')}</span>
+                      </button>
+                    </>
+                  ) : (
+                    <p className="rounded-2xl bg-white/10 px-4 py-3 text-sm font-bold text-indigo-100">
+                      {t('waitingHost')}
+                    </p>
+                  )}
+                </div>
+                {isHost && roomState.players.length < 2 && (
+                  <p className="text-xs font-semibold text-amber-200">{t('needTwoPlayers')}</p>
                 )}
               </div>
             </section>
@@ -485,7 +538,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
               {/* Question Navigator Pills */}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
                 <div className="flex flex-wrap gap-1.5">
-                  {gameData.questions.map((q, idx) => {
+                  {gameData!.questions.map((q, idx) => {
                     const hasAns = Object.values(answers[q.id] ?? {}).some(
                       (v) => v && v.trim().length > 0,
                     )
@@ -519,10 +572,19 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                   <span>
                     {submitted
                       ? t('submittedButton')
-                      : t('submitButton', { answered: answeredCount, total: gameData.total })}
+                      : t('submitButton', { answered: answeredCount, total: gameData!.total })}
                   </span>
                 </button>
               </div>
+
+              {!submitted && remainingMs <= 0 && (
+                <div
+                  role="status"
+                  className="rounded-2xl border border-amber-300/50 bg-amber-950/80 px-4 py-2.5 text-xs font-bold text-amber-100"
+                >
+                  {t('timeUpNotice')}
+                </div>
+              )}
 
               {submitted ? (
                 <div className="rounded-[2rem] border-2 border-emerald-400/50 bg-emerald-950/80 p-8 text-center shadow-2xl">
@@ -535,16 +597,16 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                 <ChallengeQuestionCard
                   question={activeQuestion}
                   index={activeIdx}
-                  total={gameData.total}
+                  total={gameData!.total}
                   answers={answers[activeQuestion.id] ?? {}}
-                  disabled={submitted}
+                  disabled={submitted || remainingMs <= 0}
                   onChangeDetail={(detailId, val) =>
                     handleAnswerChange(activeQuestion.id, detailId, val)
                   }
                 />
               ) : null}
 
-              {!submitted && gameData.questions.length > 1 && (
+              {!submitted && (gameData?.questions.length ?? 0) > 1 && (
                 <div className="flex justify-between">
                   <button
                     type="button"
@@ -556,9 +618,9 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                   </button>
                   <button
                     type="button"
-                    disabled={activeIdx >= gameData.questions.length - 1}
+                    disabled={activeIdx >= (gameData?.questions.length ?? 1) - 1}
                     onClick={() =>
-                      setActiveIdx((i) => Math.min(gameData.questions.length - 1, i + 1))
+                      setActiveIdx((i) => Math.min((gameData?.questions.length ?? 1) - 1, i + 1))
                     }
                     className="cursor-pointer rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-black uppercase hover:bg-white/20 disabled:opacity-40"
                   >
@@ -587,7 +649,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                         <span className="font-bold text-white">{p.name}</span>
                         {p.isBot && (
                           <span className="rounded bg-sky-500/30 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">
-                            BOT
+                            {t('botShort')}
                           </span>
                         )}
                       </div>
@@ -599,7 +661,7 @@ function ChallengeRoomInner({ code }: { code: string }): React.ReactElement {
                             : 'bg-white/10 text-indigo-100',
                         )}
                       >
-                        {p.submitted ? t('submittedShort') : `${p.answeredCount ?? 0}/${gameData.total}`}
+                        {p.submitted ? t('submittedShort') : `${p.answeredCount ?? 0}/${gameData!.total}`}
                       </span>
                     </div>
                   ))}

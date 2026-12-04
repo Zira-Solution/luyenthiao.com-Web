@@ -8,6 +8,7 @@ import { UserDetailDialog } from './user-detail-dialog'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import { useAdminSchools, useAdminUsers, useUpdateAdminUser } from '@/hooks/admin'
+import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
 import type { AdminUserRow } from '@/schemas/admin-users'
 import { useAuthStore } from '@/store/auth-store'
@@ -17,6 +18,7 @@ const PAGE_LIMIT = 20
 export function UsersAdminView(): ReactElement {
   const currentUserId = useAuthStore((s) => s.user?.id)
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search, 300)
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'USER' | 'ADMIN'>('ALL')
   const [schoolFilter, setSchoolFilter] = useState('')
   const [bannedFilter, setBannedFilter] = useState<'all' | 'true' | 'false'>('all')
@@ -26,7 +28,7 @@ export function UsersAdminView(): ReactElement {
   const [actionError, setActionError] = useState<string | null>(null)
 
   const { data, isLoading, error } = useAdminUsers({
-    q: search.trim() || undefined,
+    q: debouncedSearch.trim() || undefined,
     role: roleFilter === 'ALL' ? undefined : roleFilter,
     schoolId: schoolFilter ? Number.parseInt(schoolFilter, 10) : undefined,
     isBanned: bannedFilter === 'all' ? undefined : bannedFilter === 'true',

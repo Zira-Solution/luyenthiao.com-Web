@@ -121,7 +121,10 @@ function MatchingItemRow({
         </label>
         <button
           type="button"
-          onClick={onRemove}
+          onClick={() => {
+            if (!window.confirm('Xóa vật phẩm này?')) return
+            onRemove()
+          }}
           className="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-700 transition-colors hover:bg-rose-100"
           aria-label="Xóa vật phẩm"
         >

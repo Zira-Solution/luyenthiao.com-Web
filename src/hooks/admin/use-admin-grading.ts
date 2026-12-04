@@ -10,21 +10,27 @@ import {
   listAdminSpeakingQueue,
   listAdminWritingQueue,
 } from '@/lib/api/admin/grading'
+import { retryTransient, useIsAuthenticated } from '@/lib/private-query'
 import { queryKeys, type AdminGradingQueueQueryParams } from '@/lib/query-keys'
 import type { GradeSpeakingInput, GradeWritingInput } from '@/schemas/admin-grading'
 
 export function useAdminWritingQueue(params?: AdminGradingQueueQueryParams) {
+  const enabled = useIsAuthenticated()
   return useQuery({
     queryKey: queryKeys.adminWritingQueue(params),
     queryFn: () => listAdminWritingQueue(params),
+    enabled,
+    retry: retryTransient,
   })
 }
 
 export function useAdminWritingSubmission(id: string | null) {
+  const enabled = useIsAuthenticated()
   return useQuery({
     queryKey: queryKeys.adminWritingSubmission(id ?? ''),
     queryFn: () => getAdminWritingSubmission(id!),
-    enabled: Boolean(id),
+    enabled: enabled && Boolean(id),
+    retry: retryTransient,
   })
 }
 
@@ -42,17 +48,22 @@ export function useGradeWritingSubmission() {
 }
 
 export function useAdminSpeakingQueue(params?: AdminGradingQueueQueryParams) {
+  const enabled = useIsAuthenticated()
   return useQuery({
     queryKey: queryKeys.adminSpeakingQueue(params),
     queryFn: () => listAdminSpeakingQueue(params),
+    enabled,
+    retry: retryTransient,
   })
 }
 
 export function useAdminSpeakingSubmission(id: string | null) {
+  const enabled = useIsAuthenticated()
   return useQuery({
     queryKey: queryKeys.adminSpeakingSubmission(id ?? ''),
     queryFn: () => getAdminSpeakingSubmission(id!),
-    enabled: Boolean(id),
+    enabled: enabled && Boolean(id),
+    retry: retryTransient,
   })
 }
 
