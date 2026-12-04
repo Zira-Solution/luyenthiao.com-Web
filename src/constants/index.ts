@@ -42,6 +42,7 @@ export const ROUTES = {
   ADMIN_USERS: '/admin/users',
   ADMIN_ATTEMPTS: '/admin/attempts',
   ADMIN_CHALLENGES: '/admin/challenges',
+  ADMIN_AUDIT_LOGS: '/admin/audit-logs',
   WRITE: '/write',
   WRITE_TEST: '/write/[slug]',
   WRITE_RESULT: '/write/result/[id]',

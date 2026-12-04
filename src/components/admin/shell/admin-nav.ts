@@ -10,6 +10,7 @@ import {
   History,
   ImageIcon,
   LayoutDashboard,
+  ShieldCheck,
   Sliders,
   Swords,
   Trophy,
@@ -96,6 +97,12 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
     items: [
       { label: 'Lịch sử làm bài', href: '/admin/attempts', icon: History },
       { label: 'Đấu trường & Điểm', href: '/admin/challenges', icon: Swords, adminOnly: true },
+      {
+        label: 'Nhật ký & Sao lưu',
+        href: '/admin/audit-logs',
+        icon: ShieldCheck,
+        adminOnly: true,
+      },
     ],
   },
 ]
