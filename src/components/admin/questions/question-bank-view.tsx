@@ -1,15 +1,17 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileUp, Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
 import { QuestionFormDialog } from './question-form-dialog'
 
+import { BulkImportDialog } from '@/components/admin/common/bulk-import-dialog'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import {
   useAdminPlanets,
   useAdminQuestions,
+  useBulkCreateAdminQuestions,
   useCreateAdminQuestion,
   useDeleteAdminQuestion,
   useUpdateAdminQuestion,
@@ -52,8 +54,10 @@ export function QuestionBankView(): ReactElement {
   const [page, setPage] = useState(1)
 
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [editing, setEditing] = useState<AdminQuestion | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [importNotice, setImportNotice] = useState<string | null>(null)
 
   const { data, isLoading, error } = useAdminQuestions({
     level: level || undefined,
@@ -65,6 +69,7 @@ export function QuestionBankView(): ReactElement {
   })
   const { data: planets = [] } = useAdminPlanets()
   const createQuestion = useCreateAdminQuestion()
+  const bulkCreateQuestions = useBulkCreateAdminQuestions()
   const updateQuestion = useUpdateAdminQuestion()
   const deleteQuestion = useDeleteAdminQuestion()
 
@@ -111,16 +116,32 @@ export function QuestionBankView(): ReactElement {
         description="Quản lý câu hỏi dùng chung giữa các đề thi, lọc theo hành tinh, kỹ năng và dạng câu."
         breadcrumbs={[{ label: 'Trang chủ', href: ROUTES.HOME }, { label: 'Kho câu hỏi' }]}
         actions={
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            className="bg-admin-primary hover:bg-admin-primary-hover inline-flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition-colors"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            Tạo câu hỏi
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <FileUp className="size-4" aria-hidden="true" />
+              Import CSV / JSON
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenCreate}
+              className="bg-admin-primary hover:bg-admin-primary-hover inline-flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition-colors"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Tạo câu hỏi
+            </button>
+          </div>
         }
       />
+
+      {importNotice && (
+        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          {importNotice}
+        </div>
+      )}
 
       {(error || actionError) && (
         <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
@@ -325,6 +346,99 @@ export function QuestionBankView(): ReactElement {
         planets={planets}
         isSubmitting={createQuestion.isPending || updateQuestion.isPending}
         onSubmit={handleSave}
+      />
+
+      <BulkImportDialog<SaveAdminQuestionInput>
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        title="Import hàng loạt câu hỏi"
+        description="Hỗ trợ nhập tối đa 200 câu từ CSV (levelSlug, kind, skillTags, title, options cách bởi `|`, correctIndex 0-3, explanation) hoặc mảng JSON đầy đủ."
+        templateFilename="mau-cau-hoi"
+        csvTemplate={
+          'levelSlug,kind,skillTags,title,options,correctIndex,explanation\nstarters,multichoice,"reading|vocab","Choose the correct animal: This animal says meow.",Cat|Dog|Bird|Fish,0,"Cat says meow."'
+        }
+        jsonTemplate={JSON.stringify(
+          [
+            {
+              levelSlug: 'starters',
+              kind: 'multichoice',
+              skillTags: ['reading'],
+              question: {
+                id: 'q-sample-1',
+                title: 'Sample question',
+                correctLabel: 'A',
+                details: [
+                  { id: 'd1', label: 'A', text: 'Cat' },
+                  { id: 'd2', label: 'B', text: 'Dog' },
+                ],
+              },
+            },
+          ],
+          null,
+          2,
+        )}
+        mapRawItems={(rows) => {
+          const out: SaveAdminQuestionInput[] = []
+          const errs: string[] = []
+          rows.forEach((r, idx) => {
+            if (r.question && typeof r.question === 'object') {
+              const kindStr = typeof r.kind === 'string' && r.kind.trim() ? r.kind.trim() : 'multichoice'
+              const tags = Array.isArray(r.skillTags)
+                ? r.skillTags.filter((t): t is string => typeof t === 'string')
+                : []
+              out.push({
+                levelSlug: typeof r.levelSlug === 'string' ? r.levelSlug : 'starters',
+                kind: kindStr,
+                skillTags: tags,
+                question: r.question as Record<string, unknown>,
+              })
+              return
+            }
+            const title = typeof r.title === 'string' ? r.title.trim() : ''
+            const optsRaw = typeof r.options === 'string' ? r.options : ''
+            const opts = optsRaw
+              .split('|')
+              .map((s) => s.trim())
+              .filter(Boolean)
+            if (!title || opts.length < 2) {
+              errs.push(`Dòng ${idx + 1}: thiếu \`title\` hoặc cần ít nhất 2 lựa chọn trong \`options\` (cách nhau bằng |).`)
+              return
+            }
+            const corrIdx = Number.parseInt(String(r.correctIndex ?? '0'), 10) || 0
+            const safeIdx = Math.max(0, Math.min(opts.length - 1, corrIdx))
+            const labels = ['A', 'B', 'C', 'D', 'E', 'F']
+            const details = opts.map((text, oi) => ({
+              id: `opt-${oi + 1}`,
+              label: labels[oi] ?? String(oi + 1),
+              text,
+            }))
+            out.push({
+              levelSlug: typeof r.levelSlug === 'string' && r.levelSlug.trim() ? r.levelSlug.trim() : 'starters',
+              kind: typeof r.kind === 'string' && r.kind.trim() ? r.kind.trim() : 'multichoice',
+              skillTags:
+                typeof r.skillTags === 'string'
+                  ? r.skillTags
+                      .split(/[|,]/)
+                      .map((t) => t.trim())
+                      .filter(Boolean)
+                  : [],
+              question: {
+                id: `q-csv-${Date.now()}-${idx}`,
+                title,
+                correctLabel: details[safeIdx]?.label ?? 'A',
+                explanation: typeof r.explanation === 'string' ? r.explanation.trim() : '',
+                details,
+              },
+            })
+          })
+          return { items: out, errors: errs }
+        }}
+        summarizeItem={(item) => `[${item.levelSlug}/${item.kind}] ${String(item.question.title ?? '')}`}
+        onImport={async (payload) => {
+          const res = await bulkCreateQuestions.mutateAsync(payload)
+          setImportNotice(`Đã import thành công ${res.createdCount} câu hỏi vào kho.`)
+          return res
+        }}
       />
     </>
   )

@@ -1,15 +1,17 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileUp, Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
 import { GrammarFormDialog } from './grammar-form-dialog'
 
+import { BulkImportDialog } from '@/components/admin/common/bulk-import-dialog'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import {
   useAdminGrammar,
   useAdminPlanets,
+  useBulkCreateAdminGrammar,
   useCreateAdminGrammar,
   useDeleteAdminGrammar,
   useUpdateAdminGrammar,
@@ -27,8 +29,10 @@ export function GrammarAdminView(): ReactElement {
   const [page, setPage] = useState(1)
 
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [editing, setEditing] = useState<GrammarTopic | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [importNotice, setImportNotice] = useState<string | null>(null)
 
   const { data, isLoading, error } = useAdminGrammar({
     level: level === 'all' ? undefined : level,
@@ -39,6 +43,7 @@ export function GrammarAdminView(): ReactElement {
   })
   const { data: planets = [] } = useAdminPlanets()
   const createGrammar = useCreateAdminGrammar()
+  const bulkCreateGrammar = useBulkCreateAdminGrammar()
   const updateGrammar = useUpdateAdminGrammar()
   const deleteGrammar = useDeleteAdminGrammar()
 
@@ -75,20 +80,35 @@ export function GrammarAdminView(): ReactElement {
         description="Quản lý kho chủ điểm ngữ pháp, công thức, ví dụ song ngữ hiển thị trong tab Ngữ pháp của Sổ tay."
         breadcrumbs={[{ label: 'Trang chủ', href: ROUTES.HOME }, { label: 'Ngữ pháp' }]}
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(null)
-              setDialogOpen(true)
-            }}
-            className="bg-admin-primary hover:bg-admin-primary-hover inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            Thêm ngữ pháp
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <FileUp className="size-4" aria-hidden="true" />
+              Import CSV / JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(null)
+                setDialogOpen(true)
+              }}
+              className="bg-admin-primary hover:bg-admin-primary-hover inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Thêm ngữ pháp
+            </button>
+          </div>
         }
       />
 
+      {importNotice && (
+        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          {importNotice}
+        </div>
+      )}
 
       <div className="mb-4 grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-4">
         <div className="relative sm:col-span-2">
@@ -268,6 +288,72 @@ export function GrammarAdminView(): ReactElement {
         onSave={handleSave}
       />
 
+      <BulkImportDialog<SaveAdminGrammarInput>
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        title="Import hàng loạt chủ điểm Ngữ pháp"
+        description="Hỗ trợ file CSV hoặc JSON tối đa 200 chủ điểm. Cột bắt buộc: title, explanation."
+        templateFilename="mau-ngu-phap"
+        csvTemplate={
+          'title,level,summary,formula,explanation,exampleEn,exampleVi,tips,sortOrder,active\nThì Hiện Tại Đơn,starters,Diễn tả thói quen,S + V(s/es),"Dùng để nói về thói quen hàng ngày hoặc sự thật hiển nhiên.",I go to school every day.,Tôi đi học mỗi ngày.,Thêm -s/-es với ngôi he/she/it.,1,true'
+        }
+        jsonTemplate={JSON.stringify(
+          [
+            {
+              title: 'Thì Hiện Tại Tiếp Diễn',
+              level: 'movers',
+              summary: 'Diễn tả hành động đang xảy ra',
+              formula: 'S + am/is/are + V-ing',
+              explanation: 'Dùng để mô tả việc đang diễn ra ngay lúc nói.',
+              examples: [{ en: 'She is reading a book.', vi: 'Cô ấy đang đọc một quyển sách.' }],
+              tips: 'Dấu hiệu nhận biết: now, at the moment.',
+              sortOrder: 2,
+              active: true,
+            },
+          ],
+          null,
+          2,
+        )}
+        mapRawItems={(rows) => {
+          const out: SaveAdminGrammarInput[] = []
+          const errs: string[] = []
+          rows.forEach((r, idx) => {
+            const title = typeof r.title === 'string' ? r.title.trim() : ''
+            const explanation = typeof r.explanation === 'string' ? r.explanation.trim() : ''
+            if (!title || !explanation) {
+              errs.push(`Dòng ${idx + 1}: thiếu \`title\` hoặc \`explanation\`.`)
+              return
+            }
+            const examples = Array.isArray(r.examples)
+              ? r.examples
+                  .filter(
+                    (ex): ex is { en: string; vi: string } =>
+                      Boolean(ex) && typeof ex === 'object' && 'en' in ex,
+                  )
+              : typeof r.exampleEn === 'string' && r.exampleEn.trim()
+                ? [{ en: r.exampleEn.trim(), vi: typeof r.exampleVi === 'string' ? r.exampleVi.trim() : '' }]
+                : []
+            out.push({
+              title,
+              level: typeof r.level === 'string' && r.level.trim() ? r.level.trim() : 'starters',
+              summary: typeof r.summary === 'string' ? r.summary.trim() : '',
+              formula: typeof r.formula === 'string' ? r.formula.trim() : '',
+              explanation,
+              examples,
+              tips: typeof r.tips === 'string' ? r.tips.trim() : '',
+              sortOrder: Number.parseInt(String(r.sortOrder ?? '0'), 10) || 0,
+              active: r.active === false || r.active === 'false' ? false : true,
+            })
+          })
+          return { items: out, errors: errs }
+        }}
+        summarizeItem={(item) => `${item.title} (${item.level}) — ${item.formula || item.summary}`}
+        onImport={async (payload) => {
+          const res = await bulkCreateGrammar.mutateAsync(payload)
+          setImportNotice(`Đã import thành công ${res.createdCount} chủ điểm ngữ pháp.`)
+          return res
+        }}
+      />
     </>
   )
 }

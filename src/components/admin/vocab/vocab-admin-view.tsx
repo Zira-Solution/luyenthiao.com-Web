@@ -3,6 +3,7 @@
 import {
   ChevronLeft,
   ChevronRight,
+  FileUp,
   Loader2,
   Pencil,
   Plus,
@@ -14,11 +15,13 @@ import { useState, type ReactElement } from 'react'
 
 import { VocabFormDialog } from './vocab-form-dialog'
 
+import { BulkImportDialog } from '@/components/admin/common/bulk-import-dialog'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import {
   useAdminPlanets,
   useAdminVocab,
+  useBulkCreateAdminVocab,
   useCreateAdminVocab,
   useDeleteAdminVocab,
   useUpdateAdminVocab,
@@ -38,8 +41,10 @@ export function VocabAdminView(): ReactElement {
   const [page, setPage] = useState(1)
 
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [editing, setEditing] = useState<AdminVocabWord | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [importNotice, setImportNotice] = useState<string | null>(null)
 
   const { data, isLoading, error } = useAdminVocab({
     level: level === 'all' ? undefined : level,
@@ -51,6 +56,7 @@ export function VocabAdminView(): ReactElement {
   })
   const { data: planets = [] } = useAdminPlanets()
   const createVocab = useCreateAdminVocab()
+  const bulkCreateVocab = useBulkCreateAdminVocab()
   const updateVocab = useUpdateAdminVocab()
   const deleteVocab = useDeleteAdminVocab()
 
@@ -98,20 +104,36 @@ export function VocabAdminView(): ReactElement {
         description="Quản lý kho từ vựng tra cứu, lọc theo cấp độ/chủ đề/trạng thái và gắn âm thanh R2."
         breadcrumbs={[{ label: 'Trang chủ', href: ROUTES.HOME }, { label: 'Từ vựng' }]}
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(null)
-              setActionError(null)
-              setDialogOpen(true)
-            }}
-            className="bg-admin-primary hover:bg-admin-primary-hover inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold text-white shadow-xs"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            Thêm từ vựng
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <FileUp className="size-4" aria-hidden="true" />
+              Import CSV / JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(null)
+                setActionError(null)
+                setDialogOpen(true)
+              }}
+              className="bg-admin-primary hover:bg-admin-primary-hover inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold text-white shadow-xs"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Thêm từ vựng
+            </button>
+          </div>
         }
       />
+
+      {importNotice && (
+        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          {importNotice}
+        </div>
+      )}
 
       {(error || actionError) && (
         <div
@@ -320,6 +342,66 @@ export function VocabAdminView(): ReactElement {
           setEditing(null)
         }}
         onSave={handleSave}
+      />
+
+      <BulkImportDialog<SaveAdminVocabInput>
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        title="Import hàng loạt từ vựng"
+        description="Hỗ trợ file CSV hoặc JSON tối đa 500 từ mỗi lần. Cột bắt buộc: word, meaningVi."
+        templateFilename="mau-tu-vung"
+        csvTemplate={
+          'word,ipa,type,meaningVi,exampleEn,exampleVi,level,topic,active\napple,/ˈæp.əl/,n,quả táo,I eat an apple.,Tôi ăn một quả táo.,starters,food,true'
+        }
+        jsonTemplate={JSON.stringify(
+          [
+            {
+              word: 'butterfly',
+              ipa: '/ˈbʌt.ə.flaɪ/',
+              type: 'n',
+              meaningVi: 'con bướm',
+              exampleEn: 'The butterfly is colorful.',
+              exampleVi: 'Chú bướm thật sặc sỡ.',
+              level: 'starters',
+              topic: 'animals',
+              active: true,
+            },
+          ],
+          null,
+          2,
+        )}
+        mapRawItems={(rows) => {
+          const out: SaveAdminVocabInput[] = []
+          const errs: string[] = []
+          rows.forEach((r, idx) => {
+            const word = typeof r.word === 'string' ? r.word.trim() : ''
+            const meaningVi = typeof r.meaningVi === 'string' ? r.meaningVi.trim() : ''
+            if (!word || !meaningVi) {
+              errs.push(`Dòng ${idx + 1}: thiếu trường \`word\` hoặc \`meaningVi\`.`)
+              return
+            }
+            const activeVal = r.active === false || r.active === 'false' ? false : true
+            out.push({
+              word,
+              ipa: typeof r.ipa === 'string' ? r.ipa.trim() : '',
+              type: typeof r.type === 'string' && r.type.trim() ? r.type.trim() : 'n',
+              meaningVi,
+              exampleEn: typeof r.exampleEn === 'string' ? r.exampleEn.trim() : '',
+              exampleVi: typeof r.exampleVi === 'string' ? r.exampleVi.trim() : '',
+              audioUrl: typeof r.audioUrl === 'string' ? r.audioUrl.trim() : '',
+              level: typeof r.level === 'string' && r.level.trim() ? r.level.trim() : 'starters',
+              topic: typeof r.topic === 'string' ? r.topic.trim() : '',
+              active: activeVal,
+            })
+          })
+          return { items: out, errors: errs }
+        }}
+        summarizeItem={(item) => `${item.word} (${item.level}) — ${item.meaningVi}`}
+        onImport={async (payload) => {
+          const res = await bulkCreateVocab.mutateAsync(payload)
+          setImportNotice(`Đã import thành công ${res.createdCount} từ vựng.`)
+          return res
+        }}
       />
     </>
   )
