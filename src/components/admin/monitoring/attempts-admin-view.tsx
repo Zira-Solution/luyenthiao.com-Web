@@ -1,13 +1,16 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, Download, Loader2, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Eye, Loader2, Search, Trash2 } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
+
+import { AttemptDetailDialog } from './attempt-detail-dialog'
 
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
-import { useAdminAttempts, useAdminPlanets } from '@/hooks/admin'
+import { useAdminAttempts, useAdminPlanets, useDeleteAdminAttempt } from '@/hooks/admin'
 import { downloadCsvFile } from '@/lib/csv-export'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
+import { useAuthStore } from '@/store/auth-store'
 
 const PAGE_LIMIT = 20
 
@@ -18,10 +21,14 @@ function formatDuration(sec: number): string {
 }
 
 export function AttemptsAdminView(): ReactElement {
+  const isAdmin = useAuthStore((s) => s.user?.role === 'ADMIN')
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search, 300)
   const [level, setLevel] = useState('all')
   const [page, setPage] = useState(1)
+  const [detailId, setDetailId] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [actionNotice, setActionNotice] = useState<string | null>(null)
 
   const { data, isLoading, error } = useAdminAttempts({
     q: debouncedSearch.trim() || undefined,
@@ -30,6 +37,21 @@ export function AttemptsAdminView(): ReactElement {
     limit: PAGE_LIMIT,
   })
   const { data: planets = [] } = useAdminPlanets()
+  const deleteAttempt = useDeleteAdminAttempt()
+
+  const handleDelete = async (id: string, examTitle: string) => {
+    if (!window.confirm(`Xóa vĩnh viễn lượt làm bài "${examTitle}"? Thao tác này không thể hoàn tác.`)) {
+      return
+    }
+    setActionError(null)
+    setActionNotice(null)
+    try {
+      const res = await deleteAttempt.mutateAsync(id)
+      setActionNotice(res.message)
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Xóa lượt làm bài thất bại.')
+    }
+  }
 
   const items = data?.items ?? []
   const total = data?.total ?? 0
@@ -90,12 +112,18 @@ export function AttemptsAdminView(): ReactElement {
         }
       />
 
-      {error && (
+      {(error || actionError) && (
         <div
           role="alert"
           className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
         >
-          {error instanceof Error ? error.message : 'Không tải được lịch sử làm bài.'}
+          {actionError ?? (error instanceof Error ? error.message : 'Không tải được lịch sử làm bài.')}
+        </div>
+      )}
+
+      {actionNotice && (
+        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          {actionNotice}
         </div>
       )}
 
@@ -155,6 +183,7 @@ export function AttemptsAdminView(): ReactElement {
                   <th className="px-4 py-3">Tự luận kèm</th>
                   <th className="px-4 py-3">Thời lượng</th>
                   <th className="px-4 py-3">Thời gian nộp</th>
+                  <th className="px-4 py-3 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -191,6 +220,29 @@ export function AttemptsAdminView(): ReactElement {
                         timeStyle: 'short',
                       })}
                     </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setDetailId(a.id)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          <Eye className="size-3.5" aria-hidden="true" />
+                          Chi tiết
+                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            disabled={deleteAttempt.isPending}
+                            onClick={() => void handleDelete(a.id, a.examTitle)}
+                            aria-label={`Xóa lượt làm ${a.id}`}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                          >
+                            <Trash2 className="size-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -224,6 +276,8 @@ export function AttemptsAdminView(): ReactElement {
           </div>
         </div>
       </div>
+
+      <AttemptDetailDialog attemptId={detailId} onClose={() => setDetailId(null)} />
     </>
   )
 }
