@@ -8,9 +8,11 @@ import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-
 import { CLIENT_MESSAGES, LOCALE_COOKIE_NAME } from '@/lib/i18n-messages'
 import { queryKeys } from '@/lib/query-keys'
 import {
+  applySiteTextOverrides,
   fetchPublicSiteConfigClient,
   resolveMapText,
   resolveSiteAsset,
+  sanitizeHexColor,
   type SiteLanguage,
 } from '@/lib/site-config'
 import type { AdminSiteConfig } from '@/schemas/admin-site-config'
@@ -117,10 +119,22 @@ export function SiteConfigProvider({
   const language: SiteLanguage = overrideLang ?? config.defaultLanguage ?? 'vi'
 
   useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.lang = language
-    }
-  }, [language])
+    if (typeof document === 'undefined') return
+    document.documentElement.lang = language
+    document.documentElement.style.setProperty(
+      '--brand-primary',
+      sanitizeHexColor(config.theme.primaryColor, '#6534b5'),
+    )
+    document.documentElement.style.setProperty(
+      '--brand-accent',
+      sanitizeHexColor(config.theme.accentColor, '#f59e0b'),
+    )
+  }, [language, config.theme.primaryColor, config.theme.accentColor])
+
+  const mergedMessages = useMemo(
+    () => applySiteTextOverrides(CLIENT_MESSAGES[language], config.textOverrides, language),
+    [language, config.textOverrides],
+  )
 
   const setLanguage = useCallback((next: SiteLanguage) => {
     setOverrideLang(next)
@@ -142,7 +156,7 @@ export function SiteConfigProvider({
     <SiteConfigContext.Provider value={value}>
       <NextIntlClientProvider
         locale={language}
-        messages={CLIENT_MESSAGES[language]}
+        messages={mergedMessages}
         timeZone="Asia/Ho_Chi_Minh"
       >
         {children}
