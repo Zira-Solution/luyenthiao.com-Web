@@ -14,6 +14,8 @@ vi.mock('next/navigation', () => ({
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   uploadMutateAsync: vi.fn(),
+  requestEmailMutateAsync: vi.fn(),
+  verifyEmailMutateAsync: vi.fn(),
   profile: {
     id: 5,
     username: 'hocvien5',
@@ -23,6 +25,7 @@ const mocks = vi.hoisted(() => ({
     avatar: '',
     schoolId: 1,
     school: { id: 1, name: 'TH Kim Liên', city: 'Hà Nội' },
+    emailVerified: false,
     createdAt: '2026-01-01T00:00:00.000Z',
   },
 }))
@@ -43,13 +46,24 @@ vi.mock('@/hooks', () => ({
     mutateAsync: mocks.uploadMutateAsync,
     isPending: false,
   }),
+  useRequestEmailVerification: () => ({
+    mutateAsync: mocks.requestEmailMutateAsync,
+    isPending: false,
+  }),
+  useVerifyEmail: () => ({
+    mutateAsync: mocks.verifyEmailMutateAsync,
+    isPending: false,
+  }),
 }))
 
 describe('AccountProfileForm', () => {
   beforeEach(() => {
     mocks.mutate.mockReset()
     mocks.uploadMutateAsync.mockReset()
+    mocks.requestEmailMutateAsync.mockReset()
+    mocks.verifyEmailMutateAsync.mockReset()
     mocks.profile.avatar = ''
+    mocks.profile.emailVerified = false
   })
 
   afterEach(() => {
@@ -142,6 +156,33 @@ describe('AccountProfileForm', () => {
         avatar: '',
       })
     })
+  })
+
+  it('hiển thị trạng thái xác minh email và cho gửi/xác nhận mã xác minh', async () => {
+    mocks.requestEmailMutateAsync.mockResolvedValue({ sentTo: 'an@test.com' })
+    mocks.verifyEmailMutateAsync.mockResolvedValue({
+      ...mocks.profile,
+      emailVerified: true,
+    })
+    render(<AccountProfileForm schools={[]} />)
+
+    expect(screen.getByText('Chưa xác minh')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Xác minh / Đổi email' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi mã xác minh' }))
+
+    await waitFor(() => {
+      expect(mocks.requestEmailMutateAsync).toHaveBeenCalledWith({ email: 'an@test.com' })
+    })
+
+    fireEvent.change(screen.getByLabelText('Mã xác minh email'), {
+      target: { value: 'tok-123' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận mã' }))
+
+    await waitFor(() => {
+      expect(mocks.verifyEmailMutateAsync).toHaveBeenCalledWith('tok-123')
+    })
+    expect(screen.getByText('Email tài khoản đã được xác minh.')).toBeInTheDocument()
   })
 
   it('hiển thị tiếng Anh khi locale là en', () => {

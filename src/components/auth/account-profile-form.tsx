@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Building2, Camera, KeyRound, Mail, ShieldCheck, Trash2, User } from 'lucide-react'
+import { Building2, Camera, CheckCircle2, KeyRound, Mail, ShieldCheck, Trash2, User } from 'lucide-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState, type ChangeEvent } from 'react'
@@ -10,7 +10,13 @@ import { useForm, useWatch } from 'react-hook-form'
 import { GameButton } from '@/components/ui/game-button'
 import { GameInput } from '@/components/ui/game-input'
 import { ROUTES } from '@/constants'
-import { useMyProfile, useUpdateProfile, useUploadAvatar } from '@/hooks'
+import {
+  useMyProfile,
+  useRequestEmailVerification,
+  useUpdateProfile,
+  useUploadAvatar,
+  useVerifyEmail,
+} from '@/hooks'
 import { ApiError } from '@/lib/api-client'
 import { safeExternalUrl } from '@/lib/site-config'
 import { z } from '@/lib/zod'
@@ -40,8 +46,17 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
   const profileQuery = useMyProfile()
   const updateProfile = useUpdateProfile()
   const uploadAvatar = useUploadAvatar()
+  const requestEmailVerification = useRequestEmailVerification()
+  const verifyEmail = useVerifyEmail()
   const profile = profileQuery.data
   const [avatarError, setAvatarError] = useState<string | null>(null)
+  const [emailPanelOpen, setEmailPanelOpen] = useState(false)
+  const [emailDraft, setEmailDraft] = useState('')
+  const [emailPassword, setEmailPassword] = useState('')
+  const [verifyToken, setVerifyToken] = useState('')
+  const [emailSentTo, setEmailSentTo] = useState<string | null>(null)
+  const [emailNotice, setEmailNotice] = useState<string | null>(null)
+  const [emailError, setEmailError] = useState<string | null>(null)
 
   const {
     register,
@@ -94,6 +109,55 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
     })
   }
 
+  const currentEmailNormalized = (profile?.email ?? '').trim().toLowerCase()
+  const draftEmailNormalized = emailDraft.trim().toLowerCase()
+  const isChangingEmail = Boolean(
+    draftEmailNormalized && draftEmailNormalized !== currentEmailNormalized,
+  )
+
+  const handleToggleEmailPanel = (): void => {
+    setEmailError(null)
+    setEmailNotice(null)
+    setEmailSentTo(null)
+    setVerifyToken('')
+    setEmailPassword('')
+    setEmailDraft(profile?.email ?? '')
+    setEmailPanelOpen((prev) => !prev)
+  }
+
+  const handleSendVerification = async (): Promise<void> => {
+    setEmailError(null)
+    setEmailNotice(null)
+    try {
+      const trimmedEmail = emailDraft.trim()
+      const res = await requestEmailVerification.mutateAsync({
+        ...(trimmedEmail ? { email: trimmedEmail } : {}),
+        ...(isChangingEmail && profile?.hasPassword ? { currentPassword: emailPassword } : {}),
+      })
+      setEmailSentTo(res.sentTo)
+    } catch (err) {
+      setEmailError(err instanceof Error ? err.message : t('genericError'))
+    }
+  }
+
+  const handleConfirmEmailToken = async (): Promise<void> => {
+    const trimmed = verifyToken.trim()
+    if (!trimmed) {
+      setEmailError(t('emailCodeRequired'))
+      return
+    }
+    setEmailError(null)
+    try {
+      await verifyEmail.mutateAsync(trimmed)
+      setEmailNotice(t('emailVerifiedSuccess'))
+      setVerifyToken('')
+      setEmailSentTo(null)
+      setEmailPanelOpen(false)
+    } catch (err) {
+      setEmailError(err instanceof Error ? err.message : t('genericError'))
+    }
+  }
+
   const errorMessage =
     updateProfile.error instanceof ApiError
       ? updateProfile.error.message
@@ -122,14 +186,116 @@ export function AccountProfileForm({ schools = [] }: AccountProfileFormProps): R
                 {profile.role === 'ADMIN' ? t('roleAdmin') : t('roleStudent')}
               </span>
             </div>
-            <div className="flex items-center gap-2 sm:col-span-2">
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
               <Mail className="h-4 w-4 shrink-0 text-sky-300" />
               <span className="truncate">{profile.email || t('emailMissing')}</span>
+              {profile.email &&
+                (profile.emailVerified ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                    <CheckCircle2 className="h-3 w-3" aria-hidden />
+                    {t('emailVerifiedBadge')}
+                  </span>
+                ) : (
+                  <span className="rounded-full border border-amber-400/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                    {t('emailUnverifiedBadge')}
+                  </span>
+                ))}
               {profile.googleLinked && (
-                <span className="ml-auto shrink-0 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                <span className="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
                   {t('googleLinked')}
                 </span>
               )}
+              <button
+                type="button"
+                onClick={handleToggleEmailPanel}
+                className="ml-auto cursor-pointer text-[11px] font-bold text-amber-300 underline underline-offset-2 transition hover:text-amber-200"
+              >
+                {t('manageEmail')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {emailNotice && (
+          <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-center text-xs font-bold text-emerald-300">
+            {emailNotice}
+          </div>
+        )}
+
+        {emailPanelOpen && profile && (
+          <div className="mb-6 space-y-3 rounded-2xl border border-sky-400/30 bg-slate-900/60 p-4 text-xs text-white">
+            <p className="font-bold tracking-wide text-sky-200 uppercase">
+              {t('emailPanelTitle')}
+            </p>
+            {emailError && (
+              <p role="alert" className="rounded-lg bg-red-500/15 px-3 py-2 font-bold text-red-300">
+                {emailError}
+              </p>
+            )}
+            {emailSentTo && (
+              <p className="rounded-lg bg-emerald-500/15 px-3 py-2 font-semibold text-emerald-200">
+                {t('emailCodeSent', { email: emailSentTo })}
+              </p>
+            )}
+            <div className="space-y-2">
+              <label htmlFor="account-email-draft" className="block font-semibold text-white/80">
+                {t('newEmailLabel')}
+              </label>
+              <input
+                id="account-email-draft"
+                type="email"
+                value={emailDraft}
+                onChange={(e) => setEmailDraft(e.target.value)}
+                placeholder="email@example.com"
+                className="w-full rounded-xl border border-white/20 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-amber-400"
+              />
+            </div>
+            {isChangingEmail && profile.hasPassword && (
+              <div className="space-y-2">
+                <label
+                  htmlFor="account-email-password"
+                  className="block font-semibold text-white/80"
+                >
+                  {t('currentPasswordForEmail')}
+                </label>
+                <input
+                  id="account-email-password"
+                  type="password"
+                  value={emailPassword}
+                  onChange={(e) => setEmailPassword(e.target.value)}
+                  className="w-full rounded-xl border border-white/20 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-amber-400"
+                />
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={requestEmailVerification.isPending}
+                onClick={() => void handleSendVerification()}
+                className="cursor-pointer rounded-xl bg-sky-500 px-3.5 py-2 font-bold text-slate-950 transition hover:bg-sky-400 disabled:opacity-60"
+              >
+                {requestEmailVerification.isPending
+                  ? t('sendingEmailCode')
+                  : t('sendEmailCode')}
+              </button>
+            </div>
+            <div className="flex flex-col gap-2 border-t border-white/10 pt-3 sm:flex-row sm:items-center">
+              <input
+                type="text"
+                aria-label={t('emailCodeLabel')}
+                placeholder={t('emailCodePlaceholder')}
+                value={verifyToken}
+                onChange={(e) => setVerifyToken(e.target.value)}
+                className="flex-1 rounded-xl border border-white/20 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-amber-400"
+              />
+              <button
+                type="button"
+                disabled={verifyEmail.isPending}
+                onClick={() => void handleConfirmEmailToken()}
+                className="cursor-pointer rounded-xl bg-emerald-500 px-4 py-2 font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+              >
+                {verifyEmail.isPending ? t('verifyingEmail') : t('confirmEmailCode')}
+              </button>
             </div>
           </div>
         )}
