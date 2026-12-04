@@ -48,6 +48,14 @@ export async function gradeWritingSubmission(
   return parseOrThrow(adminWritingSubmissionSchema, res, '/writing-submissions/:id/grade')
 }
 
+export async function suggestWritingSubmissionAi(id: string): Promise<AdminWritingSubmission> {
+  const res = await authFetch<unknown>(
+    `/writing-submissions/${encodeURIComponent(id)}/ai-suggest`,
+    { method: 'POST' },
+  )
+  return parseOrThrow(adminWritingSubmissionSchema, res, '/writing-submissions/:id/ai-suggest')
+}
+
 export async function listAdminSpeakingQueue(
   params?: AdminGradingQueueQueryParams,
 ): Promise<PagedSpeakingQueue> {
@@ -71,4 +79,12 @@ export async function gradeSpeakingSubmission(
     body: JSON.stringify(input),
   })
   return parseOrThrow(adminSpeakingSubmissionSchema, res, '/speaking-submissions/:id/grade')
+}
+
+export async function suggestSpeakingSubmissionAi(id: string): Promise<AdminSpeakingSubmission> {
+  const res = await authFetch<unknown>(
+    `/speaking-submissions/${encodeURIComponent(id)}/ai-suggest`,
+    { method: 'POST' },
+  )
+  return parseOrThrow(adminSpeakingSubmissionSchema, res, '/speaking-submissions/:id/ai-suggest')
 }

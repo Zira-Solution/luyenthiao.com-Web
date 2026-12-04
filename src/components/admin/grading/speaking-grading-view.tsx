@@ -18,7 +18,11 @@ import { GradingAiPanel } from './grading-ai-panel'
 
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
-import { useAdminSpeakingSubmission, useGradeSpeakingSubmission } from '@/hooks/admin'
+import {
+  useAdminSpeakingSubmission,
+  useGradeSpeakingSubmission,
+  useSuggestSpeakingAi,
+} from '@/hooks/admin'
 import {
   extractSubmissionPartContext,
   normalizeSpeakingAnswer,
@@ -103,6 +107,7 @@ export function SpeakingGradingView({ submissionId }: SpeakingGradingViewProps):
 function SpeakingGradingWorkspace({ sub }: { sub: AdminSpeakingSubmission }): ReactElement {
   const router = useRouter()
   const gradeMutation = useGradeSpeakingSubmission()
+  const aiSuggestMutation = useSuggestSpeakingAi()
 
   const partCtx = extractSubmissionPartContext(sub, 'speak')
   const maxScore = partCtx.maxScore
@@ -113,7 +118,30 @@ function SpeakingGradingWorkspace({ sub }: { sub: AdminSpeakingSubmission }): Re
   const [feedback, setFeedback] = useState(() => sub.feedback ?? '')
   const [formError, setFormError] = useState<string | null>(null)
   const [savedNotice, setSavedNotice] = useState<string | null>(null)
+  const [aiError, setAiError] = useState<string | null>(null)
+  const [aiAppliedNotice, setAiAppliedNotice] = useState<string | null>(null)
   const [advancing, setAdvancing] = useState(false)
+
+  const handleGenerateAi = async () => {
+    setAiError(null)
+    setAiAppliedNotice(null)
+    try {
+      await aiSuggestMutation.mutateAsync(sub.id)
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Không gọi được AI chấm gợi ý.')
+    }
+  }
+
+  const handleApplyAi = () => {
+    if (sub.aiScore != null) {
+      const clamped = Math.max(0, Math.min(maxScore, Math.round(sub.aiScore)))
+      setScoreInput(String(clamped))
+    }
+    if (sub.aiFeedback?.trim()) {
+      setFeedback(sub.aiFeedback.trim())
+    }
+    setAiAppliedNotice('Đã áp dụng điểm & nhận xét AI vào phiếu chấm để bạn kiểm tra trước khi lưu.')
+  }
 
   const submitGrade = async (andNext: boolean) => {
     setFormError(null)
@@ -317,7 +345,16 @@ function SpeakingGradingWorkspace({ sub }: { sub: AdminSpeakingSubmission }): Re
             </div>
           </section>
 
-          <GradingAiPanel aiScore={sub.aiScore} aiFeedback={sub.aiFeedback} maxScore={maxScore} />
+          <GradingAiPanel
+            aiScore={sub.aiScore}
+            aiFeedback={sub.aiFeedback}
+            maxScore={maxScore}
+            onGenerateAi={() => void handleGenerateAi()}
+            isGeneratingAi={aiSuggestMutation.isPending}
+            aiError={aiError}
+            onApplyAi={handleApplyAi}
+            appliedNotice={aiAppliedNotice}
+          />
         </div>
 
         {/* Right column: Sticky Speaking Grading Form */}

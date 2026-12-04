@@ -1,6 +1,6 @@
 'use client'
 
-import { CheckCircle2, Clock, Loader2 } from 'lucide-react'
+import { CheckCircle2, Clock, Loader2, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
@@ -18,6 +18,7 @@ import {
 import { uploadRecordingAudio } from '@/lib/api/student-exams'
 import { toSpeakingAttemptFromSubmission, toSpeakingTestFromExam } from '@/lib/student-exam'
 import { speakingTestMock } from '@/mocks/speaking'
+import { useSiteConfig } from '@/providers/site-config-provider'
 import { useAuthStore } from '@/store/auth-store'
 import type { SpeakingAnswer, SpeakingTest } from '@/types/speaking'
 
@@ -31,6 +32,8 @@ export function SpeakingResultRoute({
   submissionId,
 }: SpeakingResultRouteProps): React.ReactElement {
   const router = useRouter()
+  const { config } = useSiteConfig()
+  const aiBrandName = config.siteInfo.aiBrandName.trim() || 'Luyện Thi Ảo AI'
   const authStatus = useAuthStore((s) => s.status)
   const resolvedId = submissionId ?? test?.attempt.id ?? ''
   const isMock = Boolean(test) || resolvedId === speakingTestMock.attempt.id
@@ -116,6 +119,26 @@ export function SpeakingResultRoute({
         </div>
         {mapped.teacherFeedback && (
           <p className="mt-1.5 text-xs text-slate-200">Nhận xét: {mapped.teacherFeedback}</p>
+        )}
+        {mapped.status === 'PENDING' && (mapped.aiScore != null || mapped.aiFeedback) && (
+          <div className="mt-2 rounded-xl border border-indigo-400/35 bg-indigo-950/60 p-2.5 text-xs text-indigo-100">
+            <div className="flex items-center justify-between gap-2 font-bold text-indigo-200">
+              <span className="inline-flex items-center gap-1">
+                <Sparkles className="h-3.5 w-3.5 text-amber-300" aria-hidden />
+                Gợi ý sơ bộ ({aiBrandName})
+              </span>
+              {mapped.aiScore != null && (
+                <span>
+                  {mapped.aiScore}/{mapped.maxScore} điểm
+                </span>
+              )}
+            </div>
+            {mapped.aiFeedback && (
+              <p className="mt-1 max-h-28 overflow-y-auto whitespace-pre-wrap text-[11px] leading-relaxed text-indigo-50">
+                {mapped.aiFeedback}
+              </p>
+            )}
+          </div>
         )}
       </div>
 

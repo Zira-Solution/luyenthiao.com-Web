@@ -17,7 +17,11 @@ import { GradingAiPanel } from './grading-ai-panel'
 
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
-import { useAdminWritingSubmission, useGradeWritingSubmission } from '@/hooks/admin'
+import {
+  useAdminWritingSubmission,
+  useGradeWritingSubmission,
+  useSuggestWritingAi,
+} from '@/hooks/admin'
 import { extractSubmissionPartContext, normalizeWritingFeedback } from '@/lib/admin-grading'
 import { listAdminWritingQueue } from '@/lib/api/admin/grading'
 import type { AdminWritingSubmission } from '@/schemas/admin-grading'
@@ -61,6 +65,7 @@ export function WritingGradingView({ submissionId }: WritingGradingViewProps): R
 function WritingGradingWorkspace({ sub }: { sub: AdminWritingSubmission }): ReactElement {
   const router = useRouter()
   const gradeMutation = useGradeWritingSubmission()
+  const aiSuggestMutation = useSuggestWritingAi()
 
   const partCtx = extractSubmissionPartContext(sub, 'write')
   const maxScore = partCtx.maxScore
@@ -73,7 +78,31 @@ function WritingGradingWorkspace({ sub }: { sub: AdminWritingSubmission }): Reac
   const [showSample, setShowSample] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [savedNotice, setSavedNotice] = useState<string | null>(null)
+  const [aiError, setAiError] = useState<string | null>(null)
+  const [aiAppliedNotice, setAiAppliedNotice] = useState<string | null>(null)
   const [advancing, setAdvancing] = useState(false)
+
+  const handleGenerateAi = async () => {
+    setAiError(null)
+    setAiAppliedNotice(null)
+    try {
+      await aiSuggestMutation.mutateAsync(sub.id)
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Không gọi được AI chấm gợi ý.')
+    }
+  }
+
+  const handleApplyAi = () => {
+    const aiFb = normalizeWritingFeedback(sub.aiFeedback)
+    if (sub.aiScore != null) {
+      const clamped = Math.max(0, Math.min(maxScore, Math.round(sub.aiScore)))
+      setScoreInput(String(clamped))
+    }
+    if (aiFb.comment) setComment(aiFb.comment)
+    if (aiFb.errors) setErrorsText(aiFb.errors)
+    if (aiFb.tips) setTips(aiFb.tips)
+    setAiAppliedNotice('Đã áp dụng điểm & nhận xét AI vào phiếu chấm để bạn kiểm tra trước khi lưu.')
+  }
 
   const submitGrade = async (andNext: boolean) => {
     setFormError(null)
@@ -226,7 +255,16 @@ function WritingGradingWorkspace({ sub }: { sub: AdminWritingSubmission }): Reac
             </div>
           </section>
 
-          <GradingAiPanel aiScore={sub.aiScore} aiFeedback={sub.aiFeedback} maxScore={maxScore} />
+          <GradingAiPanel
+            aiScore={sub.aiScore}
+            aiFeedback={sub.aiFeedback}
+            maxScore={maxScore}
+            onGenerateAi={() => void handleGenerateAi()}
+            isGeneratingAi={aiSuggestMutation.isPending}
+            aiError={aiError}
+            onApplyAi={handleApplyAi}
+            appliedNotice={aiAppliedNotice}
+          />
         </div>
 
         {/* Right column: Sticky Grading Form */}

@@ -160,6 +160,30 @@ describe('Writing flows integration & status clarity', () => {
     expect(screen.getByText(/Rất tốt, câu chuyện mạch lạc/i)).toBeInTheDocument()
   })
 
+  it('WritingResultOverview hiển thị gợi ý sơ bộ AI khi bài đang chờ giáo viên duyệt', () => {
+    render(
+      <WritingResultOverview
+        attempt={{
+          ...sampleAttempt,
+          aiScore: 4,
+          aiFeedback: {
+            comment: 'Câu chuyện bám sát tranh minh họa.',
+            errors: 'Thiếu thì quá khứ ở câu 2.',
+            tips: 'Thêm từ nối diễn đạt.',
+          },
+        }}
+        gradingStatus="PENDING"
+        onRetake={vi.fn()}
+        onReview={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    )
+    expect(screen.getByText(/Đang chờ giáo viên chấm điểm/i)).toBeInTheDocument()
+    expect(screen.getByText(/Gợi ý sơ bộ từ/i)).toBeInTheDocument()
+    expect(screen.getByText('4/5 điểm')).toBeInTheDocument()
+    expect(screen.getByText(/Câu chuyện bám sát tranh minh họa/i)).toBeInTheDocument()
+  })
+
   it('WritingStoryImage renders friendly placeholder text instead of TODO', () => {
     render(<WritingStoryImage image={{ slot: 'story-img-1', src: null, alt: 'Picture 1' }} />)
     expect(screen.queryByText(/TODO/i)).toBeNull()

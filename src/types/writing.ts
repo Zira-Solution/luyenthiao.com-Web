@@ -43,8 +43,11 @@ export interface WritingAttempt {
   score: number
   prompt: WritingPrompt
   userAnswer: string
-  /** Điểm và nhận xét từ Luyện Thi Ảo AI cho phần viết. */
+  /** Điểm và nhận xét giáo viên hoặc mặc định cho phần viết. */
   feedback: WritingFeedback
+  /** Điểm & nhận xét sơ bộ do AI gợi ý khi bài chờ duyệt / tham khảo. */
+  aiScore?: number | null
+  aiFeedback?: WritingFeedback | null
   /** Thời lượng làm bài (phút) hiển thị trên đồng hồ. */
   minutes: number
   submittedAt: string

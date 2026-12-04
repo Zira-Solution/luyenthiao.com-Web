@@ -47,9 +47,12 @@ export function WritingReview({
   onRetake,
   onExitReview,
 }: WritingReviewProps): React.ReactElement {
-  const { prompt, maxScore, score, userAnswer, feedback } = attempt
+  const { prompt, maxScore, score, userAnswer, feedback, badge, aiScore, aiFeedback } = attempt
   const { config } = useSiteConfig()
   const aiBrandName = config.siteInfo.aiBrandName.trim() || 'Luyện Thi Ảo AI'
+  const showPreliminaryAi = badge === 'Chờ chấm' && (aiScore != null || aiFeedback != null)
+  const displayScore = showPreliminaryAi && aiScore != null ? aiScore : score
+  const displayFeedback = showPreliminaryAi && aiFeedback ? aiFeedback : feedback
 
   return (
     <div className="relative min-h-[100dvh] w-full bg-slate-50 text-slate-800">
@@ -82,14 +85,16 @@ export function WritingReview({
         <section className="rounded-3xl bg-gradient-to-br from-indigo-600 to-purple-700 p-6 text-white shadow-lg">
           <div className="flex flex-col items-center text-center">
             <span className="text-sm font-bold tracking-widest text-purple-100 uppercase">
-              Tổng điểm toàn bài
+              {showPreliminaryAi ? `Điểm sơ bộ (${aiBrandName})` : 'Tổng điểm toàn bài'}
             </span>
             <div className="mt-2 flex items-end gap-1">
-              <span className="text-6xl leading-none font-black drop-shadow">{score}</span>
+              <span className="text-6xl leading-none font-black drop-shadow">{displayScore}</span>
               <span className="pb-1 text-2xl font-black text-purple-200">/{maxScore}</span>
             </div>
             <p className="mt-1 text-xs font-medium text-purple-100">
-              điểm và nhận xét từ {aiBrandName} cho phần viết
+              {showPreliminaryAi
+                ? `Kết quả tham khảo từ ${aiBrandName} — đang chờ giáo viên xác nhận`
+                : `điểm và nhận xét từ ${aiBrandName} cho phần viết`}
             </p>
           </div>
         </section>
@@ -135,25 +140,29 @@ export function WritingReview({
           </div>
         </section>
 
-        {/* Nhận xét AI */}
+        {/* Nhận xét */}
         <section className="grid gap-4 lg:grid-cols-3">
           <FeedbackCard
-            title={`Nhận xét của ${aiBrandName}`}
+            title={
+              showPreliminaryAi
+                ? `Nhận xét sơ bộ (${aiBrandName})`
+                : `Nhận xét của ${aiBrandName}`
+            }
             icon={<Sparkles className="h-4 w-4 text-purple-600" />}
           >
-            {feedback.comment}
+            {displayFeedback.comment}
           </FeedbackCard>
           <FeedbackCard
             title="Lỗi sai"
             icon={<span className="text-sm font-black text-rose-500">!</span>}
           >
-            {feedback.errors}
+            {displayFeedback.errors || '—'}
           </FeedbackCard>
           <FeedbackCard
             title="Gợi ý cải thiện"
             icon={<span className="text-sm font-black text-sky-600">↑</span>}
           >
-            {feedback.tips}
+            {displayFeedback.tips || '—'}
           </FeedbackCard>
         </section>
 

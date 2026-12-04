@@ -1,6 +1,6 @@
 'use client'
 
-import { CheckCircle2, Clock, Play, RotateCw } from 'lucide-react'
+import { CheckCircle2, Clock, Play, RotateCw, Sparkles } from 'lucide-react'
 import Image from 'next/image'
 import { useState } from 'react'
 
@@ -35,6 +35,7 @@ export function WritingResultOverview({
   const isGraded = resolvedStatus === 'GRADED'
   const initial = (studentName.trim()[0] || 'H').toUpperCase()
   const { config, resolveAsset } = useSiteConfig()
+  const aiBrandName = config.siteInfo.aiBrandName.trim() || 'Luyện Thi Ảo AI'
   const bgSrc = resolveAsset(
     config.globalAssets.background,
     DEFAULT_SITE_CONFIG_CLIENT.globalAssets.background ?? '',
@@ -89,6 +90,26 @@ export function WritingResultOverview({
               <p className="mt-2 max-w-md text-xs font-medium text-white/85">
                 Bài viết của bạn đã được lưu an toàn. Bạn có thể xem lại bài viết và bài mẫu trong khi chờ phản hồi từ giáo viên.
               </p>
+              {(attempt.aiScore != null || attempt.aiFeedback) && (
+                <div className="mt-4 w-full max-w-md rounded-2xl border border-indigo-200/40 bg-indigo-950/65 p-3.5 text-left text-white shadow-lg backdrop-blur">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-indigo-200">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-amber-300" aria-hidden />
+                      Gợi ý sơ bộ từ {aiBrandName}
+                    </span>
+                    {attempt.aiScore != null && (
+                      <span className="rounded-full bg-indigo-500/40 px-2.5 py-0.5 text-white">
+                        {attempt.aiScore}/{maxScore} điểm
+                      </span>
+                    )}
+                  </div>
+                  {attempt.aiFeedback?.comment && (
+                    <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-indigo-50">
+                      {attempt.aiFeedback.comment}
+                    </p>
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <>

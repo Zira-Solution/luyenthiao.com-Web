@@ -191,6 +191,9 @@ export function hydrateAnswersFromAttemptData(raw: unknown): AnswerMap {
 export function toWritingAttemptFromSubmission(sub: AdminWritingSubmission): WritingAttempt {
   const ctx = extractSubmissionPartContext(sub, 'write')
   const fb = normalizeWritingFeedback(sub.feedback)
+  const rawAiFb = sub.aiFeedback != null ? normalizeWritingFeedback(sub.aiFeedback) : null
+  const aiFeedback =
+    rawAiFb && (rawAiFb.comment || rawAiFb.errors || rawAiFb.tips) ? rawAiFb : null
   const levelSlug = sub.examAttempt?.exam?.levelSlug || 'flyers'
   const examName = sub.examAttempt?.examTitle || sub.examAttempt?.exam?.name || 'Bài thi Viết'
 
@@ -217,6 +220,8 @@ export function toWritingAttemptFromSubmission(sub: AdminWritingSubmission): Wri
       errors: fb.errors || '—',
       tips: fb.tips || '—',
     },
+    aiScore: sub.aiScore ?? null,
+    aiFeedback,
     minutes: 15,
     submittedAt: sub.submittedAt,
   }
@@ -306,6 +311,8 @@ export function toSpeakingAttemptFromSubmission(sub: AdminSpeakingSubmission): {
   maxScore: number
   status: 'PENDING' | 'GRADED'
   teacherFeedback?: string | null
+  aiScore?: number | null
+  aiFeedback?: string | null
 } {
   const ctx = extractSubmissionPartContext(sub, 'speak')
   const studentName = sub.user?.fullName?.trim() || sub.user?.username || 'Học viên'
@@ -348,5 +355,7 @@ export function toSpeakingAttemptFromSubmission(sub: AdminSpeakingSubmission): {
     maxScore: ctx.maxScore,
     status: sub.status,
     teacherFeedback: sub.feedback,
+    aiScore: sub.aiScore ?? null,
+    aiFeedback: sub.aiFeedback?.trim() ? sub.aiFeedback.trim() : null,
   }
 }

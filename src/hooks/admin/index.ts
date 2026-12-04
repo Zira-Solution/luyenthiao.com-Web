@@ -29,6 +29,8 @@ export {
   useAdminWritingSubmission,
   useGradeSpeakingSubmission,
   useGradeWritingSubmission,
+  useSuggestSpeakingAi,
+  useSuggestWritingAi,
 } from './use-admin-grading'
 export {
   useAdminVocab,

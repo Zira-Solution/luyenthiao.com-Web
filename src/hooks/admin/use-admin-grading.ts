@@ -9,6 +9,8 @@ import {
   gradeWritingSubmission,
   listAdminSpeakingQueue,
   listAdminWritingQueue,
+  suggestSpeakingSubmissionAi,
+  suggestWritingSubmissionAi,
 } from '@/lib/api/admin/grading'
 import { retryTransient, useIsAuthenticated } from '@/lib/private-query'
 import { queryKeys, type AdminGradingQueueQueryParams } from '@/lib/query-keys'
@@ -47,6 +49,17 @@ export function useGradeWritingSubmission() {
   })
 }
 
+export function useSuggestWritingAi() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => suggestWritingSubmissionAi(id),
+    onSuccess: (updated, id) => {
+      qc.setQueryData(queryKeys.adminWritingSubmission(id), updated)
+      void qc.invalidateQueries({ queryKey: ['admin', 'grading'] })
+    },
+  })
+}
+
 export function useAdminSpeakingQueue(params?: AdminGradingQueueQueryParams) {
   const enabled = useIsAuthenticated()
   return useQuery({
@@ -76,6 +89,17 @@ export function useGradeSpeakingSubmission() {
       qc.setQueryData(queryKeys.adminSpeakingSubmission(id), updated)
       void qc.invalidateQueries({ queryKey: ['admin', 'grading'] })
       void qc.invalidateQueries({ queryKey: queryKeys.adminStats() })
+    },
+  })
+}
+
+export function useSuggestSpeakingAi() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => suggestSpeakingSubmissionAi(id),
+    onSuccess: (updated, id) => {
+      qc.setQueryData(queryKeys.adminSpeakingSubmission(id), updated)
+      void qc.invalidateQueries({ queryKey: ['admin', 'grading'] })
     },
   })
 }

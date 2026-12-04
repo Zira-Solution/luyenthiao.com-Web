@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   done: '',
   gradeWritingMutateAsync: vi.fn(),
   gradeSpeakingMutateAsync: vi.fn(),
+  suggestWritingAiMutateAsync: vi.fn(),
+  suggestSpeakingAiMutateAsync: vi.fn(),
   listWritingQueueApi: vi.fn(),
   listSpeakingQueueApi: vi.fn(),
 }))
@@ -186,6 +188,14 @@ vi.mock('@/hooks/admin', () => ({
     mutateAsync: mocks.gradeSpeakingMutateAsync,
     isPending: false,
   }),
+  useSuggestWritingAi: () => ({
+    mutateAsync: mocks.suggestWritingAiMutateAsync,
+    isPending: false,
+  }),
+  useSuggestSpeakingAi: () => ({
+    mutateAsync: mocks.suggestSpeakingAiMutateAsync,
+    isPending: false,
+  }),
 }))
 
 describe('Admin Grading Views', () => {
@@ -202,6 +212,8 @@ describe('Admin Grading Views', () => {
       status: 'GRADED',
       manualScore: 8,
     })
+    mocks.suggestWritingAiMutateAsync.mockResolvedValue(writingSubmissionFixture)
+    mocks.suggestSpeakingAiMutateAsync.mockResolvedValue(speakingSubmissionFixture)
     mocks.listWritingQueueApi.mockResolvedValue({
       items: [],
       total: 0,
@@ -241,7 +253,16 @@ describe('Admin Grading Views', () => {
   it('validate điểm Writing vượt maxScore và lưu rubric + Lưu & Chấm tiếp', async () => {
     render(<WritingGradingView submissionId="w-1" />)
     expect(screen.getByText('Look at the three pictures and write a story.')).toBeInTheDocument()
-    expect(screen.getByText('Gợi ý AI (chỉ đọc)')).toBeInTheDocument()
+    expect(screen.getByText('Gợi ý AI (tham khảo)')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Chấm lại bằng AI/i }))
+    await waitFor(() => expect(mocks.suggestWritingAiMutateAsync).toHaveBeenCalledWith('w-1'))
+
+    fireEvent.click(screen.getByRole('button', { name: /Áp dụng vào phiếu chấm/i }))
+    expect(screen.getByLabelText(/Điểm số nguyên/i)).toHaveValue(4)
+    expect(screen.getByLabelText(/Nhận xét chung/i)).toHaveValue('Ý tưởng mạch lạc')
+    expect(screen.getByLabelText(/Lỗi cần lưu ý/i)).toHaveValue('Chưa phát hiện')
+    expect(screen.getByLabelText(/Gợi ý cải thiện/i)).toHaveValue('Thêm tính từ')
 
     const scoreInput = screen.getByLabelText(/Điểm số nguyên/i)
     fireEvent.change(scoreInput, { target: { value: '9' } })
@@ -258,7 +279,7 @@ describe('Admin Grading Views', () => {
         id: 'w-1',
         input: {
           score: 4,
-          feedback: { comment: 'Viết tốt', errors: '', tips: '' },
+          feedback: { comment: 'Viết tốt', errors: 'Chưa phát hiện', tips: 'Thêm tính từ' },
         },
       }),
     )
@@ -270,6 +291,11 @@ describe('Admin Grading Views', () => {
   it('hiển thị trình phát audio R2, cảnh báo blob-only và chuyển sang bài Speaking kế tiếp', async () => {
     render(<SpeakingGradingView submissionId="s-1" />)
     expect(screen.getByText('What is your name?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Áp dụng vào phiếu chấm/i }))
+    expect(screen.getByLabelText(/Điểm giáo viên/i)).toHaveValue(8)
+    expect(screen.getByLabelText(/Nhận xét bài nói/i)).toHaveValue('Phát âm rõ ràng')
+    fireEvent.click(screen.getByRole('button', { name: /Chấm lại bằng AI/i }))
+    await waitFor(() => expect(mocks.suggestSpeakingAiMutateAsync).toHaveBeenCalledWith('s-1'))
     const audioEl = document.querySelector('audio')
     expect(audioEl).toHaveAttribute('src', 'https://cdn.example.com/rec/q1.webm')
     expect(screen.getByText(/URL blob tạm/i)).toBeInTheDocument()
