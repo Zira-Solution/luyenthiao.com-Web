@@ -35,6 +35,41 @@ export const DEFAULT_SITE_CONTACT = {
   supportHours: '',
 } as const
 
+export const DEFAULT_SITE_FEATURES = {
+  challenges: true,
+  speaking: true,
+  writing: true,
+  placement: true,
+  vocab: true,
+  grammar: true,
+  allowRegister: true,
+} as const
+
+export const DEFAULT_SITE_MAINTENANCE = {
+  enabled: false,
+  message: 'Hệ thống đang bảo trì nâng cấp, vui lòng quay lại sau ít phút!',
+} as const
+
+export const DEFAULT_SITE_ANNOUNCEMENT = {
+  enabled: false,
+  text: '',
+  linkText: '',
+  linkUrl: '',
+  bgColor: '#f59e0b',
+} as const
+
+export const DEFAULT_SITE_THEME = {
+  primaryColor: '#6534b5',
+  accentColor: '#f59e0b',
+} as const
+
+export const DEFAULT_SITE_AI_CONFIG = {
+  enabled: true,
+  autoGradeOnSubmit: true,
+  writingPrompt: '',
+  speakingPrompt: '',
+} as const
+
 export const siteInfoSchema = z.object({
   siteName: z.string().default(DEFAULT_SITE_INFO.siteName),
   brandBadge: z.string().default(DEFAULT_SITE_INFO.brandBadge),
@@ -73,6 +108,46 @@ export const siteMapTextEntrySchema = z.object({
   en: z.string(),
 })
 
+export const siteTextOverrideEntrySchema = z.object({
+  vi: z.string().optional(),
+  en: z.string().optional(),
+})
+
+export const siteFeaturesSchema = z.object({
+  challenges: z.boolean().default(DEFAULT_SITE_FEATURES.challenges),
+  speaking: z.boolean().default(DEFAULT_SITE_FEATURES.speaking),
+  writing: z.boolean().default(DEFAULT_SITE_FEATURES.writing),
+  placement: z.boolean().default(DEFAULT_SITE_FEATURES.placement),
+  vocab: z.boolean().default(DEFAULT_SITE_FEATURES.vocab),
+  grammar: z.boolean().default(DEFAULT_SITE_FEATURES.grammar),
+  allowRegister: z.boolean().default(DEFAULT_SITE_FEATURES.allowRegister),
+})
+
+export const siteMaintenanceSchema = z.object({
+  enabled: z.boolean().default(DEFAULT_SITE_MAINTENANCE.enabled),
+  message: z.string().default(DEFAULT_SITE_MAINTENANCE.message),
+})
+
+export const siteAnnouncementSchema = z.object({
+  enabled: z.boolean().default(DEFAULT_SITE_ANNOUNCEMENT.enabled),
+  text: z.string().default(DEFAULT_SITE_ANNOUNCEMENT.text),
+  linkText: z.string().default(DEFAULT_SITE_ANNOUNCEMENT.linkText),
+  linkUrl: z.string().default(DEFAULT_SITE_ANNOUNCEMENT.linkUrl),
+  bgColor: z.string().default(DEFAULT_SITE_ANNOUNCEMENT.bgColor),
+})
+
+export const siteThemeSchema = z.object({
+  primaryColor: z.string().default(DEFAULT_SITE_THEME.primaryColor),
+  accentColor: z.string().default(DEFAULT_SITE_THEME.accentColor),
+})
+
+export const siteAiConfigSchema = z.object({
+  enabled: z.boolean().default(DEFAULT_SITE_AI_CONFIG.enabled),
+  autoGradeOnSubmit: z.boolean().default(DEFAULT_SITE_AI_CONFIG.autoGradeOnSubmit),
+  writingPrompt: z.string().default(DEFAULT_SITE_AI_CONFIG.writingPrompt),
+  speakingPrompt: z.string().default(DEFAULT_SITE_AI_CONFIG.speakingPrompt),
+})
+
 export const siteConfigSchema = z.object({
   siteInfo: siteInfoSchema.default({ ...DEFAULT_SITE_INFO }),
   seo: siteSeoSchema.default({ ...DEFAULT_SITE_SEO, keywords: [...DEFAULT_SITE_SEO.keywords] }),
@@ -81,6 +156,12 @@ export const siteConfigSchema = z.object({
   mapTexts: z.record(z.string(), siteMapTextEntrySchema).default({}),
   languages: z.array(siteLanguageSchema).default([]),
   defaultLanguage: z.enum(['vi', 'en']).default('vi'),
+  features: siteFeaturesSchema.default({ ...DEFAULT_SITE_FEATURES }),
+  maintenance: siteMaintenanceSchema.default({ ...DEFAULT_SITE_MAINTENANCE }),
+  announcement: siteAnnouncementSchema.default({ ...DEFAULT_SITE_ANNOUNCEMENT }),
+  theme: siteThemeSchema.default({ ...DEFAULT_SITE_THEME }),
+  aiConfig: siteAiConfigSchema.default({ ...DEFAULT_SITE_AI_CONFIG }),
+  textOverrides: z.record(z.string(), siteTextOverrideEntrySchema).default({}),
   globalAssets: z.record(z.string(), z.string()).default({}),
   authAssets: z.record(z.string(), z.string()).default({}),
   homeAssets: z

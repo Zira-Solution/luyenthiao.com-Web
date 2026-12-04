@@ -112,6 +112,12 @@ export function mergeSiteConfig(raw: Partial<AdminSiteConfig> | undefined): Admi
       raw.languages && raw.languages.length > 0
         ? raw.languages
         : DEFAULT_SITE_CONFIG_CLIENT.languages,
+    features: { ...DEFAULT_SITE_CONFIG_CLIENT.features, ...raw.features },
+    maintenance: { ...DEFAULT_SITE_CONFIG_CLIENT.maintenance, ...raw.maintenance },
+    announcement: { ...DEFAULT_SITE_CONFIG_CLIENT.announcement, ...raw.announcement },
+    theme: { ...DEFAULT_SITE_CONFIG_CLIENT.theme, ...raw.theme },
+    aiConfig: { ...DEFAULT_SITE_CONFIG_CLIENT.aiConfig, ...raw.aiConfig },
+    textOverrides: raw.textOverrides ? { ...raw.textOverrides } : {},
     globalAssets: {
       ...DEFAULT_SITE_CONFIG_CLIENT.globalAssets,
       ...upgradeLegacyAssetMap(raw.globalAssets),
@@ -231,6 +237,72 @@ export function normalizeTitleTemplate(template: string | undefined, siteName: s
   const fallbackName = siteName.trim() || DEFAULT_SITE_CONFIG_CLIENT.siteInfo.siteName
   if (!trimmed) return `%s | ${fallbackName}`
   return trimmed.includes('%s') ? trimmed : `%s | ${trimmed}`
+}
+
+/** Safe hex color sanitizer falling back when admin color input is invalid. */
+export function sanitizeHexColor(value: string | undefined, fallback: string): string {
+  const trimmed = value?.trim() ?? ''
+  return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed : fallback
+}
+
+const FORBIDDEN_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype'])
+
+function clonePlainTree(node: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(node)) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      out[k] = clonePlainTree(v as Record<string, unknown>)
+    } else {
+      out[k] = v
+    }
+  }
+  return out
+}
+
+/**
+ * Deep-merge dynamic Admin `textOverrides` (`dot.path -> { vi, en }`) onto compiled `next-intl`
+ * messages without mutating the static bundle.
+ */
+export function applySiteTextOverrides<T extends Record<string, unknown>>(
+  baseMessages: T,
+  overrides: Record<string, { vi?: string; en?: string }> | undefined,
+  lang: SiteLanguage,
+): T {
+  if (!overrides) return baseMessages
+  const entries = Object.entries(overrides).filter(([, pair]) => {
+    const val = pair?.[lang]?.trim()
+    return Boolean(val)
+  })
+  if (entries.length === 0) return baseMessages
+
+  const cloned = clonePlainTree(baseMessages)
+  for (const [dotPath, pair] of entries) {
+    const replacement = pair[lang]?.trim()
+    if (!replacement) continue
+    const segments = dotPath.split('.').map((s) => s.trim()).filter(Boolean)
+    if (segments.length === 0 || segments.some((s) => FORBIDDEN_PATH_SEGMENTS.has(s))) continue
+
+    let cursor: Record<string, unknown> = cloned
+    let blocked = false
+    for (let i = 0; i < segments.length - 1; i++) {
+      const seg = segments[i]!
+      const existing = cursor[seg]
+      if (existing === undefined) {
+        const branch: Record<string, unknown> = {}
+        cursor[seg] = branch
+        cursor = branch
+      } else if (existing && typeof existing === 'object' && !Array.isArray(existing)) {
+        cursor = existing as Record<string, unknown>
+      } else {
+        blocked = true
+        break
+      }
+    }
+    if (blocked) continue
+    const leaf = segments[segments.length - 1]!
+    cursor[leaf] = replacement
+  }
+  return cloned as T
 }
 
 /** Parse comma-separated keyword text into unique trimmed tags capped at 30 items. */

@@ -1,7 +1,12 @@
 import {
+  DEFAULT_SITE_AI_CONFIG,
+  DEFAULT_SITE_ANNOUNCEMENT,
   DEFAULT_SITE_CONTACT,
+  DEFAULT_SITE_FEATURES,
   DEFAULT_SITE_INFO,
+  DEFAULT_SITE_MAINTENANCE,
   DEFAULT_SITE_SEO,
+  DEFAULT_SITE_THEME,
   type AdminSiteConfig,
 } from '@/schemas/admin-site-config'
 
@@ -34,6 +39,12 @@ export const DEFAULT_SITE_CONFIG_CLIENT: AdminSiteConfig = {
     { code: 'en', label: 'English', flagSvgId: 'us', flagImage: '' },
   ],
   defaultLanguage: 'vi',
+  features: { ...DEFAULT_SITE_FEATURES },
+  maintenance: { ...DEFAULT_SITE_MAINTENANCE },
+  announcement: { ...DEFAULT_SITE_ANNOUNCEMENT },
+  theme: { ...DEFAULT_SITE_THEME },
+  aiConfig: { ...DEFAULT_SITE_AI_CONFIG },
+  textOverrides: {},
   globalAssets: {
     background: '/clone-assets/bg.1e17df80.webp',
     logo: '/clone-assets/logo.46df16c4.webp',

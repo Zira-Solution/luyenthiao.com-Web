@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { DEFAULT_SITE_CONFIG_CLIENT } from '@/components/admin/site-config/site-config-defaults'
 import {
+  applySiteTextOverrides,
   mergeSiteConfig,
   normalizeTitleTemplate,
   parseKeywordsInput,
@@ -9,6 +10,7 @@ import {
   resolveOptionalSiteAsset,
   resolveSiteAsset,
   safeExternalUrl,
+  sanitizeHexColor,
   toTelHref,
 } from '@/lib/site-config'
 
@@ -140,5 +142,44 @@ describe('site-config helpers', () => {
       'movers',
       'flyers',
     ])
+  })
+
+  it('merges features, maintenance, announcement, theme and applies dynamic textOverrides safely', () => {
+    const merged = mergeSiteConfig({
+      features: {
+        challenges: false,
+        speaking: true,
+        writing: true,
+        placement: true,
+        vocab: true,
+        grammar: true,
+        allowRegister: false,
+      },
+      theme: { primaryColor: '#1d4ed8', accentColor: '#10b981' },
+      textOverrides: {
+        'Topbar.practice': { vi: 'Vào Học Ngay', en: 'Start Now' },
+      },
+    })
+
+    expect(merged.features.challenges).toBe(false)
+    expect(merged.features.allowRegister).toBe(false)
+    expect(merged.features.vocab).toBe(true)
+    expect(merged.theme.primaryColor).toBe('#1d4ed8')
+
+    expect(sanitizeHexColor('#1d4ed8', '#6534b5')).toBe('#1d4ed8')
+    expect(sanitizeHexColor('javascript:red', '#6534b5')).toBe('#6534b5')
+
+    const base = { Topbar: { practice: 'Luyện tập', login: 'Đăng nhập' } }
+    const overridden = applySiteTextOverrides(
+      base,
+      {
+        'Topbar.practice': { vi: 'Vào Học Ngay', en: 'Start Now' },
+        '__proto__.polluted': { vi: 'evil' },
+      },
+      'vi',
+    )
+    expect(overridden.Topbar.practice).toBe('Vào Học Ngay')
+    expect(overridden.Topbar.login).toBe('Đăng nhập')
+    expect(base.Topbar.practice).toBe('Luyện tập')
   })
 })
