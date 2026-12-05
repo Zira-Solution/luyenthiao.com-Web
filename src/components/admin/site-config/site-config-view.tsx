@@ -1,6 +1,6 @@
 'use client'
 
-import { Download, Loader2, RotateCcw, Save } from 'lucide-react'
+import { Download, History, Loader2, RotateCcw, Save } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
 import { BrandSeoPanel, ContactPanel } from './brand-contact-panels'
@@ -13,6 +13,9 @@ import {
 } from './control-center-panels'
 import { DEFAULT_SITE_CONFIG_CLIENT } from './site-config-defaults'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
+import { SnapshotHistoryDialog } from '@/components/admin/common/snapshot-history-dialog'
+import { useAdminEditorGuards } from '@/components/admin/common/use-admin-editor-guards'
 import { MediaPickerField } from '@/components/admin/media'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
@@ -62,17 +65,21 @@ const TABS: { id: SectionTab; label: string }[] = [
 ]
 
 export function SiteConfigView(): ReactElement {
-  const { data, isLoading, error } = useAdminSiteConfig()
+  const { data, isLoading, error, refetch } = useAdminSiteConfig()
   const [tab, setTab] = useState<SectionTab>('brandSeo')
+  const [revision, setRevision] = useState(0)
 
   return (
     <SiteConfigEditor
-      key={data ? 'loaded' : 'empty'}
+      key={`${data ? 'loaded' : 'empty'}-${revision}`}
       initialConfig={mergeSiteConfig(data)}
       isLoading={isLoading}
       error={error}
       tab={tab}
       onTabChange={setTab}
+      onRolledBack={() => {
+        void refetch().then(() => setRevision((r) => r + 1))
+      }}
     />
   )
 }
@@ -83,19 +90,26 @@ function SiteConfigEditor({
   error,
   tab,
   onTabChange: setTab,
+  onRolledBack,
 }: {
   initialConfig: AdminSiteConfig
   isLoading: boolean
   error: unknown
   tab: SectionTab
   onTabChange: (tab: SectionTab) => void
+  onRolledBack: () => void
 }): ReactElement {
   const saveMutation = useSaveAdminSiteConfig()
+  const { notifySuccess, notifyError, notifyWarning, notifyInfo } = useAdminFeedback()
 
   const [draft, setDraft] = useState<AdminSiteConfig>(initialConfig)
   const [jsonText, setJsonText] = useState(() => JSON.stringify(initialConfig, null, 2))
+  const [savedJson, setSavedJson] = useState(() => JSON.stringify(initialConfig, null, 2))
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  const dirty = jsonText !== savedJson
 
   const updateDraft = (updater: (prev: AdminSiteConfig) => AdminSiteConfig) => {
     setDraft((prev) => {
@@ -171,6 +185,7 @@ function SiteConfigEditor({
       return next
     })
     setNotice('Đã đặt lại phần đang chọn về mặc định (chưa lưu máy chủ).')
+    notifyInfo('Đã đặt lại mặc định cho mục này', 'Nhấn Lưu cấu hình (Ctrl+S) để áp dụng.')
   }
 
   const handleDownloadJson = () => {
@@ -198,16 +213,31 @@ function SiteConfigEditor({
     }
     try {
       const saved = await saveMutation.mutateAsync(payload)
+      const nextSavedJson = JSON.stringify(payload, null, 2)
+      setJsonText(nextSavedJson)
+      setSavedJson(nextSavedJson)
       const revalidateWarn = getSiteConfigRevalidateWarning(saved)
-      setNotice(
-        revalidateWarn
-          ? `Đã lưu cấu hình lên máy chủ, nhưng làm mới cache SSR chưa thành công (${revalidateWarn}).`
-          : 'Đã lưu cấu hình hệ thống lên máy chủ.',
-      )
+      const msg = revalidateWarn
+        ? `Đã lưu cấu hình lên máy chủ, nhưng làm mới cache SSR chưa thành công (${revalidateWarn}).`
+        : 'Đã lưu cấu hình hệ thống lên máy chủ.'
+      setNotice(msg)
+      if (revalidateWarn) {
+        notifyWarning('Đã lưu nhưng cache SSR chậm đồng bộ', revalidateWarn)
+      } else {
+        notifySuccess('Đã lưu cấu hình hệ thống')
+      }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Không lưu được cấu hình.')
+      const msg = err instanceof Error ? err.message : 'Không lưu được cấu hình.'
+      setErrorMsg(msg)
+      notifyError('Không lưu được cấu hình', msg)
     }
   }
+
+  useAdminEditorGuards({
+    dirty,
+    onSave: () => void handleSave(),
+    canSave: !saveMutation.isPending,
+  })
 
   const flatAssetSection =
     tab === 'mapAssets' ||
@@ -228,6 +258,20 @@ function SiteConfigEditor({
         breadcrumbs={[{ label: 'Trang chủ', href: ROUTES.HOME }, { label: 'Cấu hình trang chủ' }]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {dirty && (
+              <span className="text-admin-primary inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium">
+                <span className="bg-admin-primary size-1.5 animate-pulse rounded-full" />
+                Chưa lưu
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <History className="size-4" aria-hidden="true" />
+              Lịch sử
+            </button>
             <button
               type="button"
               onClick={handleResetSection}
@@ -240,6 +284,7 @@ function SiteConfigEditor({
               type="button"
               disabled={saveMutation.isPending}
               onClick={() => void handleSave()}
+              title="Lưu cấu hình (Ctrl+S)"
               className="bg-admin-primary hover:bg-admin-primary-hover inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold text-white shadow-xs disabled:opacity-60"
             >
               {saveMutation.isPending ? (
@@ -248,6 +293,9 @@ function SiteConfigEditor({
                 <Save className="size-4" aria-hidden="true" />
               )}
               Lưu cấu hình
+              <kbd className="hidden rounded bg-blue-700 px-1.5 py-0.5 text-[10px] font-medium text-blue-50 sm:inline">
+                Ctrl+S
+              </kbd>
             </button>
           </div>
         }
@@ -549,6 +597,14 @@ function SiteConfigEditor({
           </div>
         )}
       </div>
+      <SnapshotHistoryDialog
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        targetType="siteConfig"
+        targetId="dashboard"
+        title="Lịch sử phiên bản — Cấu hình Hệ thống"
+        onRolledBack={onRolledBack}
+      />
     </>
   )
 }
