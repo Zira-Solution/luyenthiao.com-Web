@@ -17,7 +17,13 @@ export {
   listAdminQuestions,
   updateAdminQuestion,
 } from './questions'
-export { deleteR2Upload, listR2Uploads, uploadR2File } from './uploads'
+export {
+  deleteR2Upload,
+  listR2Uploads,
+  purgeR2OrphanMedia,
+  scanR2MediaUsage,
+  uploadR2File,
+} from './uploads'
 export {
   createAdminPlanet,
   deleteAdminPlanet,
@@ -75,9 +81,12 @@ export {
   deleteAdminAttempt,
   deleteAdminChallengeResult,
   exportAdminBackup,
+  flushAdminCache,
   forceCloseAdminChallengeRoom,
+  getAdminAnalytics,
   getAdminAttemptDetail,
   getAdminStats,
+  getAdminSystemHealth,
   getRedisHealth,
   importAdminBackup,
   listAdminAttempts,
@@ -85,4 +94,6 @@ export {
   listAdminChallengeResults,
   listAdminChallengeRooms,
   listAdminPoints,
+  listAdminSnapshots,
+  rollbackAdminSnapshot,
 } from './stats'

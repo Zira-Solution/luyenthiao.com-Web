@@ -6,18 +6,29 @@ import type {
   AdminChallengeQueryParams,
   AdminPointQueryParams,
 } from '@/lib/query-keys'
+import { z } from '@/lib/zod'
 import {
+  adminAnalyticsSchema,
   adminAttemptDetailSchema,
+  adminSnapshotSchema,
   adminStatsSchema,
+  adminSystemHealthSchema,
+  backupImportResultSchema,
   pagedAdminAttemptsSchema,
   pagedAdminAuditLogsSchema,
   pagedAdminChallengeResultsSchema,
   pagedAdminChallengeRoomsSchema,
   pagedAdminPointsSchema,
   redisHealthSchema,
+  type AdminAnalytics,
   type AdminAttemptDetail,
   type AdminBackupBundle,
+  type AdminBackupSection,
+  type AdminSnapshot,
   type AdminStats,
+  type AdminSystemHealth,
+  type BackupImportResult,
+  type CacheFlushScope,
   type PagedAdminAttempts,
   type PagedAdminAuditLogs,
   type PagedAdminChallengeResults,
@@ -35,6 +46,43 @@ function withPagination(sp: URLSearchParams, page?: number, limit?: number): str
 export async function getAdminStats(): Promise<AdminStats> {
   const res = await authFetch<unknown>('/admin/stats')
   return parseOrThrow(adminStatsSchema, res, '/admin/stats')
+}
+
+export async function getAdminAnalytics(days: 7 | 30 | 90 = 7): Promise<AdminAnalytics> {
+  const res = await authFetch<unknown>(`/admin/analytics?days=${days}`)
+  return parseOrThrow(adminAnalyticsSchema, res, '/admin/analytics')
+}
+
+export async function getAdminSystemHealth(): Promise<AdminSystemHealth> {
+  const res = await authFetch<unknown>('/admin/system-health')
+  return parseOrThrow(adminSystemHealthSchema, res, '/admin/system-health')
+}
+
+export async function flushAdminCache(
+  scope: CacheFlushScope,
+): Promise<{ scope: CacheFlushScope; clearedPatterns: string[] }> {
+  return authFetch<{ scope: CacheFlushScope; clearedPatterns: string[] }>('/admin/cache/flush', {
+    method: 'POST',
+    body: JSON.stringify({ scope }),
+  })
+}
+
+export async function listAdminSnapshots(
+  targetType: 'siteConfig' | 'exam',
+  targetId = 'dashboard',
+): Promise<AdminSnapshot[]> {
+  const sp = new URLSearchParams({ targetType, targetId })
+  const res = await authFetch<unknown>(`/admin/snapshots?${sp.toString()}`)
+  return parseOrThrow(z.array(adminSnapshotSchema), res, '/admin/snapshots')
+}
+
+export async function rollbackAdminSnapshot(
+  id: number,
+): Promise<{ message: string; targetType: string; targetId: string }> {
+  return authFetch<{ message: string; targetType: string; targetId: string }>(
+    `/admin/snapshots/${id}/rollback`,
+    { method: 'POST' },
+  )
 }
 
 export async function getRedisHealth(): Promise<RedisHealth> {
@@ -128,15 +176,21 @@ export async function listAdminAuditLogs(
   return parseOrThrow(pagedAdminAuditLogsSchema, res, '/admin/audit-logs')
 }
 
-export async function exportAdminBackup(): Promise<AdminBackupBundle> {
-  return authFetch<AdminBackupBundle>('/admin/backup/export')
+export async function exportAdminBackup(
+  sections?: AdminBackupSection[],
+): Promise<AdminBackupBundle> {
+  const qs =
+    sections && sections.length > 0 ? `?sections=${encodeURIComponent(sections.join(','))}` : ''
+  return authFetch<AdminBackupBundle>(`/admin/backup/export${qs}`)
 }
 
 export async function importAdminBackup(
   bundle: Partial<AdminBackupBundle>,
-): Promise<{ restoredSections: string[] }> {
-  return authFetch<{ restoredSections: string[] }>('/admin/backup/import', {
+  dryRun = false,
+): Promise<BackupImportResult> {
+  const res = await authFetch<unknown>('/admin/backup/import', {
     method: 'POST',
-    body: JSON.stringify(bundle),
+    body: JSON.stringify({ ...bundle, dryRun }),
   })
+  return parseOrThrow(backupImportResultSchema, res, '/admin/backup/import')
 }

@@ -14,7 +14,13 @@ export {
   useDeleteAdminQuestion,
   useUpdateAdminQuestion,
 } from './use-admin-questions'
-export { useDeleteR2Upload, useR2Uploads, useUploadR2File } from './use-admin-uploads'
+export {
+  useDeleteR2Upload,
+  usePurgeR2Orphans,
+  useR2MediaUsage,
+  useR2Uploads,
+  useUploadR2File,
+} from './use-admin-uploads'
 export {
   useAdminPlanets,
   useCreateAdminPlanet,
@@ -76,16 +82,21 @@ export {
   useUpdateAdminUser,
 } from './use-admin-users'
 export {
+  useAdminAnalytics,
   useAdminAttemptDetail,
   useAdminAttempts,
   useAdminAuditLogs,
   useAdminChallengeResults,
   useAdminChallengeRooms,
   useAdminPoints,
+  useAdminSnapshots,
   useAdminStats,
+  useAdminSystemHealth,
   useDeleteAdminAttempt,
   useDeleteAdminChallengeResult,
+  useFlushAdminCache,
   useForceCloseAdminChallengeRoom,
   useImportAdminBackup,
   useRedisHealth,
+  useRollbackAdminSnapshot,
 } from './use-admin-stats'

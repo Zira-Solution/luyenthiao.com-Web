@@ -5,9 +5,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   deleteAdminAttempt,
   deleteAdminChallengeResult,
+  flushAdminCache,
   forceCloseAdminChallengeRoom,
+  getAdminAnalytics,
   getAdminAttemptDetail,
   getAdminStats,
+  getAdminSystemHealth,
   getRedisHealth,
   importAdminBackup,
   listAdminAttempts,
@@ -15,6 +18,8 @@ import {
   listAdminChallengeResults,
   listAdminChallengeRooms,
   listAdminPoints,
+  listAdminSnapshots,
+  rollbackAdminSnapshot,
 } from '@/lib/api/admin/stats'
 import { retryTransient, useIsAuthenticated } from '@/lib/private-query'
 import {
@@ -24,7 +29,7 @@ import {
   type AdminChallengeQueryParams,
   type AdminPointQueryParams,
 } from '@/lib/query-keys'
-import type { AdminBackupBundle } from '@/schemas/admin-stats'
+import type { AdminBackupBundle, CacheFlushScope } from '@/schemas/admin-stats'
 
 export function useAdminStats() {
   const enabled = useIsAuthenticated()
@@ -33,6 +38,63 @@ export function useAdminStats() {
     queryFn: getAdminStats,
     enabled,
     retry: retryTransient,
+  })
+}
+
+export function useAdminAnalytics(days: 7 | 30 | 90 = 7) {
+  const enabled = useIsAuthenticated()
+  return useQuery({
+    queryKey: queryKeys.adminAnalytics(days),
+    queryFn: () => getAdminAnalytics(days),
+    enabled,
+    retry: retryTransient,
+  })
+}
+
+export function useAdminSystemHealth(enabled = true) {
+  const authed = useIsAuthenticated()
+  return useQuery({
+    queryKey: queryKeys.adminSystemHealth(),
+    queryFn: getAdminSystemHealth,
+    enabled: authed && enabled,
+    refetchInterval: 60_000,
+    retry: false,
+  })
+}
+
+export function useFlushAdminCache() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (scope: CacheFlushScope) => flushAdminCache(scope),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin'] })
+      void qc.invalidateQueries({ queryKey: ['public'] })
+    },
+  })
+}
+
+export function useAdminSnapshots(
+  targetType: 'siteConfig' | 'exam',
+  targetId: string,
+  enabled = true,
+) {
+  const authed = useIsAuthenticated()
+  return useQuery({
+    queryKey: queryKeys.adminSnapshots(targetType, targetId),
+    queryFn: () => listAdminSnapshots(targetType, targetId),
+    enabled: authed && enabled && Boolean(targetId),
+    retry: retryTransient,
+  })
+}
+
+export function useRollbackAdminSnapshot() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => rollbackAdminSnapshot(id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin'] })
+      void qc.invalidateQueries({ queryKey: ['public'] })
+    },
   })
 }
 
@@ -142,10 +204,18 @@ export function useAdminAuditLogs(params?: AdminAuditLogQueryParams) {
 export function useImportAdminBackup() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (bundle: Partial<AdminBackupBundle>) => importAdminBackup(bundle),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['admin'] })
-      void qc.invalidateQueries({ queryKey: ['public'] })
+    mutationFn: ({
+      bundle,
+      dryRun = false,
+    }: {
+      bundle: Partial<AdminBackupBundle>
+      dryRun?: boolean
+    }) => importAdminBackup(bundle, dryRun),
+    onSuccess: (res) => {
+      if (!res.dryRun) {
+        void qc.invalidateQueries({ queryKey: ['admin'] })
+        void qc.invalidateQueries({ queryKey: ['public'] })
+      }
     },
   })
 }
