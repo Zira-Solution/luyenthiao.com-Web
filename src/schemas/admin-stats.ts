@@ -219,11 +219,168 @@ export type PagedAdminPoints = z.output<typeof pagedAdminPointsSchema>
 export type AdminAuditLog = z.output<typeof adminAuditLogSchema>
 export type PagedAdminAuditLogs = z.output<typeof pagedAdminAuditLogsSchema>
 
+export type AdminBackupSection =
+  | 'siteConfig'
+  | 'planets'
+  | 'tasks'
+  | 'grammarTopics'
+  | 'exams'
+  | 'questions'
+  | 'vocabWords'
+  | 'schools'
+
+export type CacheFlushScope =
+  | 'all'
+  | 'ranking'
+  | 'exams'
+  | 'siteConfig'
+  | 'vocab'
+  | 'grammar'
+  | 'planets'
+  | 'tasks'
+
 export interface AdminBackupBundle {
   version: number
   exportedAt: string
-  siteConfig: Record<string, unknown> | null
-  planets: Record<string, unknown>[]
-  tasks: Record<string, unknown>[]
-  grammarTopics: Record<string, unknown>[]
+  siteConfig?: Record<string, unknown> | null
+  planets?: Record<string, unknown>[]
+  tasks?: Record<string, unknown>[]
+  grammarTopics?: Record<string, unknown>[]
+  exams?: Record<string, unknown>[]
+  questions?: Record<string, unknown>[]
+  vocabWords?: Record<string, unknown>[]
+  schools?: Record<string, unknown>[]
 }
+
+export const backupSectionPreviewSchema = z.object({
+  section: z.string(),
+  total: z.number(),
+  wouldCreate: z.number(),
+  wouldUpdate: z.number(),
+})
+
+export const backupImportResultSchema = z.object({
+  dryRun: z.boolean().default(false),
+  restoredSections: z.array(z.string()).default([]),
+  preview: z.array(backupSectionPreviewSchema).optional(),
+})
+
+export const adminSnapshotSchema = z.object({
+  id: z.number(),
+  targetType: z.string(),
+  targetId: z.string(),
+  label: optStr(),
+  actorId: z.number().nullable().optional(),
+  actorUsername: optStr(),
+  data: z.unknown(),
+  createdAt: z.string(),
+})
+
+export const adminAnalyticsSchema = z.object({
+  days: z.number(),
+  dailyActivity: z.array(dailyActivityPointSchema).default([]),
+  levelBreakdown: z
+    .array(
+      z.object({
+        levelSlug: z.string(),
+        attemptsCount: z.number(),
+        avgScorePct: z.number(),
+        uniqueUsers: z.number(),
+      }),
+    )
+    .default([]),
+  topExams: z
+    .array(
+      z.object({
+        examId: z.string(),
+        examTitle: z.string(),
+        levelSlug: z.string(),
+        attemptsCount: z.number(),
+        avgScorePct: z.number(),
+      }),
+    )
+    .default([]),
+  topSchools: z
+    .array(
+      z.object({
+        schoolId: z.number(),
+        schoolName: z.string(),
+        city: optStr(),
+        studentsCount: z.number(),
+        attemptsCount: z.number(),
+        totalPoints: z.number(),
+      }),
+    )
+    .default([]),
+  gradingPerformance: z.object({
+    writingPending: z.number(),
+    speakingPending: z.number(),
+    writingGradedInRange: z.number(),
+    speakingGradedInRange: z.number(),
+    avgWritingWaitHours: z.number().nullable(),
+    avgSpeakingWaitHours: z.number().nullable(),
+    topGraders: z
+      .array(
+        z.object({
+          graderId: z.number(),
+          username: z.string(),
+          fullName: optStr(),
+          writingCount: z.number(),
+          speakingCount: z.number(),
+          total: z.number(),
+        }),
+      )
+      .default([]),
+  }),
+  hardestQuestions: z
+    .array(
+      z.object({
+        examId: z.string(),
+        examTitle: z.string(),
+        partName: z.string(),
+        questionKey: z.string(),
+        wrongCount: z.number(),
+        totalCount: z.number(),
+        wrongRatePct: z.number(),
+      }),
+    )
+    .default([]),
+})
+
+export const adminSystemHealthSchema = z.object({
+  checkedAt: z.string(),
+  database: z.object({
+    status: z.enum(['ok', 'error']),
+    latencyMs: z.number().nullable(),
+    error: z.string().optional(),
+  }),
+  redis: z.object({
+    status: z.enum(['ok', 'disabled', 'error']),
+    latencyMs: z.number().nullable(),
+    error: z.string().optional(),
+  }),
+  mail: z.object({
+    configured: z.boolean(),
+    host: z.string().nullable(),
+    port: z.number(),
+  }),
+  storage: z.object({
+    configured: z.boolean(),
+    status: z.enum(['ok', 'unconfigured', 'error']),
+    bucket: z.string().nullable(),
+    latencyMs: z.number().nullable(),
+    error: z.string().optional(),
+  }),
+  ai: z.object({
+    configured: z.boolean(),
+    provider: z.string().nullable(),
+    runtimeEnabled: z.boolean(),
+    autoGradeOnSubmit: z.boolean(),
+  }),
+})
+
+export type BackupSectionPreview = z.output<typeof backupSectionPreviewSchema>
+export type BackupImportResult = z.output<typeof backupImportResultSchema>
+export type AdminSnapshot = z.output<typeof adminSnapshotSchema>
+export type AdminAnalytics = z.output<typeof adminAnalyticsSchema>
+export type AdminSystemHealth = z.output<typeof adminSystemHealthSchema>

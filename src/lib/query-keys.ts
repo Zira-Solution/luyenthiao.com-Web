@@ -132,12 +132,17 @@ export const queryKeys = {
 
   admin: () => ['admin'] as const,
   adminStats: () => ['admin', 'stats'] as const,
+  adminAnalytics: (days: number) => ['admin', 'analytics', days] as const,
+  adminSystemHealth: () => ['admin', 'system-health'] as const,
+  adminSnapshots: (targetType: 'siteConfig' | 'exam', targetId: string) =>
+    ['admin', 'snapshots', targetType, targetId] as const,
   adminRedisHealth: () => ['admin', 'health', 'redis'] as const,
   adminExams: (params?: AdminExamQueryParams) => ['admin', 'exams', 'list', params ?? {}] as const,
   adminExam: (id: string) => ['admin', 'exams', 'detail', id] as const,
   adminQuestions: (params?: AdminQuestionQueryParams) =>
     ['admin', 'questions', 'list', params ?? {}] as const,
   adminUploads: (params?: AdminUploadQueryParams) => ['admin', 'uploads', params ?? {}] as const,
+  adminMediaUsage: () => ['admin', 'uploads', 'usage'] as const,
   adminPlanets: () => ['admin', 'planets'] as const,
   adminSiteConfig: () => ['admin', 'site-config'] as const,
   adminWritingQueue: (params?: AdminGradingQueueQueryParams) =>
