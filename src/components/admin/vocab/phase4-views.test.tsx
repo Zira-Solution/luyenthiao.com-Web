@@ -68,6 +68,7 @@ vi.mock('@/hooks/admin', () => ({
     error: null,
   }),
   useCreateAdminVocab: () => ({ mutateAsync: mocks.createVocab, isPending: false }),
+  useBulkCreateAdminVocab: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateAdminVocab: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDeleteAdminVocab: () => ({ mutateAsync: vi.fn(), isPending: false }),
 

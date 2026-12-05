@@ -15,6 +15,7 @@ import { useState, type ReactElement } from 'react'
 
 import { VocabFormDialog } from './vocab-form-dialog'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { BulkImportDialog } from '@/components/admin/common/bulk-import-dialog'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
@@ -59,6 +60,7 @@ export function VocabAdminView(): ReactElement {
   const bulkCreateVocab = useBulkCreateAdminVocab()
   const updateVocab = useUpdateAdminVocab()
   const deleteVocab = useDeleteAdminVocab()
+  const { confirm, notifySuccess, notifyError } = useAdminFeedback()
 
   const items = data?.items ?? []
   const total = data?.total ?? 0
@@ -88,12 +90,21 @@ export function VocabAdminView(): ReactElement {
   }
 
   const handleDelete = async (item: AdminVocabWord) => {
-    if (!window.confirm(`Xóa từ vựng "${item.word}"?`)) return
+    const ok = await confirm({
+      title: `Xóa từ vựng "${item.word}"?`,
+      description: 'Từ vựng này và dữ liệu sổ tay liên kết với từ sẽ bị xóa khỏi kho.',
+      confirmLabel: 'Xóa từ vựng',
+      variant: 'danger',
+    })
+    if (!ok) return
     setActionError(null)
     try {
       await deleteVocab.mutateAsync(item.id)
+      notifySuccess('Đã xóa từ vựng', item.word)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không xóa được từ vựng.')
+      const msg = err instanceof Error ? err.message : 'Không xóa được từ vựng.'
+      setActionError(msg)
+      notifyError('Xóa từ vựng thất bại', msg)
     }
   }
 
