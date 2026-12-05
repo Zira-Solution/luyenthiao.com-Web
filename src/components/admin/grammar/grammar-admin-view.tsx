@@ -5,6 +5,7 @@ import { useState, type ReactElement } from 'react'
 
 import { GrammarFormDialog } from './grammar-form-dialog'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { BulkImportDialog } from '@/components/admin/common/bulk-import-dialog'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
@@ -46,6 +47,7 @@ export function GrammarAdminView(): ReactElement {
   const bulkCreateGrammar = useBulkCreateAdminGrammar()
   const updateGrammar = useUpdateAdminGrammar()
   const deleteGrammar = useDeleteAdminGrammar()
+  const { confirm, notifySuccess, notifyError } = useAdminFeedback()
 
   const items = data?.items ?? []
   const total = data?.total ?? 0
@@ -64,12 +66,21 @@ export function GrammarAdminView(): ReactElement {
   }
 
   const handleDelete = async (item: GrammarTopic) => {
-    if (!window.confirm(`Xóa chủ điểm ngữ pháp "${item.title}"?`)) return
+    const ok = await confirm({
+      title: `Xóa chủ điểm ngữ pháp "${item.title}"?`,
+      description: 'Học viên sẽ không còn thấy chủ điểm này trong Sổ tay Ngữ pháp.',
+      confirmLabel: 'Xóa ngữ pháp',
+      variant: 'danger',
+    })
+    if (!ok) return
     setActionError(null)
     try {
       await deleteGrammar.mutateAsync(item.id)
+      notifySuccess('Đã xóa chủ điểm ngữ pháp', item.title)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không xóa được chủ điểm ngữ pháp.')
+      const msg = err instanceof Error ? err.message : 'Không xóa được chủ điểm ngữ pháp.'
+      setActionError(msg)
+      notifyError('Xóa ngữ pháp thất bại', msg)
     }
   }
 
