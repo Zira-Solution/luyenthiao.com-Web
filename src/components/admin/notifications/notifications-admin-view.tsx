@@ -5,6 +5,7 @@ import { useState, type ReactElement } from 'react'
 
 import { NotificationFormDialog } from './notification-form-dialog'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import {
@@ -35,6 +36,7 @@ export function NotificationsAdminView(): ReactElement {
   })
   const createNotif = useCreateAdminNotification()
   const deleteNotif = useDeleteAdminNotification()
+  const { confirm, notifySuccess, notifyError } = useAdminFeedback()
 
   const items = data?.items ?? []
   const total = data?.total ?? 0
@@ -46,12 +48,21 @@ export function NotificationsAdminView(): ReactElement {
   }
 
   const handleDelete = async (item: AdminNotification) => {
-    if (!window.confirm(`Xóa thông báo "${item.title}"?`)) return
+    const ok = await confirm({
+      title: `Xóa thông báo "${item.title}"?`,
+      description: 'Thông báo này sẽ biến mất khỏi hộp thư của người nhận.',
+      confirmLabel: 'Xóa thông báo',
+      variant: 'danger',
+    })
+    if (!ok) return
     setActionError(null)
     try {
       await deleteNotif.mutateAsync(item.id)
+      notifySuccess('Đã xóa thông báo', item.title)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không xóa được thông báo.')
+      const msg = err instanceof Error ? err.message : 'Không xóa được thông báo.'
+      setActionError(msg)
+      notifyError('Xóa thông báo thất bại', msg)
     }
   }
 
