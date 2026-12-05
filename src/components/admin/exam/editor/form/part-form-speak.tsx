@@ -5,6 +5,7 @@ import { useState, type ReactElement } from 'react'
 
 import { Field, NumberInput, TextAreaInput, TextInput } from '../editor-field'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { MediaPickerField } from '@/components/admin/media'
 import { blankSpeakQuestion } from '@/lib/exam-blank'
 import { z } from '@/lib/zod'
@@ -29,6 +30,7 @@ const SPEAK_KIND_OPTIONS: ReadonlyArray<{ value: SpeakingQuestionKind; label: st
 export function PartFormSpeak({ structIdx, partIdx }: PartFormSpeakProps): ReactElement {
   const draft = useExamEditorStore((s) => s.draft)
   const patchPart = useExamEditorStore((s) => s.patchPart)
+  const { confirm } = useAdminFeedback()
   const [jsonOpen, setJsonOpen] = useState(false)
   const [jsonDraft, setJsonDraft] = useState('')
   const [jsonError, setJsonError] = useState<string | null>(null)
@@ -48,8 +50,14 @@ export function PartFormSpeak({ structIdx, partIdx }: PartFormSpeakProps): React
     updateQuestions(questions.map((q, idx) => (idx === qi ? { ...q, ...patch } : q)))
 
   const removeQuestion = (qi: number) => {
-    if (!window.confirm(`Xóa câu nói #${qi + 1}?`)) return
-    updateQuestions(questions.filter((_, idx) => idx !== qi))
+    void confirm({
+      title: `Xóa câu nói #${qi + 1}?`,
+      confirmLabel: 'Xóa câu',
+      variant: 'danger',
+    }).then((ok) => {
+      if (!ok) return
+      updateQuestions(questions.filter((_, idx) => idx !== qi))
+    })
   }
 
   const toggleJson = () => {

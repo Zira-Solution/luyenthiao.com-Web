@@ -5,6 +5,7 @@ import { type ReactElement } from 'react'
 
 import { Field, TextInput } from '../editor-field'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { MediaPickerField } from '@/components/admin/media'
 import { blankDetail, defaultQuestion } from '@/lib/exam-factories'
 import { cn } from '@/lib/utils'
@@ -100,6 +101,7 @@ function MatchingItemRow({
   onRemove: () => void
 }): ReactElement {
   const detail = q.details[0]
+  const { confirm } = useAdminFeedback()
   const patchDetail = (patch: Partial<ExamDetail>) =>
     onPatch({
       details: q.details.map((d, i) => (i === 0 ? { ...d, ...patch } : d)),
@@ -122,8 +124,14 @@ function MatchingItemRow({
         <button
           type="button"
           onClick={() => {
-            if (!window.confirm('Xóa vật phẩm này?')) return
-            onRemove()
+            void confirm({
+              title: 'Xóa vật phẩm này?',
+              confirmLabel: 'Xóa vật phẩm',
+              variant: 'danger',
+            }).then((ok) => {
+              if (!ok) return
+              onRemove()
+            })
           }}
           className="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-700 transition-colors hover:bg-rose-100"
           aria-label="Xóa vật phẩm"

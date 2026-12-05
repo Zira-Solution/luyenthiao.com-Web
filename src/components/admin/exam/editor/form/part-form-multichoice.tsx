@@ -5,6 +5,7 @@ import { type ReactElement } from 'react'
 
 import { Field, TextInput } from '../editor-field'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { MediaPickerField } from '@/components/admin/media'
 import { blankDetail, defaultQuestion, nextLetter } from '@/lib/exam-factories'
 import { useExamEditorStore } from '@/store/exam-editor-store'
@@ -21,6 +22,7 @@ export function PartFormMultichoice({
 }: PartFormMultichoiceProps): ReactElement {
   const draft = useExamEditorStore((s) => s.draft)
   const patchPart = useExamEditorStore((s) => s.patchPart)
+  const { confirm } = useAdminFeedback()
 
   const part = draft?.structures[structIdx]?.parts[partIdx]
   if (!part) return <div />
@@ -53,11 +55,17 @@ export function PartFormMultichoice({
             }))
           }
           onRemove={() => {
-            if (!window.confirm(`Xóa câu trắc nghiệm #${qi + 1}?`)) return
-            patchPart(structIdx, partIdx, (p) => ({
-              ...p,
-              questions: p.questions.filter((_, i) => i !== qi),
-            }))
+            void confirm({
+              title: `Xóa câu trắc nghiệm #${qi + 1}?`,
+              confirmLabel: 'Xóa câu',
+              variant: 'danger',
+            }).then((ok) => {
+              if (!ok) return
+              patchPart(structIdx, partIdx, (p) => ({
+                ...p,
+                questions: p.questions.filter((_, i) => i !== qi),
+              }))
+            })
           }}
         />
       ))}

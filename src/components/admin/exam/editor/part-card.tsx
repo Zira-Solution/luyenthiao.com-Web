@@ -14,6 +14,7 @@ import { PartPreview } from './part-preview'
 import { QuestionBankPickerDialog } from './question-bank-picker-dialog'
 import { QuestionsJsonEditor } from './questions-json-editor'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { blankPart, PART_KIND_LABEL, PART_KINDS } from '@/lib/exam-blank'
 import { useExamEditorStore } from '@/store/exam-editor-store'
 import type { ExamQuestion, PartKind } from '@/types/exam'
@@ -29,6 +30,7 @@ export function PartCard({ structIdx, partIdx }: PartCardProps): ReactElement {
   const draft = useExamEditorStore((s) => s.draft)
   const patchPart = useExamEditorStore((s) => s.patchPart)
   const patchStruct = useExamEditorStore((s) => s.patchStruct)
+  const { confirm } = useAdminFeedback()
 
   const part = draft?.structures[structIdx]?.parts[partIdx]
   const [expanded, setExpanded] = useState(false)
@@ -38,9 +40,15 @@ export function PartCard({ structIdx, partIdx }: PartCardProps): ReactElement {
 
   const isSubjective = part.kind === 'write' || part.kind === 'speak'
 
-  const changePartKind = (kind: PartKind) => {
+  const changePartKind = async (kind: PartKind) => {
     if (part.kind === kind) return
-    if (!window.confirm('Đổi loại phần sẽ xóa câu hỏi hiện tại. Tiếp tục?')) return
+    const ok = await confirm({
+      title: 'Đổi loại phần thi?',
+      description: 'Đổi loại phần sẽ xóa toàn bộ câu hỏi hiện tại của phần này và tạo lại mẫu trống.',
+      confirmLabel: 'Đổi loại phần',
+      variant: 'warning',
+    })
+    if (!ok) return
     const newPart = { ...blankPart(kind), id: part.id, title: part.title }
     patchPart(structIdx, partIdx, () => newPart)
     useExamEditorStore.getState().setJsonMode(newPart.id, false)
@@ -49,8 +57,14 @@ export function PartCard({ structIdx, partIdx }: PartCardProps): ReactElement {
       .setJsonText(newPart.id, JSON.stringify(newPart.questions ?? [], null, 2))
   }
 
-  const removePart = () => {
-    if (!window.confirm(`Xóa phần "${part.title || PART_KIND_LABEL[part.kind]}"?`)) return
+  const removePart = async () => {
+    const ok = await confirm({
+      title: `Xóa phần "${part.title || PART_KIND_LABEL[part.kind]}"?`,
+      description: 'Mọi câu hỏi bên trong phần thi này sẽ bị loại khỏi bản nháp đề thi.',
+      confirmLabel: 'Xóa phần',
+      variant: 'danger',
+    })
+    if (!ok) return
     patchStruct(structIdx, (s) => ({ ...s, parts: s.parts.filter((p) => p.id !== part.id) }))
   }
 
@@ -81,7 +95,7 @@ export function PartCard({ structIdx, partIdx }: PartCardProps): ReactElement {
         </span>
         <select
           value={part.kind}
-          onChange={(e) => changePartKind(e.target.value as PartKind)}
+          onChange={(e) => void changePartKind(e.target.value as PartKind)}
           className="focus:border-brand-primary focus:ring-brand-primary/20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-900 focus:ring-2 focus:outline-none"
         >
           {PART_KINDS.map((k) => (

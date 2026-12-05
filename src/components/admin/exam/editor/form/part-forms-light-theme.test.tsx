@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PartFormDragdrop } from './part-form-dragdrop'
@@ -258,7 +258,7 @@ describe('part forms light theme', () => {
       expectNoDarkMarkers(container.innerHTML)
     })
 
-    it('still writes the item name and the chosen answer to the store', () => {
+    it('still writes the item name and the chosen answer to the store', async () => {
       seedMatching()
       render(<PartFormMatching structIdx={0} partIdx={0} />)
 
@@ -272,7 +272,7 @@ describe('part forms light theme', () => {
       const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
       fireEvent.click(screen.getAllByRole('button', { name: 'Xóa vật phẩm' })[1] as HTMLElement)
       expect(confirmSpy).toHaveBeenCalledTimes(1)
-      expect(storedPart().questions).toHaveLength(1)
+      await waitFor(() => expect(storedPart().questions).toHaveLength(1))
       confirmSpy.mockRestore()
     })
   })

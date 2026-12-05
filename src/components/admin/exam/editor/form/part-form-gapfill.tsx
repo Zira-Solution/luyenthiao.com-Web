@@ -6,6 +6,7 @@ import { useRef, type ReactElement } from 'react'
 import { Field } from '../editor-field'
 import { TagsInput } from '../tags-input'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { blankDetail, defaultQuestion } from '@/lib/exam-factories'
 import { cn } from '@/lib/utils'
 import { useExamEditorStore } from '@/store/exam-editor-store'
@@ -19,6 +20,7 @@ export interface PartFormGapfillProps {
 export function PartFormGapfill({ structIdx, partIdx }: PartFormGapfillProps): ReactElement {
   const draft = useExamEditorStore((s) => s.draft)
   const patchPart = useExamEditorStore((s) => s.patchPart)
+  const { confirm } = useAdminFeedback()
 
   const part = draft?.structures[structIdx]?.parts[partIdx]
   if (!part) return <div />
@@ -49,11 +51,17 @@ export function PartFormGapfill({ structIdx, partIdx }: PartFormGapfillProps): R
             }))
           }
           onRemove={() => {
-            if (!window.confirm(`Xóa câu điền từ #${qi + 1}?`)) return
-            patchPart(structIdx, partIdx, (p) => ({
-              ...p,
-              questions: p.questions.filter((_, i) => i !== qi),
-            }))
+            void confirm({
+              title: `Xóa câu điền từ #${qi + 1}?`,
+              confirmLabel: 'Xóa câu',
+              variant: 'danger',
+            }).then((ok) => {
+              if (!ok) return
+              patchPart(structIdx, partIdx, (p) => ({
+                ...p,
+                questions: p.questions.filter((_, i) => i !== qi),
+              }))
+            })
           }}
         />
       ))}
@@ -84,6 +92,7 @@ function GapfillQuestionCard({
   const missingRefs = Array.from(referenced).filter((n) => !labelSet.has(n))
 
   const taRef = useRef<HTMLTextAreaElement | null>(null)
+  const { confirm } = useAdminFeedback()
 
   const patchDetail = (di: number, patch: Partial<ExamDetail>) =>
     onPatch({ details: q.details.map((d, i) => (i === di ? { ...d, ...patch } : d)) })
@@ -131,8 +140,15 @@ function GapfillQuestionCard({
           <button
             type="button"
             onClick={() => {
-              if (!window.confirm('Xóa toàn bộ ô trống của câu hỏi này?')) return
-              onPatch({ details: [] })
+              void confirm({
+                title: 'Xóa toàn bộ ô trống của câu hỏi này?',
+                description: 'Các đáp án đã cấu hình trong từng ô trống sẽ bị xóa sạch.',
+                confirmLabel: 'Xóa ô trống',
+                variant: 'warning',
+              }).then((ok) => {
+                if (!ok) return
+                onPatch({ details: [] })
+              })
             }}
             className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
           >
