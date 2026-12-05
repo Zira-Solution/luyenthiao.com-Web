@@ -17,6 +17,7 @@ import { useState, type ReactElement } from 'react'
 import { UserDetailDialog } from './user-detail-dialog'
 import { BulkCreateUsersDialog, CreateUserDialog } from './user-ops-dialogs'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import {
@@ -61,6 +62,7 @@ export function UsersAdminView(): ReactElement {
   const { data: schools = [] } = useAdminSchools()
   const updateUser = useUpdateAdminUser()
   const bulkAction = useBulkActionAdminUsers()
+  const { confirm, notifySuccess, notifyError } = useAdminFeedback()
 
   const items = data?.items ?? []
   const total = data?.total ?? 0
@@ -68,18 +70,21 @@ export function UsersAdminView(): ReactElement {
 
   const handleRoleChange = async (user: AdminUserRow, nextRole: 'USER' | 'TEACHER' | 'ADMIN') => {
     if (nextRole === user.role) return
-    if (
-      !window.confirm(
-        `Đổi vai trò của "${user.username}" sang ${nextRole}? Phiên đăng nhập hiện tại của tài khoản này sẽ bị thu hồi.`,
-      )
-    ) {
-      return
-    }
+    const ok = await confirm({
+      title: `Đổi vai trò của "${user.username}" sang ${nextRole}?`,
+      description: 'Phiên đăng nhập hiện tại của tài khoản này sẽ bị thu hồi ngay lập tức.',
+      confirmLabel: `Đổi sang ${nextRole}`,
+      variant: 'warning',
+    })
+    if (!ok) return
     setActionError(null)
     try {
       await updateUser.mutateAsync({ id: user.id, input: { role: nextRole } })
+      notifySuccess('Đã cập nhật vai trò', `@${user.username} → ${nextRole}`)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không đổi được vai trò.')
+      const msg = err instanceof Error ? err.message : 'Không đổi được vai trò.'
+      setActionError(msg)
+      notifyError('Đổi vai trò thất bại', msg)
     }
   }
 
@@ -95,15 +100,26 @@ export function UsersAdminView(): ReactElement {
 
   const handleToggleBan = async (user: AdminUserRow) => {
     const nextBanned = !user.isBanned
-    const msg = nextBanned
-      ? `Khóa tài khoản "${user.username}"? Người dùng sẽ bị đăng xuất khỏi mọi thiết bị ngay lập tức.`
-      : `Mở khóa tài khoản "${user.username}"?`
-    if (!window.confirm(msg)) return
+    const ok = await confirm({
+      title: nextBanned ? `Khóa tài khoản "${user.username}"?` : `Mở khóa tài khoản "${user.username}"?`,
+      description: nextBanned
+        ? 'Người dùng sẽ bị đăng xuất khỏi mọi thiết bị ngay lập tức và không thể đăng nhập.'
+        : 'Tài khoản sẽ được khôi phục quyền truy cập vào hệ thống.',
+      confirmLabel: nextBanned ? 'Khóa tài khoản' : 'Mở khóa',
+      variant: nextBanned ? 'danger' : 'primary',
+    })
+    if (!ok) return
     setActionError(null)
     try {
       await updateUser.mutateAsync({ id: user.id, input: { isBanned: nextBanned } })
+      notifySuccess(
+        nextBanned ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản',
+        `@${user.username}`,
+      )
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không cập nhật được trạng thái khóa.')
+      const msg = err instanceof Error ? err.message : 'Không cập nhật được trạng thái khóa.'
+      setActionError(msg)
+      notifyError('Cập nhật trạng thái thất bại', msg)
     }
   }
 
@@ -125,7 +141,15 @@ export function UsersAdminView(): ReactElement {
 
   const runBulkAction = async (action: 'ban' | 'unban' | 'assignSchool') => {
     if (selectedIds.length === 0) return
-    if (action === 'ban' && !window.confirm(`Khóa ${selectedIds.length} tài khoản đã chọn?`)) return
+    if (action === 'ban') {
+      const ok = await confirm({
+        title: `Khóa hàng loạt ${selectedIds.length} tài khoản?`,
+        description: 'Tất cả tài khoản được chọn (trừ tài khoản hiện tại của bạn) sẽ bị khóa và đăng xuất ngay.',
+        confirmLabel: `Khóa ${selectedIds.length} tài khoản`,
+        variant: 'danger',
+      })
+      if (!ok) return
+    }
     setActionError(null)
     setActionNotice(null)
     try {
@@ -136,10 +160,14 @@ export function UsersAdminView(): ReactElement {
           ? { schoolId: bulkSchoolId ? Number.parseInt(bulkSchoolId, 10) : null }
           : {}),
       })
-      setActionNotice(`Đã cập nhật ${res.updatedCount} tài khoản.`)
+      const msg = `Đã cập nhật ${res.updatedCount} tài khoản.`
+      setActionNotice(msg)
+      notifySuccess('Thao tác hàng loạt hoàn tất', msg)
       setSelectedIds([])
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Thao tác hàng loạt thất bại.')
+      const msg = err instanceof Error ? err.message : 'Thao tác hàng loạt thất bại.'
+      setActionError(msg)
+      notifyError('Thao tác hàng loạt thất bại', msg)
     }
   }
 

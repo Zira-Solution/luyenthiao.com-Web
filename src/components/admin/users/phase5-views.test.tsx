@@ -56,7 +56,16 @@ vi.mock('@/hooks/admin', () => ({
     error: null,
   }),
   useAdminUserDetail: () => ({ data: undefined, isLoading: false, error: null }),
+  useCreateAdminUser: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useBulkCreateAdminUsers: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useResetAdminUserPassword: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useAdjustAdminUserPoints: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateAdminUser: () => ({ mutateAsync: mocks.updateUserMutateAsync, isPending: false }),
+  useBulkActionAdminUsers: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useAdminAttemptDetail: () => ({ data: undefined, isLoading: false, error: null }),
+  useDeleteAdminAttempt: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useForceCloseAdminChallengeRoom: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDeleteAdminChallengeResult: () => ({ mutateAsync: vi.fn(), isPending: false }),
 
   useAdminAttempts: () => ({
     data: {
