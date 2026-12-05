@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactElement } from 'react'
 
 import { TaskFormDialog } from './task-form-dialog'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import {
@@ -23,6 +24,7 @@ export function TasksAdminView(): ReactElement {
   const createTask = useCreateAdminTask()
   const updateTask = useUpdateAdminTask()
   const deleteTask = useDeleteAdminTask()
+  const { confirm, notifySuccess, notifyError } = useAdminFeedback()
 
   const [category, setCategory] = useState<string>('ALL')
   const [search, setSearch] = useState('')
@@ -68,12 +70,21 @@ export function TasksAdminView(): ReactElement {
   }
 
   const handleDelete = async (task: AdminTask) => {
-    if (!window.confirm(`Xóa nhiệm vụ "${task.title}"?`)) return
+    const ok = await confirm({
+      title: `Xóa nhiệm vụ "${task.title}"?`,
+      description: 'Học viên sẽ không còn nhận nhiệm vụ và điểm thưởng từ mục này.',
+      confirmLabel: 'Xóa nhiệm vụ',
+      variant: 'danger',
+    })
+    if (!ok) return
     setActionError(null)
     try {
       await deleteTask.mutateAsync(task.id)
+      notifySuccess('Đã xóa nhiệm vụ', task.title)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không xóa được nhiệm vụ.')
+      const msg = err instanceof Error ? err.message : 'Không xóa được nhiệm vụ.'
+      setActionError(msg)
+      notifyError('Xóa nhiệm vụ thất bại', msg)
     }
   }
 
