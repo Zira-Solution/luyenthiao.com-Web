@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import {
@@ -81,30 +82,47 @@ export function ChallengesAdminView(): ReactElement {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT))
 
   const activeCount = activeQuery.data?.items?.length ?? 0
+  const { confirm, notifySuccess, notifyError } = useAdminFeedback()
 
   const handleForceClose = async (code: string) => {
-    if (!window.confirm(`Đóng cưỡng chế phòng đấu ${code}? Mọi người chơi đang chờ/thi sẽ bị kết thúc.`)) {
-      return
-    }
+    const ok = await confirm({
+      title: `Đóng cưỡng chế phòng đấu ${code}?`,
+      description: 'Tất cả người chơi đang chờ hoặc đang thi trong phòng sẽ bị kết thúc trận ngay lập tức.',
+      confirmLabel: 'Đóng phòng ngay',
+      variant: 'warning',
+    })
+    if (!ok) return
     setActionError(null)
     setActionNotice(null)
     try {
       const res = await forceCloseRoom.mutateAsync(code)
       setActionNotice(res.message)
+      notifySuccess('Đã đóng phòng đấu', res.message)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Đóng phòng thất bại.')
+      const msg = err instanceof Error ? err.message : 'Đóng phòng thất bại.'
+      setActionError(msg)
+      notifyError('Đóng phòng thất bại', msg)
     }
   }
 
   const handleDeleteResult = async (id: string, code: string) => {
-    if (!window.confirm(`Xóa kết quả trận ${code}?`)) return
+    const ok = await confirm({
+      title: `Xóa kết quả trận đấu ${code}?`,
+      description: 'Bản ghi lịch sử trận đấu này sẽ bị xóa vĩnh viễn khỏi hệ thống.',
+      confirmLabel: 'Xóa kết quả',
+      variant: 'danger',
+    })
+    if (!ok) return
     setActionError(null)
     setActionNotice(null)
     try {
       const res = await deleteResult.mutateAsync(id)
       setActionNotice(res.message)
+      notifySuccess('Đã xóa kết quả trận đấu', res.message)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Xóa kết quả thất bại.')
+      const msg = err instanceof Error ? err.message : 'Xóa kết quả thất bại.'
+      setActionError(msg)
+      notifyError('Xóa kết quả thất bại', msg)
     }
   }
 
