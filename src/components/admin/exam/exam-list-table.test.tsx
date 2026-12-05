@@ -41,6 +41,7 @@ vi.mock('@/hooks/admin', () => ({
   useCreateAdminExam: () => ({ mutateAsync: mocks.createMutateAsync, isPending: false }),
   useDeleteAdminExam: () => ({ mutateAsync: mocks.deleteMutateAsync, isPending: false }),
   useToggleExamDemo: () => ({ mutateAsync: mocks.toggleDemoMutateAsync, isPending: false }),
+  useToggleExamStatus: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 
 const DARK_MARKERS = [

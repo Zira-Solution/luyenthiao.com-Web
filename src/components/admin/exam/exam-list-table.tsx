@@ -20,6 +20,7 @@ import { useMemo, useRef, useState, type ChangeEvent, type ReactElement } from '
 
 import { ExamPreviewDialog } from './exam-preview-dialog'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { AdminPageHeader } from '@/components/admin/shell'
 import {
   useAdminExams,
@@ -61,6 +62,7 @@ export function ExamListTable(): ReactElement {
   const deleteExam = useDeleteAdminExam()
   const toggleDemo = useToggleExamDemo()
   const toggleStatus = useToggleExamStatus()
+  const { confirm, notifySuccess, notifyError } = useAdminFeedback()
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [query, setQuery] = useState('')
@@ -106,12 +108,22 @@ export function ExamListTable(): ReactElement {
   const pagedExams = filteredExams.slice((currentPage - 1) * PAGE_LIMIT, currentPage * PAGE_LIMIT)
 
   const handleRemove = async (id: string, name: string) => {
-    if (!window.confirm(`Xóa đề thi "${name}"?`)) return
+    const ok = await confirm({
+      title: `Xóa đề thi "${name}"?`,
+      description: 'Thao tác này không thể hoàn tác. Học viên sẽ không thể mở đề thi này nữa.',
+      detail: `Mã đề: ${id}`,
+      confirmLabel: 'Xóa đề thi',
+      variant: 'danger',
+    })
+    if (!ok) return
     setActionError(null)
     try {
       await deleteExam.mutateAsync(id)
+      notifySuccess('Đã xóa đề thi', name)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không xóa được đề thi.')
+      const msg = err instanceof Error ? err.message : 'Không xóa được đề thi.'
+      setActionError(msg)
+      notifyError('Xóa đề thi thất bại', msg)
     }
   }
 
@@ -424,6 +436,7 @@ export function ExamListTable(): ReactElement {
                               type="button"
                               onClick={() => handleToggleDemo(exam)}
                               disabled={toggleDemo.isPending}
+                              aria-label={exam.isDemo ? 'Bỏ gắn nhãn Demo' : 'Gắn nhãn Demo'}
                               className={cn(
                                 'inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50',
                                 exam.isDemo
