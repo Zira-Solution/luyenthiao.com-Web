@@ -86,6 +86,8 @@ vi.mock('@/hooks/admin', () => ({
     isLoading: false,
     error: null,
   }),
+  useAdminAnalytics: () => ({ data: undefined, isLoading: false, error: null }),
+  useAdminSystemHealth: () => ({ data: undefined, isLoading: false, error: null }),
 }))
 
 describe('AdminOverview', () => {

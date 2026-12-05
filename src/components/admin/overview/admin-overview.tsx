@@ -13,12 +13,22 @@ import {
   Users,
 } from 'lucide-react'
 import Link from 'next/link'
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
+
+import { AdminAnalyticsSection, SystemHealthPanel } from './admin-analytics-section'
 
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
-import { useAdminExams, useAdminQuestions, useAdminStats, useRedisHealth } from '@/hooks/admin'
+import {
+  useAdminAnalytics,
+  useAdminExams,
+  useAdminQuestions,
+  useAdminStats,
+  useAdminSystemHealth,
+  useRedisHealth,
+} from '@/hooks/admin'
 import { useSiteConfig } from '@/providers/site-config-provider'
+import { useAuthStore } from '@/store/auth-store'
 
 interface CmsModuleStatus {
   name: string
@@ -78,12 +88,16 @@ const CMS_MODULES: readonly CmsModuleStatus[] = [
 ]
 
 export function AdminOverview(): ReactElement {
+  const isAdmin = useAuthStore((s) => s.user?.role === 'ADMIN')
+  const [analyticsDays, setAnalyticsDays] = useState<7 | 30 | 90>(7)
   const { config } = useSiteConfig()
   const siteName = config.siteInfo.siteName.trim() || 'Luyenthiao'
   const { data: exams = [], error: examsError } = useAdminExams()
   const { data: questionsData, error: questionsError } = useAdminQuestions({ page: 1, limit: 1 })
   const { data: stats, error: statsError } = useAdminStats()
   const { data: redisHealth, error: redisError } = useRedisHealth()
+  const { data: analytics } = useAdminAnalytics(analyticsDays)
+  const { data: systemHealth, isLoading: healthLoading } = useAdminSystemHealth(isAdmin)
   const loadError = examsError || questionsError || statsError
 
   const totalParts = exams.reduce(
@@ -97,13 +111,6 @@ export function AdminOverview(): ReactElement {
   const totalQuestions = stats?.questionsTotal ?? questionsData?.total ?? 0
   const pendingGrading = (stats?.writingPending ?? 0) + (stats?.speakingPending ?? 0)
   const dailyActivity = stats?.dailyActivity ?? []
-  const maxDailyTotal = Math.max(
-    1,
-    ...dailyActivity.map((d) => Math.max(d.attemptsCount, d.newUsersCount, d.challengesCount)),
-  )
-  const sevenDayAttempts = dailyActivity.reduce((s, d) => s + d.attemptsCount, 0)
-  const sevenDayUsers = dailyActivity.reduce((s, d) => s + d.newUsersCount, 0)
-  const sevenDayChallenges = dailyActivity.reduce((s, d) => s + d.challengesCount, 0)
 
   return (
     <>
@@ -307,72 +314,16 @@ export function AdminOverview(): ReactElement {
         </span>
       </div>
 
-      {/* 7-day Activity Trend */}
-      {dailyActivity.length > 0 && (
-        <section
-          data-testid="card-daily-activity"
-          className="mt-5 rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">Hoạt động 7 ngày gần nhất</h2>
-              <p className="text-xs text-slate-500">
-                Tổng 7 ngày: {sevenDayAttempts} lượt thi · {sevenDayUsers} học viên mới ·{' '}
-                {sevenDayChallenges} trận đấu trường
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="size-2.5 rounded-xs bg-blue-600" aria-hidden="true" />
-                Lượt thi
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="size-2.5 rounded-xs bg-emerald-500" aria-hidden="true" />
-                Tài khoản mới
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="size-2.5 rounded-xs bg-purple-600" aria-hidden="true" />
-                Thách đấu
-              </span>
-            </div>
-          </div>
+      {/* Multi-service Infrastructure Health Panel (Admin only) */}
+      {isAdmin && <SystemHealthPanel health={systemHealth} isLoading={healthLoading} />}
 
-          <div className="mt-4 grid grid-cols-7 gap-2 pt-2">
-            {dailyActivity.map((day) => {
-              const shortDate = day.date.slice(5).split('-').reverse().join('/')
-              const pct = (count: number) =>
-                count > 0 ? Math.max(8, Math.round((count / maxDailyTotal) * 100)) : 4
-              return (
-                <div
-                  key={day.date}
-                  className="flex flex-col items-center gap-1.5 rounded-lg bg-slate-50/70 px-1.5 py-2.5"
-                >
-                  <div className="flex h-24 w-full items-end justify-center gap-1">
-                    <div
-                      title={`${day.date}: ${day.attemptsCount} lượt thi`}
-                      style={{ height: `${pct(day.attemptsCount)}%` }}
-                      className="w-2.5 rounded-t-xs bg-blue-600 transition-all"
-                    />
-                    <div
-                      title={`${day.date}: ${day.newUsersCount} tài khoản mới`}
-                      style={{ height: `${pct(day.newUsersCount)}%` }}
-                      className="w-2.5 rounded-t-xs bg-emerald-500 transition-all"
-                    />
-                    <div
-                      title={`${day.date}: ${day.challengesCount} trận đấu trường`}
-                      style={{ height: `${pct(day.challengesCount)}%` }}
-                      className="w-2.5 rounded-t-xs bg-purple-600 transition-all"
-                    />
-                  </div>
-                  <span className="font-mono text-[11px] font-medium text-slate-600">
-                    {shortDate}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        </section>
-      )}
+      {/* Activity Trend (7 / 30 / 90 days) & Deep Learning Analytics */}
+      <AdminAnalyticsSection
+        days={analyticsDays}
+        onDaysChange={setAnalyticsDays}
+        analytics={analytics}
+        fallbackDailyActivity={dailyActivity}
+      />
 
       {/* Row 2: Recent exams + Quick workspace panels */}
       <div className="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-3">
