@@ -3,8 +3,12 @@ import { authFetch } from '@/lib/api-client'
 import type { AdminUploadQueryParams } from '@/lib/query-keys'
 import { adminDeleteMessageSchema } from '@/schemas/admin-exam'
 import {
+  mediaUsageScanSchema,
+  purgeOrphanMediaResultSchema,
   r2ListResponseSchema,
   r2UploadResultSchema,
+  type MediaUsageScan,
+  type PurgeOrphanMediaResult,
   type R2ListResponse,
 } from '@/schemas/admin-upload'
 
@@ -40,4 +44,17 @@ export async function deleteR2Upload(key: string): Promise<{ message: string }> 
     method: 'DELETE',
   })
   return parseOrThrow(adminDeleteMessageSchema, res, '/uploads')
+}
+
+export async function scanR2MediaUsage(): Promise<MediaUsageScan> {
+  const res = await authFetch<unknown>('/uploads/usage')
+  return parseOrThrow(mediaUsageScanSchema, res, '/uploads/usage')
+}
+
+export async function purgeR2OrphanMedia(keys: string[]): Promise<PurgeOrphanMediaResult> {
+  const res = await authFetch<unknown>('/uploads/purge-orphans', {
+    method: 'POST',
+    body: JSON.stringify({ keys }),
+  })
+  return parseOrThrow(purgeOrphanMediaResultSchema, res, '/uploads/purge-orphans')
 }
