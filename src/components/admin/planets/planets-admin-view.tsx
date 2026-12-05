@@ -5,6 +5,7 @@ import { useState, type ReactElement } from 'react'
 
 import { PlanetFormDialog } from './planet-form-dialog'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import {
@@ -23,6 +24,7 @@ export function PlanetsAdminView(): ReactElement {
   const updatePlanet = useUpdateAdminPlanet()
   const reorderPlanets = useReorderAdminPlanets()
   const deletePlanet = useDeleteAdminPlanet()
+  const { confirm, notifySuccess, notifyError } = useAdminFeedback()
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<AdminPlanet | null>(null)
@@ -54,12 +56,21 @@ export function PlanetsAdminView(): ReactElement {
   }
 
   const handleDelete = async (planet: AdminPlanet) => {
-    if (!window.confirm(`Xóa hành tinh "${planet.name}" (${planet.slug})?`)) return
+    const ok = await confirm({
+      title: `Xóa hành tinh "${planet.name}" (${planet.slug})?`,
+      description: 'Hành tinh này sẽ biến mất khỏi bản đồ trang chủ nếu không còn đề thi nào gắn kết.',
+      confirmLabel: 'Xóa hành tinh',
+      variant: 'danger',
+    })
+    if (!ok) return
     setActionError(null)
     try {
       await deletePlanet.mutateAsync(planet.id)
+      notifySuccess('Đã xóa hành tinh', planet.name)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không xóa được hành tinh.')
+      const msg = err instanceof Error ? err.message : 'Không xóa được hành tinh.'
+      setActionError(msg)
+      notifyError('Xóa hành tinh thất bại', msg)
     }
   }
 
