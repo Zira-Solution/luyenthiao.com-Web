@@ -4,6 +4,7 @@ import { Check, Cloud, FolderOpen, Loader2, Music, Search, Trash2, Upload } from
 import Image from 'next/image'
 import { useRef, useState, type ChangeEvent, type ReactElement } from 'react'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui'
 import { useDeleteR2Upload, useR2Uploads, useUploadR2File } from '@/hooks/admin'
 import { useMediaLibrary } from '@/hooks/use-media-library'
@@ -54,6 +55,7 @@ export function MediaBrowserDialog({
   } = useR2Uploads({ type: kind }, open && tab === 'r2')
   const uploadMutation = useUploadR2File()
   const deleteMutation = useDeleteR2Upload()
+  const { confirm, notifySuccess, notifyError } = useAdminFeedback()
   const {
     data: builtinData,
     isLoading: builtinLoading,
@@ -96,7 +98,14 @@ export function MediaBrowserDialog({
   }
 
   const handleDeleteR2 = async (item: R2UploadItem) => {
-    if (!window.confirm(`Xóa vĩnh viễn file "${item.name}" khỏi Cloudflare R2?`)) return
+    const ok = await confirm({
+      title: `Xóa vĩnh viễn file "${item.name}"?`,
+      description: 'Tệp sẽ bị xóa khỏi Cloudflare R2. Đảm bảo không còn đề thi hay cấu hình nào đang trỏ tới file này.',
+      detail: item.key,
+      confirmLabel: 'Xóa vĩnh viễn',
+      variant: 'danger',
+    })
+    if (!ok) return
     setActionError(null)
     try {
       await deleteMutation.mutateAsync(item.key)
@@ -105,8 +114,11 @@ export function MediaBrowserDialog({
           ? { ...prev, items: prev.items.filter((x) => x.key !== item.key) }
           : prev,
       )
+      notifySuccess('Đã xóa file khỏi R2', item.name)
     } catch (err) {
-      setActionError(toErrorMessage(err, 'Không xóa được file trên R2.'))
+      const msg = toErrorMessage(err, 'Không xóa được file trên R2.')
+      setActionError(msg)
+      notifyError('Xóa file R2 thất bại', msg)
     }
   }
 
