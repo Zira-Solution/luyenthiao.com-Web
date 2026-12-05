@@ -8,6 +8,7 @@ import { isAdminNavActive } from './admin-nav-match'
 import { AdminSidebar } from './admin-sidebar'
 import { AdminTopbar } from './admin-topbar'
 
+import { AdminFeedbackProvider } from '@/components/admin/common/admin-feedback-provider'
 import { cn } from '@/lib/utils'
 
 export interface AdminShellProps {
@@ -49,6 +50,7 @@ export function AdminShell({ children }: AdminShellProps): React.ReactElement {
   }, [open, closeAndRestoreFocus])
 
   return (
+    <AdminFeedbackProvider>
     <div className="admin-theme bg-admin-canvas min-h-screen text-slate-900">
       {open && (
         <div
@@ -92,5 +94,6 @@ export function AdminShell({ children }: AdminShellProps): React.ReactElement {
         </main>
       </div>
     </div>
+    </AdminFeedbackProvider>
   )
 }
