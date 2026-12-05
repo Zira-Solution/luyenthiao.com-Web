@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactElement } from 'react'
 
 import { SchoolFormDialog } from './school-form-dialog'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import {
@@ -22,6 +23,7 @@ export function SchoolsAdminView(): ReactElement {
   const createSchool = useCreateAdminSchool()
   const updateSchool = useUpdateAdminSchool()
   const deleteSchool = useDeleteAdminSchool()
+  const { confirm, notifySuccess, notifyError } = useAdminFeedback()
 
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -57,15 +59,26 @@ export function SchoolsAdminView(): ReactElement {
   const handleDelete = async (school: AdminSchool) => {
     const count = school._count?.users ?? 0
     if (count > 0) {
-      setActionError(`Không thể xóa trường "${school.name}" đang có ${count} học sinh liên kết.`)
+      const msg = `Không thể xóa trường "${school.name}" đang có ${count} học sinh liên kết.`
+      setActionError(msg)
+      notifyError('Không thể xóa trường', msg)
       return
     }
-    if (!window.confirm(`Xóa trường "${school.name}"?`)) return
+    const ok = await confirm({
+      title: `Xóa trường "${school.name}"?`,
+      description: 'Trường học này sẽ bị xóa khỏi danh sách chọn trường khi đăng ký.',
+      confirmLabel: 'Xóa trường',
+      variant: 'danger',
+    })
+    if (!ok) return
     setActionError(null)
     try {
       await deleteSchool.mutateAsync(school.id)
+      notifySuccess('Đã xóa trường học', school.name)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không xóa được trường học.')
+      const msg = err instanceof Error ? err.message : 'Không xóa được trường học.'
+      setActionError(msg)
+      notifyError('Xóa trường thất bại', msg)
     }
   }
 
