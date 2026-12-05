@@ -5,6 +5,7 @@ import { useState, type ReactElement } from 'react'
 
 import { QuestionFormDialog } from './question-form-dialog'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { BulkImportDialog } from '@/components/admin/common/bulk-import-dialog'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
@@ -72,6 +73,7 @@ export function QuestionBankView(): ReactElement {
   const bulkCreateQuestions = useBulkCreateAdminQuestions()
   const updateQuestion = useUpdateAdminQuestion()
   const deleteQuestion = useDeleteAdminQuestion()
+  const { confirm, notifySuccess, notifyError } = useAdminFeedback()
 
   const items = data?.items ?? []
   const total = data?.total ?? 0
@@ -100,12 +102,21 @@ export function QuestionBankView(): ReactElement {
   }
 
   const handleDelete = async (item: AdminQuestion) => {
-    if (!window.confirm(`Xóa câu hỏi "${questionSummary(item)}" khỏi kho?`)) return
+    const ok = await confirm({
+      title: `Xóa câu hỏi khỏi kho?`,
+      description: `Câu hỏi "${questionSummary(item)}" sẽ bị xóa khỏi ngân hàng câu hỏi dùng chung.`,
+      confirmLabel: 'Xóa câu hỏi',
+      variant: 'danger',
+    })
+    if (!ok) return
     setActionError(null)
     try {
       await deleteQuestion.mutateAsync(item.id)
+      notifySuccess('Đã xóa câu hỏi khỏi kho')
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Không xóa được câu hỏi.')
+      const msg = err instanceof Error ? err.message : 'Không xóa được câu hỏi.'
+      setActionError(msg)
+      notifyError('Xóa câu hỏi thất bại', msg)
     }
   }
 

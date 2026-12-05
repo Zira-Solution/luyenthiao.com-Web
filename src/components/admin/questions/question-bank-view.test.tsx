@@ -45,6 +45,7 @@ vi.mock('@/hooks/admin', () => ({
     ],
   }),
   useCreateAdminQuestion: () => ({ mutateAsync: mocks.createMutateAsync, isPending: false }),
+  useBulkCreateAdminQuestions: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateAdminQuestion: () => ({ mutateAsync: mocks.updateMutateAsync, isPending: false }),
   useDeleteAdminQuestion: () => ({ mutateAsync: mocks.deleteMutateAsync, isPending: false }),
 }))
