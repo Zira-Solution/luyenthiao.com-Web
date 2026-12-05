@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, Eye, Plus, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, Eye, History, Plus, Save, Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -10,6 +10,9 @@ import { Field, NumberInput, TextInput } from './editor-field'
 import { PartCard } from './part-card'
 import { ValidationPanel } from './validation-panel'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
+import { SnapshotHistoryDialog } from '@/components/admin/common/snapshot-history-dialog'
+import { useAdminEditorGuards } from '@/components/admin/common/use-admin-editor-guards'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import {
@@ -33,10 +36,11 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
   const isNew = examId === 'new'
   const draftKey = isNew ? 'new' : examId
 
-  const { data: serverExam, isLoading, error } = useAdminExam(examId)
+  const { data: serverExam, isLoading, error, refetch } = useAdminExam(examId)
   const { data: planets = [] } = useAdminPlanets()
   const createExam = useCreateAdminExam()
   const updateExam = useUpdateAdminExam()
+  const { confirm, notifySuccess, notifyError } = useAdminFeedback()
 
   const draft = useExamEditorStore((s) => s.draft)
   const init = useExamEditorStore((s) => s.init)
@@ -47,9 +51,98 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
 
   const [saveError, setSaveError] = useState<string | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [draftMeta, setDraftMeta] = useState<{ savedAt: number } | null>(() => {
     const existing = loadDraft(draftKey)
     return existing ? { savedAt: existing.savedAt } : null
+  })
+
+  const isSaving = createExam.isPending || updateExam.isPending
+
+  const save = async () => {
+    setSaveError(null)
+    if (!draft || isSaving) return
+
+    const st = useExamEditorStore.getState()
+    const jsonTexts = st.jsonTexts
+    const jsonMode = st.jsonMode
+
+    let parseError: string | null = null
+    const finalPartsPerStruct: ExamStructure[] = draft.structures.map((s) => {
+      const parts: ExamPart[] = s.parts.map((p) => {
+        if (!jsonMode[p.id]) return p
+        const raw = jsonTexts[p.id]?.trim()
+        if (!raw) {
+          parseError = `Phần "${p.title || p.id}" chưa có dữ liệu câu hỏi.`
+          return p
+        }
+        try {
+          return { ...p, questions: JSON.parse(raw) as ExamPart['questions'] }
+        } catch {
+          parseError = `JSON câu hỏi của phần "${p.title || p.id}" không hợp lệ.`
+          return p
+        }
+      })
+      return { ...s, parts }
+    })
+
+    if (parseError) {
+      setSaveError(parseError)
+      return
+    }
+
+    const final: Exam = {
+      ...draft,
+      sortOrder: draft.order ?? draft.sortOrder ?? 0,
+      structures: finalPartsPerStruct,
+    }
+    const result = examSchema.safeParse(final)
+    if (!result.success) {
+      const first = result.error.issues[0]
+      setSaveError(`Dữ liệu không hợp lệ: ${first?.path.join('.')} ${first?.message}`)
+      return
+    }
+    const issues = validateExam(result.data)
+    if (issues.length > 0) {
+      const preview = issues
+        .slice(0, 3)
+        .map((i) => `• ${i.message}`)
+        .join('\n')
+      const proceed = await confirm({
+        title: `Đề thi còn ${issues.length} vấn đề chưa hoàn thiện`,
+        description: 'Bạn vẫn muốn lưu đề thi này lên máy chủ?',
+        detail: preview,
+        confirmLabel: 'Vẫn lưu đề',
+        variant: 'warning',
+      })
+      if (!proceed) {
+        setSaveError(issues[0]?.message ?? 'Đề thi chưa hoàn thiện.')
+        return
+      }
+    }
+
+    try {
+      if (isNew) {
+        await createExam.mutateAsync(result.data)
+        notifySuccess('Đã tạo đề thi mới', result.data.name || undefined)
+      } else {
+        await updateExam.mutateAsync({ id: examId, exam: result.data })
+        notifySuccess('Đã lưu thay đổi đề thi', result.data.name || undefined)
+      }
+      clearDraft(draftKey)
+      setDraftMeta(null)
+      router.push(ROUTES.ADMIN_EXAM)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Lưu đề thi thất bại.'
+      setSaveError(msg)
+      notifyError('Lưu đề thi thất bại', msg)
+    }
+  }
+
+  useAdminEditorGuards({
+    dirty,
+    onSave: () => void save(),
+    canSave: Boolean(draft) && !isSaving,
   })
 
   // Autosave — ghi bản nháp cục bộ phòng mất mạng sau 400ms im lặng
@@ -121,11 +214,15 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
       structures: [...d.structures, blankStructure(d.structures.length)],
     }))
 
-  const removeStructure = (idx: number) => {
+  const removeStructure = async (idx: number) => {
     const struct = draft.structures[idx]
-    if (!window.confirm(`Xóa cấu trúc "${struct?.name || `#${idx + 1}`}" và toàn bộ phần bên trong?`)) {
-      return
-    }
+    const ok = await confirm({
+      title: `Xóa cấu trúc "${struct?.name || `#${idx + 1}`}"?`,
+      description: 'Toàn bộ các phần thi và câu hỏi bên trong cấu trúc này sẽ bị xóa khỏi đề.',
+      confirmLabel: 'Xóa cấu trúc',
+      variant: 'danger',
+    })
+    if (!ok) return
     patchExam((d) => ({ ...d, structures: d.structures.filter((_, i) => i !== idx) }))
   }
 
@@ -142,76 +239,6 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
   }
 
   const examTitle = draft.name || 'Đề thi mới'
-  const isSaving = createExam.isPending || updateExam.isPending
-
-  const save = async () => {
-    setSaveError(null)
-    if (!draft || isSaving) return
-
-    const st = useExamEditorStore.getState()
-    const jsonTexts = st.jsonTexts
-    const jsonMode = st.jsonMode
-
-    let parseError: string | null = null
-    const finalPartsPerStruct: ExamStructure[] = draft.structures.map((s) => {
-      const parts: ExamPart[] = s.parts.map((p) => {
-        if (!jsonMode[p.id]) return p
-        const raw = jsonTexts[p.id]?.trim()
-        if (!raw) {
-          parseError = `Phần "${p.title || p.id}" chưa có dữ liệu câu hỏi.`
-          return p
-        }
-        try {
-          return { ...p, questions: JSON.parse(raw) as ExamPart['questions'] }
-        } catch {
-          parseError = `JSON câu hỏi của phần "${p.title || p.id}" không hợp lệ.`
-          return p
-        }
-      })
-      return { ...s, parts }
-    })
-
-    if (parseError) {
-      setSaveError(parseError)
-      return
-    }
-
-    const final: Exam = {
-      ...draft,
-      sortOrder: draft.order ?? draft.sortOrder ?? 0,
-      structures: finalPartsPerStruct,
-    }
-    const result = examSchema.safeParse(final)
-    if (!result.success) {
-      const first = result.error.issues[0]
-      setSaveError(`Dữ liệu không hợp lệ: ${first?.path.join('.')} ${first?.message}`)
-      return
-    }
-    const issues = validateExam(result.data)
-    if (issues.length > 0) {
-      const preview = issues
-        .slice(0, 3)
-        .map((i) => `• ${i.message}`)
-        .join('\n')
-      if (!window.confirm(`Đề thi còn ${issues.length} vấn đề chưa hoàn thiện:\n${preview}\n\nBạn vẫn muốn lưu đề thi này?`)) {
-        setSaveError(issues[0]?.message ?? 'Đề thi chưa hoàn thiện.')
-        return
-      }
-    }
-
-    try {
-      if (isNew) {
-        await createExam.mutateAsync(result.data)
-      } else {
-        await updateExam.mutateAsync({ id: examId, exam: result.data })
-      }
-      clearDraft(draftKey)
-      setDraftMeta(null)
-      router.push(ROUTES.ADMIN_EXAM)
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Lưu đề thi thất bại.')
-    }
-  }
 
   const hasCurrentPlanetInList = planets.some((p) => p.slug === draft.levelSlug)
 
@@ -243,6 +270,16 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
             <span className="hidden font-mono text-xs text-slate-500 sm:inline">
               {isNew ? '(mới)' : draft.id}
             </span>
+            {!isNew && (
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(true)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+              >
+                <History className="size-4" aria-hidden="true" />
+                Lịch sử
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setPreviewOpen(true)}
@@ -255,10 +292,14 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
               type="button"
               onClick={save}
               disabled={isSaving}
+              title="Lưu đề thi (Ctrl+S)"
               className="bg-admin-primary hover:bg-admin-primary-hover inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors disabled:opacity-50"
             >
               <Save className="size-4" aria-hidden="true" />
               {isSaving ? 'Đang lưu…' : 'Lưu đề'}
+              <kbd className="hidden rounded bg-blue-700 px-1.5 py-0.5 text-[10px] font-medium text-blue-50 sm:inline">
+                Ctrl+S
+              </kbd>
             </button>
           </>
         }
@@ -425,7 +466,7 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
                 </div>
                 <button
                   type="button"
-                  onClick={() => removeStructure(si)}
+                  onClick={() => void removeStructure(si)}
                   disabled={draft.structures.length === 1}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 disabled:pointer-events-none disabled:opacity-40"
                 >
@@ -451,6 +492,23 @@ export function ExamEditor({ examId }: ExamEditorProps): ReactElement {
       </div>
 
       <ExamPreviewDialog exam={draft} open={previewOpen} onOpenChange={setPreviewOpen} />
+
+      {!isNew && (
+        <SnapshotHistoryDialog
+          open={historyOpen}
+          onClose={() => setHistoryOpen(false)}
+          targetType="exam"
+          targetId={examId}
+          title={`Lịch sử phiên bản — ${examTitle}`}
+          onRolledBack={() => {
+            clearDraft(draftKey)
+            setDraftMeta(null)
+            void refetch().then((res) => {
+              if (res.data) init(JSON.parse(JSON.stringify(res.data)) as Exam)
+            })
+          }}
+        />
+      )}
     </>
   )
 }
