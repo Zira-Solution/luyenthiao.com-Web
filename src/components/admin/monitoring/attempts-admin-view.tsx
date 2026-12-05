@@ -5,6 +5,7 @@ import { useState, type ReactElement } from 'react'
 
 import { AttemptDetailDialog } from './attempt-detail-dialog'
 
+import { useAdminFeedback } from '@/components/admin/common/admin-feedback-provider'
 import { AdminPageHeader } from '@/components/admin/shell'
 import { ROUTES } from '@/constants'
 import { useAdminAttempts, useAdminPlanets, useDeleteAdminAttempt } from '@/hooks/admin'
@@ -38,18 +39,27 @@ export function AttemptsAdminView(): ReactElement {
   })
   const { data: planets = [] } = useAdminPlanets()
   const deleteAttempt = useDeleteAdminAttempt()
+  const { confirm, notifySuccess, notifyError } = useAdminFeedback()
 
   const handleDelete = async (id: string, examTitle: string) => {
-    if (!window.confirm(`Xóa vĩnh viễn lượt làm bài "${examTitle}"? Thao tác này không thể hoàn tác.`)) {
-      return
-    }
+    const ok = await confirm({
+      title: `Xóa vĩnh viễn lượt làm bài "${examTitle}"?`,
+      description: 'Thao tác này không thể hoàn tác. Dữ liệu bài nộp Writing/Speaking gắn kèm lượt thi này cũng sẽ bị xóa.',
+      detail: `Mã lượt thi: ${id}`,
+      confirmLabel: 'Xóa vĩnh viễn',
+      variant: 'danger',
+    })
+    if (!ok) return
     setActionError(null)
     setActionNotice(null)
     try {
       const res = await deleteAttempt.mutateAsync(id)
       setActionNotice(res.message)
+      notifySuccess('Đã xóa lượt làm bài', res.message)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Xóa lượt làm bài thất bại.')
+      const msg = err instanceof Error ? err.message : 'Xóa lượt làm bài thất bại.'
+      setActionError(msg)
+      notifyError('Xóa lượt làm bài thất bại', msg)
     }
   }
 
